@@ -1,0 +1,279 @@
+"""Время от начала записи, шкала величины и независимые непрерывные участки."""
+
+import math
+from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
+import pyqtgraph as pg
+
+from garage.display import UNITS
+from garage.report import _measurement
+from garage.workshop import clock, number, segments
+
+LABELS = ("Обороты двигателя", "Температура ОЖ", "Скорость")
+UNITS_LIST = tuple(UNITS.values())
+
+
+def scale(values):
+    actual = [v for v in values if v is not None]
+    lower = min([0, *actual])
+    upper = max([0, *actual])
+    target = max(upper - lower, 1) / 6
+    factor = 10 ** math.floor(math.log10(target))
+    step = max(1, next(v * factor for v in (1, 2, 2.5, 5, 10) if v * factor >= target))
+    start = math.floor(lower / step)
+    end = max(start + 1, math.ceil(upper / step))
+    return [step * i for i in range(start, end + 1)]
+
+
+def interpolate(part, smooth=True):
+    """Монотонная кубическая интерполяция для равного шага, без новых экстремумов."""
+    x = [i * 10 for i, _ in part]
+    y = [v for _, v in part]
+    if not smooth or len(y) < 3:
+        return x, y
+    slopes = [b - a for a, b in zip(y, y[1:])]
+    tangent = [slopes[0]]
+    for a, b in zip(slopes, slopes[1:]):
+        tangent.append(2 * a * b / (a + b) if a * b > 0 else 0)
+    tangent.append(slopes[-1])
+    xs, ys = [], []
+    for i, delta in enumerate(slopes):
+        for j in range(16):
+            t = j / 16
+            xs.append(x[i] + 10 * t)
+            ys.append(
+                y[i]
+                + t * t * (3 - 2 * t) * delta
+                + t * (1 - t) * ((1 - t) * tangent[i] - t * tangent[i + 1])
+            )
+    return xs + [x[-1]], ys + [y[-1]]
+
+
+class Chart(pg.PlotWidget):
+    seek = C.Signal(int)
+    zoomed = C.Signal(float)
+
+    def sizeHint(self):
+        return C.QSize(180, 115 if getattr(self, "small", False) else 254)
+
+    def __init__(self, theme, values, metric, *, small=False, smooth=True, gaps=None):
+        super().__init__(background=theme.panel)
+        self.theme = theme
+        self.values = values
+        self.gaps = gaps or {}
+        self.metric_index = metric
+        self.small = small
+        self.color = theme.colors[metric]
+        self.unit = UNITS_LIST[metric]
+        self.ticks = scale(values)
+        self.begin, self.end = 0, 600
+        self.selected = 0
+        self.dragging = False
+        self.setMinimumHeight(98 if small else 254)
+        self.setMinimumWidth(100)
+        self.setSizePolicy(W.QSizePolicy.Expanding, W.QSizePolicy.Expanding)
+        self.setRenderHint(G.QPainter.Antialiasing, True)
+        self.setRenderHint(G.QPainter.TextAntialiasing, True)
+        self.setMouseTracking(True)
+        self.viewport().setCursor(
+            C.Qt.PointingHandCursor if small else C.Qt.CrossCursor
+        )
+        p = self.getPlotItem()
+        p.setMenuEnabled(False)
+        p.hideButtons()
+        p.setMouseEnabled(x=False, y=False)
+        p.disableAutoRange()
+        p.layout.setContentsMargins(0, 3, 20 if small else 24, 0)
+        self.vb = p.getViewBox()
+        for side in ("left", "bottom"):
+            axis = p.getAxis(side)
+            axis.setPen(pg.mkPen(theme.border))
+            axis.setTextPen(pg.mkPen(theme.muted))
+            font = G.QFont("Segoe UI")
+            font.setPixelSize(11 if small else 12)
+            axis.setStyle(
+                tickFont=font,
+                tickLength=-3,
+                tickTextOffset=5,
+                autoExpandTextSpace=False,
+            )
+            axis.enableAutoSIPrefix(False)
+        vertical = p.getAxis("left")
+        vertical.setWidth(43 if small else 83)
+        horizontal = p.getAxis("bottom")
+        horizontal.setStyle(hideOverlappingLabels=26)
+        horizontal.setHeight(24 if small else 48)
+        if not small:
+            props = {"color": theme.muted, "font-size": "12px"}
+            vertical.setLabel(f"{LABELS[metric]}, {self.unit}", **props)
+            horizontal.setLabel("Время от начала записи, мин:сек", **props)
+        else:
+            horizontal.setLabel(
+                "Время, мин:сек", color=theme.muted, **{"font-size": "11px"}
+            )
+            horizontal.setHeight(36)
+        tickset = [self.ticks[0], self.ticks[-1]] if small else self.ticks
+        vertical.setTicks([[(v, number(v)) for v in tickset]])
+        pad = (self.ticks[-1] - self.ticks[0]) * (0.12 if small else 0.05)
+        p.setYRange(self.ticks[0] - pad, self.ticks[-1] + pad, padding=0)
+        # У PyQtGraph при включённой сетке X обрезаются крайние подписи времени.
+        p.showGrid(x=False, y=True, alpha=0.33 if small else 0.58)
+        self.parts = []
+        self.draw_series(smooth)
+        self.time_line = pg.InfiniteLine(
+            angle=90,
+            movable=False,
+            pen=pg.mkPen(theme.muted, width=1, style=C.Qt.DashLine),
+        )
+        self.marker = pg.ScatterPlotItem(
+            size=9 if small else 12,
+            pen=pg.mkPen(theme.panel, width=2),
+            brush=self.color,
+        )
+        self.time_line.setZValue(3)
+        self.marker.setZValue(4)
+        self.hint = pg.TextItem(
+            color=theme.text,
+            fill=pg.mkBrush(theme.raised),
+            border=pg.mkPen(theme.border),
+        )
+        self.hint.setZValue(6)
+        self.hair = pg.InfiniteLine(angle=90, pen=pg.mkPen(self.color, width=1))
+        self.hair.setZValue(5)
+        for obj in (self.time_line, self.marker, self.hair, self.hint):
+            p.addItem(obj, ignoreBounds=True)
+        self.hair.hide()
+        self.hint.hide()
+        self.empty = None
+        if all(v is None for v in values):
+            self.empty = pg.TextItem(
+                "Нет показаний", color=theme.muted, anchor=(0.5, 0.5)
+            )
+            p.addItem(self.empty)
+        self.set_span(0, 600)
+
+    def draw_series(self, smooth):
+        p = self.getPlotItem()
+        for item in self.parts:
+            p.removeItem(item)
+        self.parts.clear()
+        for part in segments(self.values):
+            x, y = interpolate(part, smooth)
+            shade = G.QLinearGradient(0, self.ticks[0], 0, self.ticks[-1])
+            for fraction, alpha in ((0, 3), (1, 65)):
+                color = G.QColor(self.color)
+                color.setAlpha(alpha)
+                shade.setColorAt(fraction, color)
+            if len(x) > 1:
+                curve = p.plot(
+                    x,
+                    y,
+                    pen=pg.mkPen(self.color, width=1.9 if self.small else 2.5),
+                    fillLevel=self.ticks[0],
+                    fillBrush=G.QBrush(shade),
+                    antialias=True,
+                )
+                self.parts.append(curve)
+            if not self.small or len(x) == 1:
+                dots = pg.ScatterPlotItem(
+                    [i * 10 for i, _ in part],
+                    [v for _, v in part],
+                    size=5,
+                    pen=pg.mkPen(self.theme.panel, width=0.7),
+                    brush=self.color,
+                )
+                p.addItem(dots)
+                self.parts.append(dots)
+
+    def set_span(self, start, end):
+        span = max(30, min(600, end - start))
+        self.begin = max(0, min(600 - span, start))
+        self.end = self.begin + span
+        if self.empty is not None:
+            self.empty.setPos(self.begin + span / 2, 0.5)
+        self.getPlotItem().setXRange(self.begin, self.end, padding=0.008)
+        every = next(
+            i
+            for i in (10, 20, 30, 60, 120, 300, 600)
+            if span / i <= (2 if self.small else 8)
+        )
+        ticks = [
+            (t, clock(t)) for t in range(0, 601, every) if self.begin <= t <= self.end
+        ]
+        self.getPlotItem().getAxis("bottom").setTicks([ticks])
+        self.zoomed.emit(span)
+
+    def zoom(self, ratio, focus=None):
+        old = self.end - self.begin
+        focus = self.selected if focus is None else focus
+        focus = max(self.begin, min(self.end, focus))
+        span = min(600, max(30, round(old * ratio / 10) * 10))
+        left = focus - (focus - self.begin) * span / old
+        self.set_span(left, left + span)
+        self.hide_hover()
+
+    def select(self, sec):
+        self.selected = sec
+        if not self.begin <= sec <= self.end:
+            span = self.end - self.begin
+            self.set_span(sec - span / 2, sec + span / 2)
+        value = self.values[sec // 10]
+        self.time_line.setValue(sec)
+        self.marker.setData(
+            [] if value is None else [sec], [] if value is None else [value]
+        )
+
+    def nearest(self, pos):
+        point = self.mapToScene(pos.toPoint())
+        rect = self.vb.sceneBoundingRect()
+        if not rect.contains(point):
+            return None
+        sec = self.vb.mapSceneToView(point).x()
+        return int(max(0, min(60, round(sec / 10)))) * 10
+
+    def hide_hover(self):
+        self.hint.hide()
+        self.hair.hide()
+
+    def mouseMoveEvent(self, e):
+        sec = self.nearest(e.position())
+        if sec is None:
+            self.hide_hover()
+            return
+        if self.dragging:
+            self.seek.emit(sec)
+        v = self.values[sec // 10]
+        val = (
+            self.gaps.get(sec, "Нет данных")
+            if v is None
+            else f"{_measurement(v)} {self.unit}"
+        )
+        self.hair.setValue(sec)
+        self.hint.setAnchor((int(sec > (self.begin + self.end) / 2), 0))
+        self.hint.setText(f"  {clock(sec)}  ·  {val}  ")
+        self.hint.setPos(sec, self.ticks[-1])
+        self.hair.show()
+        self.hint.show()
+
+    def mousePressEvent(self, e):
+        if e.button() == C.Qt.LeftButton:
+            sec = self.nearest(e.position())
+            if sec is not None:
+                self.dragging = not self.small
+                self.seek.emit(sec)
+            e.accept()
+
+    def mouseReleaseEvent(self, e):
+        self.dragging = False
+        e.accept()
+
+    def leaveEvent(self, e):
+        self.hide_hover()
+        super().leaveEvent(e)
+
+    def wheelEvent(self, e):
+        pos = self.nearest(e.position())
+        if self.small or pos is None:
+            e.ignore()
+            return
+        self.zoom(0.67 if e.angleDelta().y() > 0 else 1.5, pos)
+        e.accept()

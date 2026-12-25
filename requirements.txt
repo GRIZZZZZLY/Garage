@@ -1,0 +1,6 @@
+# Garage 1.1 · основной интерфейс PySide6 и PyQtGraph.
+# Для команд терминала, резервного окна Tkinter и прежних тестов достаточно
+# стандартной библиотеки Python 3.11+ с модулями sqlite3 и tkinter.
+# Проверено в Windows x64 на CPython 3.12.12 и 3.13.15.
+# Для разовой проверки USB ELM327 и чтения OBD-II предусмотрен requirements-usb.txt.
+-r requirements-qt.txt

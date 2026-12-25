@@ -1,0 +1,12 @@
+{
+  "format": "garage.config.v1",
+  "source": "simulator",
+  "profile": "logan",
+  "settings": {
+    "light": 80,
+    "delay": 20,
+    "trip": false,
+    "temp": false,
+    "clock": false
+  }
+}

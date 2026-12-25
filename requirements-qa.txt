@@ -1,0 +1,7 @@
+# Только дополнительные проверки разработчика на Windows x64, CPython 3.13.15.
+# Версии из проверенной установки. Chromium указывается отдельно через CHROMIUM_PATH.
+ruff==0.15.6
+playwright==1.58.0
+pyee==13.0.1
+greenlet==3.3.2
+typing_extensions==4.15.0

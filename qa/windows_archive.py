@@ -1,0 +1,86 @@
+"""Проверка содержимого Garage.exe без запуска и без обращения к USB."""
+
+import hashlib
+from pathlib import Path
+import struct
+import sys
+
+import pefile
+from PyInstaller.archive.readers import CArchiveReader
+from windows.resources import ICO, assets
+from windows.make_icon import SIZES
+
+
+def check(path):
+    with pefile.PE(str(path)) as pe:
+        assert pe.FILE_HEADER.Machine == 0x8664
+        assert pe.OPTIONAL_HEADER.Subsystem == 2
+        resources = {
+            x.id: x.directory.entries for x in pe.DIRECTORY_ENTRY_RESOURCE.entries
+        }
+        assert set(resources) >= {3, 14, 16, 24}
+        images = []
+        for entry in resources[3]:
+            item = entry.directory.entries[0].data.struct
+            images.append(pe.get_data(item.OffsetToData, item.Size))
+        ico = ICO.read_bytes()
+        assert len(images) == len(SIZES) == struct.unpack_from("<H", ico, 4)[0]
+        for i, size in enumerate(SIZES):
+            width, height, _, _, _, depth, length, offset = struct.unpack_from(
+                "<BBBBHHII", ico, 6 + i * 16
+            )
+            assert width == height == size % 256 and depth == 32
+            assert ico[offset : offset + length] in images
+    print("PE x64 GUI, иконки", *SIZES)
+
+    archive = CArchiveReader(str(path))
+    names = {name.replace(chr(92), "/"): name for name in archive.toc}
+    for file, target in assets():
+        key = (Path(target) / Path(file).name).as_posix()
+        assert archive.extract(names[key]) == Path(file).read_bytes(), key
+    for name in names:
+        parts = Path(name.lower()).parts
+        assert not set(parts) & {
+            "data",
+            "tmp",
+            ".qt-runtime",
+            ".win-build",
+            "tests",
+            "__pycache__",
+        }
+        assert not name.lower().endswith(
+            (".sqlite3", ".db", ".ini", ".env", ".pem", ".key")
+        )
+    assert {
+        "NOTICE.txt",
+        "PySide6/plugins/platforms/qwindows.dll",
+        "PySide6/plugins/imageformats/qico.dll",
+        "PySide6/translations/qtbase_ru.qm",
+        "python313.dll",
+        "sqlite3.dll",
+        "pyserial-3.5.dist-info/METADATA",
+    } <= names.keys()
+    assert "ucrtbase.dll" not in names and not any(
+        name.startswith("api-ms-win-") for name in names
+    )
+    modules = archive.open_embedded_archive("PYZ.pyz").toc
+    assert {
+        "garage_usb",
+        "garage.engine",
+        "garage.engine_log",
+        "garage_qt.main",
+        "garage_qt.plots",
+        "garage.virtual_elm",
+        "garage.report_html",
+        "serial.serialwin32",
+        "serial.tools.list_ports_windows",
+    } <= modules.keys()
+    print("Совпали 14 поездок, 4 настройки, 2 примера OBD-II, лицензия и значок.")
+    print("Встроенные модули Windows и pySerial есть, личных баз и настроек нет.")
+    print(path.name, path.stat().st_size, "байт")
+    print("SHA-256", hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    check(Path(sys.argv[1]))

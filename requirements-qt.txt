@@ -1,0 +1,7 @@
+# Оконный интерфейс Garage, Python 3.11+ под Windows
+--only-binary=:all:
+PySide6-Essentials==6.10.2
+shiboken6==6.10.2
+pyqtgraph==0.14.0
+numpy==2.3.5
+colorama==0.4.6

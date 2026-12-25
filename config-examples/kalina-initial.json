@@ -1,0 +1,12 @@
+{
+  "format": "garage.config.v1",
+  "source": "simulator",
+  "profile": "kalina",
+  "settings": {
+    "light": 60,
+    "delay": 10,
+    "trip": false,
+    "temp": false,
+    "clock": false
+  }
+}

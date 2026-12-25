@@ -1,0 +1,320 @@
+{
+  "checked_on": "2026-12-25",
+  "repositories": [
+    {
+      "title": "CPython",
+      "repository": "python/cpython",
+      "home": "https://github.com/python/cpython",
+      "license": "Лицензия Python и условия отдельных файлов",
+      "scope": "Основа • 0.2 и 0.4",
+      "usage": "Для Replay использовать стандартный unittest. Для истории — sqlite3 и транзакции. Сверять API с установленной версией Python. Исходники интерпретатора переносить не нужно.",
+      "files": [
+        {
+          "path": "Doc/library/sqlite3.rst",
+          "url": "https://github.com/python/cpython/blob/main/Doc/library/sqlite3.rst",
+          "git_blob_sha": "db88889082d840fcbbf2f2f198721fda1c1db801"
+        },
+        {
+          "path": "Lib/unittest/loader.py",
+          "url": "https://github.com/python/cpython/blob/main/Lib/unittest/loader.py",
+          "git_blob_sha": "697520246f0e3c61c043fb0e6f74716ad0e1af73"
+        }
+      ]
+    },
+    {
+      "title": "python-OBD",
+      "repository": "brendan-w/python-OBD",
+      "home": "https://github.com/brendan-w/python-OBD",
+      "license": "GPL-2.0-or-later в этих файлах",
+      "scope": "Диагностика • 0.2",
+      "usage": "Сверять соответствие 010C, 0105 и 010D параметрам, длине ответа и декодеру. Проверить формулы и ошибки на записях. Не переносить GPL-код в модуль с несовместимой лицензией.",
+      "files": [
+        {
+          "path": "obd/commands.py",
+          "url": "https://github.com/brendan-w/python-OBD/blob/master/obd/commands.py",
+          "git_blob_sha": "9162f1c8eab628f7930dc9fc0439c076042086b4"
+        },
+        {
+          "path": "obd/decoders.py",
+          "url": "https://github.com/brendan-w/python-OBD/blob/master/obd/decoders.py",
+          "git_blob_sha": "fffca50a055d1e2be9ae52d77873118f5ef93384"
+        }
+      ]
+    },
+    {
+      "title": "pySerial",
+      "repository": "pyserial/pyserial",
+      "home": "https://github.com/pyserial/pyserial",
+      "license": "BSD-3-Clause",
+      "scope": "Связь • 0.3 и 0.7",
+      "usage": "Подключить готовую библиотеку для списка портов и работы с выбранным USB ELM327. Тестовый loop:// проверяет возврат байтов, диалог ELM имитируется отдельно. Не открывать все найденные порты.",
+      "files": [
+        {
+          "path": "serial/tools/list_ports.py",
+          "url": "https://github.com/pyserial/pyserial/blob/master/serial/tools/list_ports.py",
+          "git_blob_sha": "4e3647a838e796b9bf8f85b3195f346d1f45fa3c"
+        },
+        {
+          "path": "serial/urlhandler/protocol_loop.py",
+          "url": "https://github.com/pyserial/pyserial/blob/master/serial/urlhandler/protocol_loop.py",
+          "git_blob_sha": "e533e4d4d5bfce59d39fc5c996fa845cc6b1d242"
+        }
+      ],
+      "license_url": "https://github.com/pyserial/pyserial/blob/master/LICENSE.txt"
+    },
+    {
+      "title": "ELM327-emulator",
+      "repository": "Ircama/ELM327-emulator",
+      "home": "https://github.com/Ircama/ELM327-emulator",
+      "license": "CC BY-NC-SA 4.0",
+      "scope": "Симуляция • 0.3",
+      "usage": "Проверить отдельным процессом тестовую последовательность, эхо, приглашение и неполный ответ. Учитывать запрет коммерческого использования. Не вкладывать его код и словари в Garage.",
+      "files": [
+        {
+          "path": "elm/obd_message.py",
+          "url": "https://github.com/Ircama/ELM327-emulator/blob/master/elm/obd_message.py",
+          "git_blob_sha": "62ab8acf59c7895ab0e0f09e9c7e71399f5a1dd7"
+        },
+        {
+          "path": "elm/elm.py",
+          "url": "https://github.com/Ircama/ELM327-emulator/blob/master/elm/elm.py",
+          "git_blob_sha": "dbd939a4e4ef130c7e8e579bebe74ecd25b66883"
+        }
+      ],
+      "license_url": "https://github.com/Ircama/ELM327-emulator/blob/master/LICENSE"
+    },
+    {
+      "title": "pyOBD",
+      "repository": "alexfare/pyobd",
+      "home": "https://github.com/alexfare/pyobd",
+      "license": "GPL-2.0 по репозиторию",
+      "scope": "Диагностика • 0.3",
+      "usage": "Сравнить представление ошибок транспорта и взаимодействие с диагностическим слоем. До переноса фрагментов сверить заголовки конкретных файлов и список сторонних компонентов.",
+      "files": [
+        {
+          "path": "diagnostic_transport.py",
+          "url": "https://github.com/alexfare/pyobd/blob/main/diagnostic_transport.py",
+          "git_blob_sha": "0c2e4b0b239c755280adbbd8e95fa2a5ed834615"
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "url": "https://github.com/alexfare/pyobd/blob/main/THIRD_PARTY_NOTICES.md",
+          "git_blob_sha": "2707340671f115bdf7499a3bd5c0816710e922cc"
+        }
+      ]
+    },
+    {
+      "title": "uPlot",
+      "repository": "leeoniya/uPlot",
+      "home": "https://github.com/leeoniya/uPlot",
+      "license": "MIT",
+      "scope": "Мониторинг • 0.4",
+      "usage": "При переходе на длинные записи подключить локальную сборку для временных рядов. Проверить разрывы при null, шкалы и отметку времени. Сейчас достаточно встроенного SVG.",
+      "files": [
+        {
+          "path": "src/uPlot.js",
+          "url": "https://github.com/leeoniya/uPlot/blob/master/src/uPlot.js",
+          "git_blob_sha": "6237e892876b6a40ba08b9f8af3be696cc755bbd"
+        }
+      ],
+      "license_url": "https://github.com/leeoniya/uPlot/blob/master/LICENSE"
+    },
+    {
+      "title": "LubeLogger",
+      "repository": "hargata/lubelog",
+      "home": "https://github.com/hargata/lubelog",
+      "license": "MIT",
+      "scope": "Обслуживание • 0.4",
+      "usage": "В модели C# посмотреть VehicleId, ReminderRecordId, Mileage, Date, Cost. Адаптировать поля для SQLite, связать напоминание с автомобилем и работой.",
+      "files": [
+        {
+          "path": "Models/ServiceRecord/ServiceRecordInput.cs",
+          "url": "https://github.com/hargata/lubelog/blob/main/Models/ServiceRecord/ServiceRecordInput.cs",
+          "git_blob_sha": "8781dc3588dead48b21863b67de5674180cc9a78"
+        }
+      ],
+      "license_url": "https://github.com/hargata/lubelog/blob/main/LICENSE"
+    },
+    {
+      "title": "python-json-patch",
+      "repository": "stefankoegl/python-json-patch",
+      "home": "https://github.com/stefankoegl/python-json-patch",
+      "license": "BSD-3-Clause",
+      "scope": "Конфигурация • 0.4",
+      "usage": "В дальнейшем сравнивать две разрешённые модели настроек и показывать изменения до подтверждения. Не исполнять произвольные патчи из файла. В 0.1.1 собственное сравнение пяти полей.",
+      "files": [
+        {
+          "path": "jsonpatch.py",
+          "url": "https://github.com/stefankoegl/python-json-patch/blob/master/jsonpatch.py",
+          "git_blob_sha": "848e88c748814c8e237987d2f70e50d2d19b9f16"
+        }
+      ],
+      "license_url": "https://github.com/stefankoegl/python-json-patch/blob/master/LICENSE"
+    },
+    {
+      "title": "jsonschema",
+      "repository": "python-jsonschema/jsonschema",
+      "home": "https://github.com/python-jsonschema/jsonschema",
+      "license": "MIT",
+      "scope": "Конфигурация • 0.4",
+      "usage": "Для расширенного формата описать обязательные поля, версию, варианты значений и запрет лишних ключей. Совпадение автомобиля и источника проверять отдельно. Для 0.2 хватает стандартного Python.",
+      "files": [
+        {
+          "path": "jsonschema/validators.py",
+          "url": "https://github.com/python-jsonschema/jsonschema/blob/main/jsonschema/validators.py",
+          "git_blob_sha": "111f90e040088dec3f95f41df6df2fd52ba496cc"
+        }
+      ],
+      "license_url": "https://github.com/python-jsonschema/jsonschema/blob/main/COPYING"
+    },
+    {
+      "title": "udsoncan",
+      "repository": "pylessard/python-udsoncan",
+      "home": "https://github.com/pylessard/python-udsoncan",
+      "license": "MIT",
+      "scope": "Прошивки и диагностика • после 1.0",
+      "usage": "Изучить проверку ответа при чтении идентификатора ЭБУ и разбор статуса DTC. Для каждого идентификатора нужен документированный формат. Сначала использовать локальные фикстуры. Это не готовый драйвер ELM327.",
+      "files": [
+        {
+          "path": "udsoncan/services/ReadDataByIdentifier.py",
+          "url": "https://github.com/pylessard/python-udsoncan/blob/master/udsoncan/services/ReadDataByIdentifier.py",
+          "git_blob_sha": "c765179c56e25a6ad7f5c9810025684391967c58"
+        },
+        {
+          "path": "udsoncan/services/ReadDTCInformation.py",
+          "url": "https://github.com/pylessard/python-udsoncan/blob/master/udsoncan/services/ReadDTCInformation.py",
+          "git_blob_sha": "b9d004e0d7ac5d0c47424949ff547a3be4be9428"
+        }
+      ],
+      "license_url": "https://github.com/pylessard/python-udsoncan/blob/master/LICENSE.txt"
+    },
+    {
+      "title": "DDT4All",
+      "repository": "cedricp/ddt4all",
+      "home": "https://github.com/cedricp/ddt4all",
+      "license": "GPL-3.0-or-later по README",
+      "scope": "Renault • после 1.0",
+      "usage": "Для Logan изучить раздельные модели идентификации блока, описания параметров и связи ELM. Испытать совпадение и несовпадение виртуальных версий. Не переносить команды записи и базы ЭБУ.",
+      "files": [
+        {
+          "path": "src/ddt4all/core/ecu/ecu_ident.py",
+          "url": "https://github.com/cedricp/ddt4all/blob/master/src/ddt4all/core/ecu/ecu_ident.py",
+          "git_blob_sha": "c22b7bd38f1c6ea9af0acafbfa279b137cef978c"
+        },
+        {
+          "path": "src/ddt4all/core/ecu/ecu_data.py",
+          "url": "https://github.com/cedricp/ddt4all/blob/master/src/ddt4all/core/ecu/ecu_data.py",
+          "git_blob_sha": "b6bf59cc4b6771cdc6cad3fce2d03d518a30db9b"
+        },
+        {
+          "path": "src/ddt4all/core/elm/elm.py",
+          "url": "https://github.com/cedricp/ddt4all/blob/master/src/ddt4all/core/elm/elm.py",
+          "git_blob_sha": "83f28fda5db2194e8e450a2a52143be7481cad9b"
+        }
+      ]
+    },
+    {
+      "title": "PyRen 3",
+      "repository": "petrikvs/pyren",
+      "home": "https://github.com/petrikvs/pyren",
+      "license": "Условия повторного использования не подтверждены",
+      "scope": "Renault • после 1.0",
+      "usage": "Для Logan сопоставить разделение логики ЭБУ и адаптера. Только справка. Без явного разрешения не переносить код, файлы баз и описания производителя.",
+      "files": [
+        {
+          "path": "pyren3/mod_ecu.py",
+          "url": "https://github.com/petrikvs/pyren/blob/main/pyren3/mod_ecu.py",
+          "git_blob_sha": "1ec7e50767618f98cf54c9b2234cd3ac3371b8a5"
+        },
+        {
+          "path": "pyren3/mod_elm.py",
+          "url": "https://github.com/petrikvs/pyren/blob/main/pyren3/mod_elm.py",
+          "git_blob_sha": "184513c2ff1d29e850ae8f35e0d36d4748c24f93"
+        }
+      ]
+    },
+    {
+      "title": "Universal Diagnostic Tool",
+      "repository": "AristarhUcolov/universal-diagnostic-tool",
+      "home": "https://github.com/AristarhUcolov/universal-diagnostic-tool",
+      "license": "AGPL-3.0",
+      "scope": "Lada • 0.3 и после 1.0",
+      "usage": "Для Kalina посмотреть таблицу адаптеров, примеры отечественных блоков ВАЗ, KWP2000 и работу с симулятором. В таблице автор прямо указывает на отсутствие проверки адаптеров на реальной машине. Для конкретной Kalina подтверждений пока нет.",
+      "files": [
+        {
+          "path": "docs/ADAPTERS.md",
+          "url": "https://github.com/AristarhUcolov/universal-diagnostic-tool/blob/main/docs/ADAPTERS.md",
+          "git_blob_sha": "886c7616b2d81682ed77b8686cdbaa454532e8ef"
+        },
+        {
+          "path": "README.md",
+          "url": "https://github.com/AristarhUcolov/universal-diagnostic-tool/blob/main/README.md",
+          "git_blob_sha": "b25b2664ce45132ed2e38ffcb0407eb66ffe6f6f"
+        }
+      ],
+      "license_url": "https://github.com/AristarhUcolov/universal-diagnostic-tool/blob/main/LICENSE"
+    },
+    {
+      "title": "cantools",
+      "repository": "cantools/cantools",
+      "home": "https://github.com/cantools/cantools",
+      "license": "MIT",
+      "scope": "Мониторинг • опционально",
+      "usage": "Для будущего импорта CAN-записей рассмотреть готовую модель сообщения и декодирование сигналов по разрешённому описанию DBC. Текущий JSON уже содержит ответы OBD без кадров CAN.",
+      "files": [
+        {
+          "path": "src/cantools/database/can/message.py",
+          "url": "https://github.com/cantools/cantools/blob/master/src/cantools/database/can/message.py",
+          "git_blob_sha": "ec5f866324c63f2de7556df4650def83780030f3"
+        }
+      ],
+      "license_url": "https://github.com/cantools/cantools/blob/master/LICENSE"
+    },
+    {
+      "title": "python-can",
+      "repository": "hardbyte/python-can",
+      "home": "https://github.com/hardbyte/python-can",
+      "license": "LGPL-3.0",
+      "scope": "Стенд • опционально",
+      "usage": "Проверять передачу и порядок виртуальных CAN-кадров в памяти, если появится такой источник данных. Виртуальная шина не моделирует последовательный протокол ELM327.",
+      "files": [
+        {
+          "path": "can/interfaces/virtual.py",
+          "url": "https://github.com/hardbyte/python-can/blob/main/can/interfaces/virtual.py",
+          "git_blob_sha": "093c3f0f43eaea7d2c5c47fd1027f30d449c3eb6"
+        }
+      ],
+      "license_url": "https://github.com/hardbyte/python-can/blob/main/LICENSE.txt"
+    },
+    {
+      "title": "OpenDIAG Firmware",
+      "repository": "maximus64/opendiag-firmware",
+      "home": "https://github.com/maximus64/opendiag-firmware",
+      "license": "GPL-3.0",
+      "scope": "Справочно • 0.3",
+      "usage": "Только для сопоставления сценариев тестирования адаптера на ПК. Изучить перечень тестов в файле сборки. Не собирать и не переносить прошивку на плату диктофона.",
+      "files": [
+        {
+          "path": "test/host/CMakeLists.txt",
+          "url": "https://github.com/maximus64/opendiag-firmware/blob/main/test/host/CMakeLists.txt",
+          "git_blob_sha": "5c8b8502175f46749f0ee809ba4102b86c26580f"
+        }
+      ]
+    },
+    {
+      "title": "Playwright для Python",
+      "repository": "microsoft/playwright-python",
+      "home": "https://github.com/microsoft/playwright-python",
+      "license": "Apache-2.0",
+      "scope": "Проверка • 0.1.1",
+      "usage": "Для повторной проверки интерфейса использовать синхронный API и Chromium. В архиве есть собственный сценарий qa/simulator_check.py. Просмотру HTML эти пакеты не нужны.",
+      "files": [
+        {
+          "path": "playwright/sync_api/__init__.py",
+          "url": "https://github.com/microsoft/playwright-python/blob/main/playwright/sync_api/__init__.py",
+          "git_blob_sha": "8cfc91cdc7c0f49e2d15d2660d462ff20a519e76"
+        }
+      ]
+    }
+  ]
+}

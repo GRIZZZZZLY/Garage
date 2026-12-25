@@ -1,0 +1,22 @@
+Garage для Windows x64. Локальная диагностика и обслуживание.
+Приложение хранит настройки, учебные поездки и историю проверок в папке data рядом с Garage.exe.
+Номер версии вверху слева открывает этот перечень. Автоматического подключения к машине нет.
+
+Собственный код и рисунок Garage поставляются по MIT. Авторы сторонних компонентов сохраняют свои права.
+В сборке используются CPython 3.13 со стандартной библиотекой, SQLite, PySide6 Essentials и shiboken6 6.10.2,
+Qt 6.10.2, PyQtGraph 0.14.0, NumPy 2.3.5, colorama 0.4.6, pySerial 3.5 и загрузчик PyInstaller 6.20.0.
+SQLite находится в общественном достоянии. Microsoft Visual C++ Runtime поставляется с пакетами Python и Qt.
+OpenSSL 3.0.21 © The OpenSSL Project Authors. Загрузочные модули PyInstaller Community Hooks © PyInstaller Development Team, Apache License 2.0.
+В конце этого файла приведены тексты лицензий.
+
+Qt и Qt for Python используются как отдельные динамические библиотеки без изменений по GNU LGPL v3.
+Можно заменять и изменять эти компоненты и отлаживать изменения. Для сборки с другими версиями библиотек
+доступны исходники Garage и инструкция windows/BUILD.md. Возможен запуск непосредственно из исходников.
+Qt — товарный знак The Qt Company Ltd. и её дочерних компаний.
+Исходные тексты Qt 6.10.2
+https://download.qt.io/archive/qt/6.10/6.10.2/submodules/
+Исходные тексты PySide6 и shiboken6 6.10.2
+https://code.qt.io/cgit/pyside/pyside-setup.git/tree/?h=v6.10.2
+Уведомления Qt и Qt for Python о включённых компонентах
+https://doc.qt.io/qt-6.10/licenses-used-in-qt.html
+https://doc.qt.io/qtforpython-6/licenses.html

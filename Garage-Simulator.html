@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Garage · Автомобильный симулятор</title>
+<style>
+:root{--ink:#172e32;--muted:#516875;--line:#dce4e4;--accent:#007668;--pale:#eaf7f3;--orange:#9a5009;--bad:#9d3837;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f7;color:var(--ink);font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+header{background:#112e34;color:white}
+main,.top{max-width:1160px;margin:auto;padding:0 28px}
+.top,.row,.heading,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top{height:74px}.brand{display:flex;align-items:center;font-size:26px;font-weight:760;letter-spacing:-.8px;gap:11px}
+.brand svg{height:35px;width:35px}
+.lab{font-weight:680;letter-spacing:.1em;text-transform:uppercase;font-size:11px;color:#8cf0d2;display:flex;align-items:center;gap:9px}
+.lab:before{content:'';background:#8cf0d2;border-radius:50%;width:7px;height:7px}
+.heading{padding:27px 0 20px;align-items:end;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3vw,34px);letter-spacing:-1.1px;line-height:1.18}
+h2{font-size:18px;letter-spacing:-.35px}h3{font-size:15px}
+p,.hint{color:var(--muted);font-size:14px}.heading p{margin-top:7px}
+button,select{background:white;border:1px solid #cbd9dc;color:var(--ink);border-radius:9px;padding:10px 15px;cursor:pointer;font:inherit;font-weight:600;min-height:43px;max-width:100%}
+button:focus-visible,select:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #e39731;outline-offset:3px}
+button:hover,select:hover{border-color:var(--accent);background:#f7fcfb}
+.primary{color:#fff;background:var(--accent);border-color:var(--accent)}.primary:hover{color:#fff;background:#00594f}
+.picker{padding:3px;border-radius:12px;border:1px solid var(--line);background:#e8eeef;display:flex}
+.picker button{background:transparent;font-size:14px;color:var(--muted);min-height:39px;border:0}
+.picker button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 5px #0f292c1a}
+.box{background:white;border:1px solid var(--line);border-radius:16px;padding:21px;min-width:0}
+.bar{margin-bottom:16px;padding:16px 21px;flex-wrap:wrap;gap:12px 20px}
+.choice{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+select{font-weight:500;min-width:255px}
+#state{display:inline-flex;font-size:13px;font-weight:650;align-items:center;border-radius:30px;background:var(--pale);color:var(--accent);padding:6px 12px}
+#state.warn{color:var(--orange);background:#fff3dd}#state.bad{color:var(--bad);background:#fdeeed}
+.dash{display:grid;grid-template-columns:1.82fr 1fr;gap:16px}
+.charthead{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+small,.tiny{color:var(--muted);font-size:12px}
+#metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:17px 0 6px}
+#metrics button{text-align:left;padding:12px 13px;border:1px solid var(--line);background:white;border-radius:11px;font-size:13px;color:var(--muted);min-width:0}
+#metrics button[aria-pressed=true]{background:var(--pale);border-color:#5bb7a7;color:var(--accent)}
+.val{display:block;color:var(--ink);font-size:28px;letter-spacing:-.7px;font-weight:680;font-variant-numeric:tabular-nums}
+.unit{font-size:12px;letter-spacing:0;font-weight:500;color:var(--muted);white-space:nowrap}
+#chart{display:block;width:100%;margin:12px 0 4px;overflow:visible}
+#play{min-width:111px;padding:8px 11px;font-size:14px}.tools{margin-top:12px}
+input[type=range]{width:100%;min-width:0;cursor:pointer;accent-color:var(--accent)}
+time,code,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#clock{font-size:13px;white-space:nowrap}
+.codes{display:grid;padding:15px 0;gap:10px}.codes .row{padding-bottom:10px;border-bottom:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+.codes b{font-size:14px}.issue{color:var(--orange)}.lost{color:var(--bad)}
+.note{padding:15px;background:#eff5f5;border-radius:10px;overflow-wrap:anywhere;margin-top:3px}.note p{margin-top:6px;color:#465e64}
+.note.warn{background:#fff5e3}.note.bad{background:#fef0ee}
+#snap{margin-top:12px;font-size:13px;line-height:1.6;border-top:1px solid #d6dedd;padding-top:10px}
+aside .hint{margin-top:14px;font-size:13px}
+.lower{margin-top:16px}
+summary{cursor:pointer;font-size:16px;font-weight:650}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:14px;margin:11px 0;overflow-wrap:anywhere}
+th,td{border-bottom:1px solid var(--line);padding:10px 8px}th{font-size:12px;font-weight:600;color:var(--muted)}
+td code{font-size:13px}#trace td:last-child{text-align:right}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin:17px 0 12px}.actions button{font-size:14px}
+.entry{padding-top:12px;margin-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.entry strong{display:block;font-size:14px}.entry button{font-size:13px;padding:7px 12px;min-height:36px}
+#entries:empty{display:none}
+footer{padding:21px 0 33px;font-size:12px;color:#577077}
+[hidden]{display:none!important}
+@media(max-width:850px){.dash{grid-template-columns:1fr}.heading{align-items:flex-start}.choice{gap:7px}}
+@media(max-width:600px){
+ main,.top{padding:0 13px}.top{height:61px}.brand{font-size:22px}.brand svg{width:30px}.lab{font-size:10px}
+ .heading{padding:18px 0 14px}.bar,.box{padding:15px}.bar{gap:9px}.picker,.choice,.choice select{width:100%}.picker button{flex:1;padding:8px}
+ .dash{gap:12px}.lower,.bar{margin:12px 0}.val{font-size:22px}.unit{display:block;font-size:11px}
+ #metrics{gap:5px;margin:12px 0 0}#metrics button{padding:9px 5px;font-size:11px}
+ h2{font-size:17px}.tools{gap:6px;flex-wrap:wrap}.tools input{order:3;flex:0 0 100%;height:28px}#clock{font-size:14px}
+ .actions button{flex:1 1 125px}table{table-layout:fixed}td,th{padding:8px 4px;font-size:12px}td code{font-size:12px}#trace th:first-child{width:22%}
+}
+.tabs{display:flex;align-items:stretch;justify-content:space-between;border-bottom:1px solid #c9d8da;gap:4px;padding-top:7px}
+.tabs button{position:relative;flex:1;background:none;min-height:51px;border:0;border-radius:6px;color:#516875;line-height:1.2;font-size:15px}
+.tabs button:hover{background:#e8f1ef}.tabs button[aria-pressed=true]{color:#026d60}
+.tabs button[aria-pressed=true]::after{content:'';position:absolute;bottom:-1px;left:8px;right:8px;height:3px;border-radius:6px;background:#078776}
+button:disabled,button:disabled:hover{opacity:.52;background:#ebeef0;border-color:#dbe0e2;color:#56626a;cursor:default}
+.grid{display:grid;grid-template-columns:1.18fr 1fr;gap:16px;align-items:start}
+.grid>*,.fieldText,.entry>*{min-width:0;overflow-wrap:anywhere}
+.right{display:grid;gap:14px}
+.tag{color:#056557;font-size:12px;line-height:1.5;font-weight:650;border-radius:16px;background:#e6f4f0;padding:5px 10px}
+#cfgState.modified{background:#fff2dc;color:#814507}
+.option{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px 0;border-bottom:1px solid #e6ebeb;cursor:pointer}
+.option:last-child{border-bottom:0;padding-bottom:3px}.option b,.option small{display:block}.option small{margin-top:3px;font-size:13px}
+.option select{min-width:0;width:133px;max-width:45%;padding:8px;font-size:14px;flex-shrink:0}
+.option input[role=switch]{appearance:none;-webkit-appearance:none;background:#8b9fa4;flex:none;width:46px;height:26px;margin:0;position:relative;border-radius:20px;cursor:pointer}
+.option input[role=switch]:checked{background:#007668}
+.option input[role=switch]:before{content:'';position:absolute;left:3px;top:3px;background:#fff;border-radius:50%;width:20px;height:20px;box-shadow:0 1px 3px #102e3033}
+.option input[role=switch]:checked:before{left:23px}
+.option.changed b::after{content:' •';color:#b15c12}
+.separate{margin-top:22px;border-top:1px solid var(--line);padding-top:17px}
+#config .hint,#firm .hint,#service .hint{margin-top:8px;font-size:13px}
+.instrument{background:#112e34;border-radius:16px;padding:20px 22px;color:#f8fffd}
+.instrument small{color:#94ebd1}.instrument .row{flex-wrap:wrap}
+.cluster{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:19px 0;margin:13px 0;border:solid #ffffff24;border-width:1px 0}
+.number{font-size:52px;font-weight:650;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+.number small{font-size:14px;font-weight:400;letter-spacing:0}
+.stack{text-align:right;font-size:14px;line-height:1.75;color:#b1ffec;min-height:49px;display:grid;align-content:center}
+#dashStrip{font-size:12px;color:#c2d7d9;gap:6px}
+#diff:empty,#modalList:empty{display:none}
+.delta{padding:9px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:14px}
+.delta b{color:#006d5c}.muted{color:var(--muted)}
+#originSummary,.diffHint,.alert{padding:11px 13px;background:#f2f6f7;border-radius:9px;font-size:13px;margin-top:12px;line-height:1.6}
+.alert{background:#fff0d6;color:#804409;margin:0 0 15px}
+#cfgFeedback,#serviceMsg,#copyMsg{color:#006353;font-weight:600}
+#config .actions,#service .actions{margin:14px 0 0}
+#config .entry small{display:block;margin-top:4px;font-size:13px}
+#config .entry strong{font-size:14px}
+.entry div+.actions{margin-top:0!important}
+dialog{background:white;border:1px solid var(--line);border-radius:18px;padding:25px;width:min(480px,94vw);color:var(--ink);box-shadow:0 18px 70px #112e3440}
+dialog::backdrop{background:#0b252b88}dialog .actions{justify-content:flex-end;margin-bottom:0}dialog p{margin:10px 0}
+#serviceForm{margin-top:16px;display:grid;gap:15px}
+#serviceForm label{font-size:14px;font-weight:600;display:grid;min-width:0;gap:6px}
+.formline{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#serviceForm input,#serviceForm select{display:block;font:inherit;font-weight:400;font-size:16px;min-width:0;width:100%;border:1px solid #bdcfd2;color:var(--ink);border-radius:9px;padding:10px 12px;min-height:44px;background:white}
+#modules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+#modules button{text-align:left;padding:17px}
+#modules button[aria-pressed=true]{border-color:#4ca28f;background:var(--pale)}
+#modules code,#modules small{display:block;font-weight:400;margin-top:7px}
+#modules code{font-size:14px;color:#006c5f}
+#stats .row{font-size:15px}
+@media (max-width:880px){
+ .tabs button{padding:10px 6px;font-size:14px}.grid{grid-template-columns:1fr}.grid{gap:12px}
+ #modules{grid-template-columns:1fr}.tabs{gap:2px}
+}
+@media(max-width:680px){
+ .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:10px 0;border:0}
+ .tabs button{min-height:40px;padding:7px 1px;grid-column:span 2;font-size:13px;letter-spacing:-.2px;background:#e6edef}
+ .tabs button:nth-child(n+4){grid-column:span 3}
+ .tabs button[aria-pressed=true]{color:#fff;background:var(--accent)}
+ .tabs button[aria-pressed=true]:after{display:none}
+ .heading{padding:8px 0 12px}
+ .instrument{padding:17px}.cluster{gap:7px}.number{font-size:40px}.number small,.stack{font-size:12px}
+ .option{gap:7px}.option select{width:93px;font-size:14px;padding:6px}
+ .option b{font-size:14px}.option small{font-size:12px}
+ .formline{grid-template-columns:1fr}.delta{font-size:13px}
+ #config .actions button,.review .actions button{flex:1 1 auto;padding:10px 11px}
+ #modules button{padding:13px}.entry strong{font-size:14px}
+ .entry{justify-content:flex-start}
+ .entry .actions{width:100%}.tabs button{overflow-wrap:anywhere}
+}
+@media(max-width:370px){.tabs button{font-size:12px}.number small{display:block}.delta{display:block}.delta span{display:block}.picker button{font-size:13px}}
+
+#serviceList .entry small{display:block;margin-top:3px}
+
+</style>
+</head>
+<body>
+<header><div class="top">
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#87e8cb"/><path d="M8 29V17L20 9l12 8v12M8 24h7l4-6 4 11 3-5h6" fill="none" stroke="#10333b" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/></svg>Garage</div>
+<span class="lab">Симулятор</span></div></header>
+<main>
+<nav class="tabs" aria-label="Разделы Garage">
+<button data-view="diag" aria-pressed="true">Диагностика</button>
+<button data-view="monitor">Мониторинг</button>
+<button data-view="service">Обслуживание</button>
+<button data-view="config">Конфигурация</button>
+<button data-view="firm">Прошивки</button>
+</nav>
+<section class="heading"><div><h1 id="pageTitle">Диагностика двигателя</h1><p id="subtitle">Учебные данные. Связи с автомобилем нет.</p></div>
+<div class="picker" role="group" aria-label="Автомобиль">
+<button data-car="logan" aria-pressed="true">Renault Logan II</button><button data-car="kalina" aria-pressed="false">Lada Kalina</button></div></section>
+<p id="storageAlarm" class="alert" role="status" hidden></p>
+<section id="telemetry">
+<div class="box bar"><div class="choice"><label for="scenario"><b>Сценарий</b></label><select id="scenario"></select></div><span id="state" role="status"></span></div>
+<div class="dash">
+<section class="box">
+<div class="charthead"><h2>Параметры двигателя</h2><small>Нажми на параметр для смены графика</small></div>
+<div id="metrics" role="group" aria-label="Параметр графика"></div>
+<svg id="chart" viewBox="0 0 620 202" role="img"></svg>
+<div class="row tools"><button class="primary" id="play">▶︎ Запуск</button><input id="seek" type="range" min="0" max="60" step="1" value="30" aria-label="Положение в записи"><time id="clock"></time></div>
+</section>
+<aside id="diagnosis" class="box">
+<h2>Коды двигателя</h2>
+<div class="codes" id="codes"></div>
+<div class="note" id="note"><h3 id="why"></h3><p id="reason"></p><div id="snap" hidden></div></div>
+<p class="hint">Сценарии одинаковы для обеих машин. Поддержку конкретного ЭБУ проверим после подключения адаптера.</p>
+</aside>
+<aside id="stats" class="box" hidden>
+<h2>За всю поездку</h2><p id="statMetric" class="hint"></p>
+<div id="summary" class="codes"></div>
+<div class="note"><h3 id="monTitle"></h3><p id="monText"></p></div>
+</aside>
+</div>
+<details class="box lower" id="raw"><summary>Журнал запросов OBD-II</summary>
+<table id="trace"><thead><tr><th>Запрос</th><th>Ответ симулятора</th><th>Результат</th></tr></thead><tbody id="lines"></tbody></table>
+<p class="hint">Показаны данные одного виртуального блока без заголовков и служебных байтов шины. Формат кодов с указанием количества. Время на графике ускорено в 30 раз.</p>
+</details>
+<section class="box lower">
+<div class="charthead"><h2 id="hist">История</h2><small>Локально · до 20 снимков на машину</small></div>
+<div class="actions"><button id="save" class="primary">Сохранить снимок</button><button id="json">Скачать JSON</button><button id="csv">Скачать CSV</button></div>
+<p class="hint" id="feedback" role="status"></p><div id="entries"></div>
+</section>
+</section>
+<section id="config" hidden>
+<div class="grid">
+<div class="left">
+<section class="box">
+<div class="charthead"><h2>Параметры комфорта</h2><span class="tag" id="cfgState"></span></div>
+<div id="options"></div>
+<h2 class="separate">Скрытые функции</h2>
+<p class="hint">Предпросмотр на панели приборов обновляется сразу. Все функции учебные.</p>
+<div id="hiddenOptions"></div>
+</section>
+</div>
+<div class="right">
+<section class="instrument">
+<div class="row"><strong id="instrumentName"></strong><small id="instrumentMode"></small></div>
+<div class="cluster" id="cluster">
+<div class="number"><span id="dashSpeed">45</span><small> км/ч</small></div>
+<div class="stack" id="panelData"></div>
+</div>
+<div class="row" id="dashStrip"><span id="dashGlow"></span><span id="dashLamp"></span></div>
+</section>
+<section class="box review">
+<h2 id="diffTitle">Предпросмотр</h2>
+<div id="diff" aria-live="polite"></div>
+<div class="actions"><button id="review" class="primary">Применить изменения</button><button id="cancelDraft">Отменить</button></div>
+<p class="hint" id="cfgFeedback" role="status"></p>
+</section>
+</div>
+</div>
+<section class="box lower">
+<div class="charthead"><h2>Копии и восстановление</h2><span class="tag" id="carCopy"></span></div>
+<p class="hint" id="originSummary"></p>
+<div class="actions"><button id="restore">Восстановить исходную конфигурацию</button><button id="undo">Вернуть предыдущую</button></div>
+<div class="actions"><button id="backup">Сохранить копию</button><button id="downloadCFG">Скачать JSON настроек</button><button id="pickCFG">Загрузить копию</button></div>
+<input type="file" id="fileCFG" accept=".json,application/json" hidden>
+<p class="hint" id="copyMsg" role="status"></p>
+<div id="backups"></div>
+</section>
+<details class="box lower" id="auditBlock"><summary>Журнал изменений <span id="auditCount"></span></summary><div id="audit"></div></details>
+</section>
+<section id="service" hidden>
+<div class="grid">
+<section class="box">
+<h2>Запись об обслуживании</h2>
+<p class="hint">Пробег и интервал задаёшь сам. Это пример для тренировки, без регламента производителя.</p>
+<form id="serviceForm">
+<label>Вид работы<select id="serviceType"><option>Замена масла</option><option>Замена фильтра салона</option><option>Осмотр автомобиля</option></select></label>
+<div class="formline"><label>Дата работы<input id="date" type="date" required min="1900-01-01" max="2099-12-31"></label><label>Пробег, км<input id="km" type="number" min="0" max="9999999" step="1" required placeholder="Например, 85 000"></label></div>
+<label>Напомнить через, км<input id="interval" type="number" min="1" max="999999" step="1" required placeholder="Введи интервал"></label>
+<button class="primary" type="submit">Добавить в журнал</button>
+</form>
+<p class="hint" id="serviceMsg" role="status"></p>
+</section>
+<aside class="box"><h2>Следующее обслуживание</h2><div id="reminders" class="codes"></div><p class="hint">Для каждого вида работ берётся запись с самой поздней датой. Напоминания видны только здесь.</p></aside>
+</div>
+<section class="box lower"><div class="charthead"><h2 id="serviceTitle"></h2><small>Только учебные записи</small></div><div id="serviceList"></div></section>
+</section>
+<section id="firm" hidden>
+<section class="box">
+<div class="charthead"><h2>Паспорта виртуальных блоков</h2><span class="tag">Только просмотр</span></div>
+<p class="hint">Все обозначения вымышлены. Меняй блок, чтобы посмотреть его роль и связанные настройки.</p>
+<div id="modules"></div>
+<div class="note"><h3 id="moduleName"></h3><p id="moduleNote"></p></div>
+</section>
+<section class="box lower">
+<h2>Что здесь можно проверить</h2>
+<p class="hint">После изменения настроек в разделе «Конфигурация» вернись сюда. Значения изменятся, версия программы блока останется прежней.</p>
+<p class="hint">Настройки JSON содержат только учебные параметры. Здесь нельзя загрузить, скачать или записать прошивку реального ЭБУ.</p>
+</section>
+</section>
+<dialog id="confirmBox" aria-labelledby="modalHeading">
+<h2 id="modalHeading"></h2><p class="hint" id="modalContext"></p>
+<div id="modalList"></div>
+<div class="actions"><button id="decline" autofocus>Отмена</button><button id="accept" class="primary">Подтвердить</button></div>
+</dialog>
+
+<footer>Garage 0.1.1 · Учебный режим. Нет связи с автомобилем, USB и сетью.</footer>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const profiles={logan:'Renault Logan II',kalina:'Lada Kalina'};
+const scenarios={ok:'Без ошибок',pending:'Ожидающий код P0301',stored:'Сохранённый код P0301',nodata:'Нет ответа на запрос кодов',timeout:'Обрыв связи',broken:'Неполный ответ',unsupported:'Температура недоступна'};
+const gauges=[
+ {name:'Обороты',unit:'об/мин',pid:'010C',max:3200},
+ {name:'Температура ОЖ',unit:'°C',pid:'0105',max:100},
+ {name:'Скорость',unit:'км/ч',pid:'010D',max:100}];
+const errors={nodata:'Нет данных',timeout:'Тайм-аут',broken:'Ошибка формата',unsupported:'Не поддерживается'};
+const hh=t=>String(t).padStart(2,'0'),label=t=>hh(Math.floor(t/6))+':'+hh(t%6*10);
+const hex=n=>n.toString(16).toUpperCase().padStart(2,'0');
+const fmt=(n,i)=>n===null?'—':n+' '+gauges[i].unit;
+const dtcKeys=['03','07','0A'];
+const cmds=[...gauges.map(g=>g.pid),...dtcKeys];
+function baseline(t){
+ // Контрольные точки, один шаг равен 10 с тестового времени.
+ const anchors=[[0,1150,18,0],[6,900,32,0],[10,1970,42,24],[13,2250,49,39],[16,810,55,0],[20,2530,64,42],[25,1890,70,53],[30,1500,76,45],[35,2420,81,62],[40,2750,86,79],[45,1830,90,58],[50,810,91,0],[54,1850,90,27],[60,780,90,0]];
+ const idx=Math.max(1,anchors.findIndex(a=>a[0]>=t)), a=anchors[idx-1],b=anchors[idx];
+ return [1,2,3].map(i=>Math.round(a[i]+(b[i]-a[i])*(t-a[0])/(b[0]-a[0])));
+}
+function mockReply(s,t,q){
+ if(s==='timeout'&&t>=30)return null;
+ if(q==='03'&&s==='nodata')return 'NO DATA';
+ if(s==='broken'&&q==='03')return '43 01 03';
+ if(s==='broken'&&q==='010C')return '41 0C 17';
+ if(q==='0105'&&s==='unsupported')return undefined;
+ const [r,c,v]=baseline(t);
+ const reply={'010C':'41 0C '+hex(r*4>>8)+' '+hex(r*4&255),'0105':'41 05 '+hex(c+40),'010D':'41 0D '+hex(v),
+ '03':s==='stored'?'43 01 03 01':'43 00','07':s==='pending'?'47 01 03 01':'47 00','0A':'4A 00'};
+ if(!cmds.includes(q))throw Error('Запрос не разрешён');
+ return reply[q];
+}
+function decode(q,raw){
+ const fail=status=>({q,raw:raw??null,status,value:null});
+ if(raw===undefined)return fail('unsupported');
+ if(raw===null)return fail('timeout');
+ if(raw==='NO DATA')return fail('nodata');
+ if(!/^[A-F0-9]{2}( [A-F0-9]{2})+$/.test(raw))return fail('broken');
+ const bytes=raw.split(' ').map(h=>parseInt(h,16));
+ if(bytes[0]!==parseInt(q.slice(0,2),16)+64)return fail('broken');
+ let value;
+ if(q.startsWith('01')){
+  if(bytes.length!==(q==='010C'?4:3)||bytes[1]!==parseInt(q.slice(2),16))return fail('broken');
+  value=q==='010C'?(bytes[2]*256+bytes[3])/4:q==='0105'?bytes[2]-40:bytes[2];
+ }else{
+  if(bytes.length!==2+2*bytes[1])return fail('broken');
+  value=[];
+  for(let n=2;n<bytes.length;n+=2){
+   const b=bytes[n];value.push('PCBU'[b>>6]+((b>>4)&3)+(b&15).toString(16).toUpperCase()+hex(bytes[n+1]));
+  }
+ }
+ return {q,raw,status:'ok',value};
+}
+const dataFor=s=>Array.from({length:61},(_,t)=>({seconds:10*t,readings:cmds.map(q=>decode(q,mockReply(s,t,q)))}));
+let car='logan',sc='ok',step=30,metric=0,series=dataFor(sc),timer=null;
+function pause(){clearInterval(timer);timer=null;byId('play').textContent='▶︎ Запуск'}
+function go(){if(timer){pause();return}if(step===60)step=0;byId('play').textContent='Ⅱ Пауза';paint();timer=setInterval(()=>{if(++step>=60)pause();paint()},1000/3)}
+function put(id,v){byId(id).textContent=v}
+function graph(){
+ const metricData=gauges[metric],top=metricData.max,x=t=>49+t*9.24,y=v=>164-146*v/top;
+ const mobile=matchMedia('(max-width:600px)').matches;
+ const size=mobile?18:12;
+ let body='<g fill="#4a6568" font-family="Arial,sans-serif" font-size="'+size+'">';
+ for(let k=0;k<=4;k++){
+  const num=top*k/4;body+='<path d="M49 '+y(num)+'H604" stroke="#dde7e7" stroke-dasharray="3 4"/><text text-anchor="end" x="42" y="'+(y(num)+size*.33)+'">'+num+'</text>';
+ }
+ for(let t=0;t<=60;t+=mobile?15:10)body+='<text x="'+x(t)+'" y="195" text-anchor="'+(t===60?'end':'middle')+'">'+label(t)+'</text>';
+ let path='',start=true;
+ series.forEach((v,t)=>{const a=v.readings[metric].value;if(a===null){start=true;return}path+=(start?'M':'L')+x(t)+' '+y(a);start=false});
+ if(path)body+='<path stroke="#008b79" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" d="'+path+'"/>';
+ else body+='<rect x="182" y="66" width="270" height="38" rx="9" fill="#eff4f5"/><text x="317" y="91" font-size="18" text-anchor="middle">Нет значений</text>';
+ const v=series[step].readings[metric].value;
+ body+='<path stroke="#557676" stroke-dasharray="4 4" stroke-width="1.5" d="M'+x(step)+' 8V164"/>';
+ if(v!==null)body+='<circle cx="'+x(step)+'" cy="'+y(v)+'" r="6.5" fill="#007668" stroke="white" stroke-width="2"/>';
+ byId('chart').innerHTML=body+'</g>';byId('chart').setAttribute('aria-label',metricData.name+' '+fmt(v,metric)+' в '+label(step));
+}
+function result(r,i){return errors[r.status]||(i<3?fmt(r.value,i):r.value.join(', ')||'Кодов нет')}
+function paint(){
+ const rows=series[step].readings;
+ byId('seek').value=step;put('clock',label(step)+' / 10:00');
+ byId('scenario').value=sc;
+ document.querySelectorAll('[data-car]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.car===car)));
+ gauges.forEach((g,i)=>{const b=byId('m'+i);b.setAttribute('aria-pressed',String(i===metric));put('val'+i,rows[i].value??'—')});
+ graph();
+ byId('codes').innerHTML=['Сохранённые','Ожидающие','Постоянные'].map((n,i)=>{
+ const r=rows[i+3];return '<div class="row"><span>'+n+'</span><b class="'+(r.status!=='ok'?'lost':r.value.length?'issue':'')+'">'+result(r,i+3)+'</b></div>'}).join('');
+ const interrupted=rows[0].status==='timeout',partial=rows.some(r=>r.status!=='ok');
+ let kind='',badge='Ответ получен',title='Кодов двигателя нет',body='Виртуальный блок ответил на все три запроса. Это не оценка исправности всего автомобиля.';
+ if(interrupted){kind='bad';badge='Связь потеряна';title='Блок перестал отвечать';body='В 05:00 связь прервалась. Предыдущие значения остались на графике. Перемести ползунок влево, чтобы их посмотреть.'}
+ else if(sc==='pending'||sc==='stored'){kind='warn';badge='Есть код · P0301';title='Пропуски воспламенения в цилиндре 1';body=sc==='pending'?'Код ожидает подтверждения. Сохрани условия и проверь, повторяется ли событие. По одному коду нельзя выбрать деталь для замены.':'Код сохранён. Стоп-кадр показывает условия в момент события. Он не указывает причину пропусков.'}
+ else if(partial){kind='warn';badge='Неполные данные';[title,body]=({nodata:['Список сохранённых кодов неизвестен','На запрос 03 пришёл ответ NO DATA. Ожидающие и постоянные коды прочитаны отдельно.'],broken:['Ответ короче ожидаемого','Не хватает байтов оборотов и кода. Открой журнал, чтобы увидеть исходные ответы.'],unsupported:['Температура недоступна','В учебном профиле блок не поддерживает этот параметр. Прочие данные доступны.']})[sc]}
+ else if(sc==='timeout'){title='До обрыва связи';body='Перемести ползунок на 05:00, чтобы увидеть потерю связи.'}
+ put('state',badge);byId('state').className=kind;byId('note').className='note '+kind;
+ put('why',title);put('reason',body);byId('snap').hidden=sc!=='stored';put('snap',sc==='stored'?'Учебный стоп-кадр · 1 500 об/мин · 76 °C · 45 км/ч':'');
+ if(view==='monitor')drawStats();
+ byId('lines').innerHTML=rows.map((r,i)=>'<tr><td><code>'+r.q+'</code></td><td><code>'+(r.raw??'—')+'</code></td><td>'+result(r,i)+'</td></tr>').join('');
+}
+const historyByCar={logan:[],kalina:[]};
+let persistent=true;
+function valid(b){return b&&Object.hasOwn(scenarios,b.sc)&&Number.isInteger(b.step)&&b.step>=0&&b.step<=60&&[0,1,2].includes(b.metric)&&Number.isFinite(b.when)&&!isNaN(new Date(b.when).getTime())}
+for(const key of Object.keys(profiles)){
+ try{const items=JSON.parse(localStorage.getItem('garage.sim.v1.'+key)||'[]');
+ if(Array.isArray(items))historyByCar[key]=items.filter(valid).slice(0,20)}catch(e){persistent=false}
+}
+function historyView(message=''){
+ put('hist','История · '+profiles[car]);const entries=byId('entries');entries.replaceChildren();
+ const items=historyByCar[car];
+ put('feedback',(message||(items.length?'Снимок возвращает сценарий, время и выбранный график.':'Снимков пока нет. Выбери момент на графике и сохрани его.'))+(persistent?'':' Память браузера недоступна. Скачай файлы до закрытия страницы.'));
+ for(const h of items){
+  const row=document.createElement('div'), t=document.createElement('div'), b=document.createElement('strong'),sm=document.createElement('small'),btn=document.createElement('button');
+  row.className='entry';b.textContent=scenarios[h.sc]+' · '+label(h.step);sm.textContent=gauges[h.metric].name+' · '+new Date(h.when).toLocaleString('ru-RU');btn.textContent='Открыть';
+  btn.onclick=()=>{choose(car,h.sc,h.step,h.metric);byId('scenario').focus()};t.append(b,sm);row.append(t,btn);entries.append(row)
+ }
+}
+function choose(next,scene='ok',t=30,m=0){pause();car=next;sc=scene;step=t;metric=m;series=dataFor(sc);paint();historyView();showView(view)}
+function save(){
+ pause();const items=historyByCar[car],snap={step,metric,sc,when:Date.now()};
+ const pos=items.findIndex(v=>v.step===step&&v.sc===sc&&v.metric===metric);if(pos!==-1)items.splice(pos,1);
+ items.unshift(snap);if(items.length>20)items.length=20;
+ try{localStorage.setItem('garage.sim.v1.'+car,JSON.stringify(items))}catch(e){persistent=false}
+ historyView('Снимок сохранён · '+profiles[car]+' · '+label(step))
+}
+function exportData(type){
+ pause();const details={schema_version:1,source:'simulator',profile:car,scenario:sc,ecu:'test-engine',selected_s:step*10,freeze:sc==='stored'?{code:'P0301',rpm:1500,coolant_c:76,speed_kmh:45}:null,frames:series};
+ let content,media;
+ if(type==='json'){content=JSON.stringify(details,null,2);media='application/json'}
+ else{
+  const columns=['source','profile','scenario','time_s','request','response','status','value','unit'];
+  const rows=series.flatMap(f=>f.readings.map((r,i)=>['simulator',car,sc,f.seconds,r.q,r.raw??'',r.status,i<3?(r.value??''):(r.value?.join(' ')??''),['rpm','C','km/h'][i]??'']));
+  content=[columns,...rows].map(row=>row.join(',')).join('\r\n');media='text/csv;charset=utf-8'
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:media}));a.download=['Garage','SIM',car,sc,step*10+'s'].join('-')+'.'+type;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2500);
+}
+for(const [id,title] of Object.entries(scenarios))byId('scenario').add(new Option(title,id));
+gauges.forEach((g,i)=>{
+ const b=document.createElement('button');b.id='m'+i;
+ const name=i===1?'Температура':g.name;
+ b.innerHTML=name+'<span class="val"><span id="val'+i+'"></span> <span class="unit">'+g.unit+'</span></span>';
+ b.title=i===1?'Температура охлаждающей жидкости':name;
+ b.onclick=()=>{metric=i;paint()};byId('metrics').append(b)
+});
+document.querySelectorAll('[data-car]').forEach(b=>b.onclick=()=>{if(b.dataset.car!==car)choose(b.dataset.car)});
+byId('scenario').onchange=e=>choose(car,e.target.value,30,metric);
+byId('play').onclick=go;byId('seek').oninput=e=>{pause();step=Number(e.target.value);paint()};
+byId('save').onclick=save;byId('json').onclick=()=>exportData('json');byId('csv').onclick=()=>exportData('csv');
+// Только учебные данные. У конфигурации нет транспорта и команд автомобиля.
+const tabs={
+ diag:['Диагностика двигателя','Учебные данные. Связи с автомобилем нет.'],
+ monitor:['Мониторинг','Ускоренное воспроизведение поездки. Сводка рассчитана по всей записи.'],
+ service:['Обслуживание','Учебный журнал работ и напоминаний для каждой машины.'],
+ config:['Конфигурация','Меняются только настройки виртуальной машины. Поддержка реальных функций не проверена.'],
+ firm:['Прошивки','Сведения о виртуальных блоках. Прошивка и запись в ЭБУ недоступны.']
+};
+let view='diag',selectedModule=0;
+const fields=[
+ ['light','Подсветка приборов','Яркость учебной панели в режиме предпросмотра.',[40,60,80,100],' %'],
+ ['delay','Свет в салоне','Сколько секунд лампа горит после закрытия дверей.',[0,10,20,30,45],' с'],
+ ['trip','Бортовой компьютер','Показывает пробег за учебную поездку.'],
+ ['temp','Температура двигателя','Выводит температуру охлаждающей жидкости на панель.'],
+ ['clock','Время в пути','Добавляет таймер поездки на экран приборов.']
+];
+const original=Object.freeze({
+ logan:Object.freeze({light:80,delay:20,trip:false,temp:false,clock:false}),
+ kalina:Object.freeze({light:60,delay:10,trip:false,temp:false,clock:false})
+});
+const fieldsByKey=Object.fromEntries(fields.map(f=>[f[0],f]));
+const display=(key,v)=>typeof v==='boolean'?(v?'Вкл.':'Выкл.'):v+fieldsByKey[key][4];
+const equalKeys=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+function validSettings(o){
+ return equalKeys(o,Object.keys(fieldsByKey))&&fields.every(([k,,,allowed])=>allowed?allowed.includes(o[k]):typeof o[k]==='boolean');
+}
+function diff(a,b){return fields.filter(([k])=>a[k]!==b[k])}
+const objText=o=>fields.map(([k,name])=>name+' '+display(k,o[k])).join(' · ');
+const dateText=v=>new Date(v).toLocaleString('ru-RU');
+const nfmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:1});
+const slot=key=>'garage.lab.v1.'+key;
+const works=Array.from(byId('serviceType').options,x=>x.value);
+const validDate=d=>typeof d==='string'&&/^(19|20)\d\d-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+const validWork=r=>r&&works.includes(r.type)&&validDate(r.date)&&Number.isInteger(r.km)&&r.km>=0&&r.km<=9999999&&Number.isInteger(r.interval)&&r.interval>0&&r.interval<=999999;
+const labels={apply:'Изменения применены',origin:'Восстановлена исходная конфигурация',previous:'Возвращена предыдущая версия',copy:'Восстановлена копия',file:'Загружена копия из файла'};
+const isStamp=n=>Number.isSafeInteger(n)&&n>=0&&n<8640000000000000;
+function loadProfile(k){
+ let v={profile:k,current:{...original[k]},previous:null,copies:[],log:[],work:[]};
+ try {
+  const raw=localStorage.getItem(slot(k));
+  if(raw===null)return v;
+  const s=JSON.parse(raw);
+  if(s.profile!==k||!validSettings(s.current)||!(s.previous===null||validSettings(s.previous))||
+     !Array.isArray(s.copies)||!s.copies.every(c=>c&&isStamp(c.when)&&validSettings(c.settings))||
+     !Array.isArray(s.log)||!s.log.every(x=>x&&isStamp(x.when)&&Object.hasOwn(labels,x.action)&&validSettings(x.before)&&validSettings(x.after))||
+     !Array.isArray(s.work)||!s.work.every(validWork))throw Error();
+  return {profile:k,current:s.current,previous:s.previous,copies:s.copies.slice(0,10),log:s.log.slice(0,30),work:s.work};
+ }catch(e){blocked.add(k);return v}
+}
+const blocked=new Set();
+const states={logan:loadProfile('logan'),kalina:loadProfile('kalina')};
+const drafts={logan:{...states.logan.current},kalina:{...states.kalina.current}};
+function storageNote(){
+ byId('storageAlarm').hidden=!blocked.has(car)&&persistent;
+ put('storageAlarm',blocked.has(car)?'Хранилище недоступно или повреждено. Настройки и работы доступны только в этой вкладке. Скачай JSON настроек перед выходом.':'Снимки диагностики доступны только в этой вкладке.');
+}
+function persist(){
+ if(!blocked.has(car)){
+  try{localStorage.setItem(slot(car),JSON.stringify(states[car]))}catch(e){blocked.add(car)}
+ }
+ storageNote();
+}
+function el(tag,txt='',cls=''){
+ const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e
+}
+function action(txt,handler){
+ const b=el('button',txt);b.type='button';b.onclick=handler;return b
+}
+function item(where,title,txt,buttons=[]){
+ const row=el('div','','entry'),line=el('div');
+ line.append(el('strong',title),el('small',txt));row.append(line);
+ if(buttons.length){const a=el('div','','actions');a.append(...buttons);row.append(a)}
+ byId(where).append(row)
+}
+function showView(which){
+ pause();view=which;put('pageTitle',tabs[which][0]);put('subtitle',tabs[which][1]);
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+ byId('telemetry').hidden=!['diag','monitor'].includes(view);
+ byId('diagnosis').hidden=view!=='diag';byId('stats').hidden=view!=='monitor';
+ for(const id of ['service','config','firm'])byId(id).hidden=view!==id;
+ storageNote();
+ if(view==='config')showConfig();
+ if(view==='firm')showFirmware();
+ if(view==='service'){byId('serviceForm').reset();byId('date').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);showWork()}
+ if(view==='monitor')drawStats();
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{if(view!==b.dataset.view)showView(b.dataset.view)});
+function tripDistance(){
+ let km=0;
+ for(let i=1;i<=step;i++){
+  const a=series[i-1].readings[2].value,b=series[i].readings[2].value;
+  if(a===null||b===null)return '—';
+  km+=(a+b)*5/3600;
+ }
+ return nfmt(km)+' км';
+}
+function extras(o){
+ return [o.trip?'Путь '+tripDistance():'',o.temp?'ОЖ '+fmt(series[step].readings[1].value,1):'',o.clock?'В пути '+label(step):''].filter(Boolean);
+}
+function drawStats(){
+ const vs=series.map(x=>x.readings[metric].value).filter(v=>v!==null);
+ const rows=byId('summary');rows.replaceChildren();
+ const val=n=>vs.length?nfmt(n)+' '+gauges[metric].unit:'—';
+ put('statMetric',gauges[metric].name+' · 10 минут');
+ for(const [name,v] of [['Минимум',val(Math.min(...vs))],['Среднее',val(vs.reduce((a,b)=>a+b,0)/vs.length)],['Максимум',val(Math.max(...vs))],['Есть данные',vs.length+' из '+series.length],['Пропуски',String(series.length-vs.length)]]){
+  const row=el('div','','row');row.append(el('span',name),el('b',v));rows.append(row)
+ }
+ const ex=extras(states[car].current);
+ put('monTitle','Приборы · '+label(step));put('monText',ex.length?ex.join(' · '):'Дополнительные показания можно включить в разделе «Конфигурация».');
+}
+function drawDiff(target,a,b){
+ const list=byId(target);list.replaceChildren();
+ for(const [key,name] of diff(a,b)){
+  const line=el('div','','delta'),values=el('span');
+  values.append(el('span',display(key,a[key])+' → ','muted'),el('b',display(key,b[key])));
+  line.append(el('span',name),values);list.append(line);
+ }
+}
+function drawDraft(){
+ const now=states[car].current,d=drafts[car],changes=diff(now,d),saved=diff(original[car],now);
+ put('cfgState',changes.length?'Черновик · '+changes.length:saved.length?'Применено · '+saved.length:'Исходные');
+ byId('cfgState').classList.toggle('modified',changes.length>0);
+ for(const [key,,,values] of fields){
+  const i=byId('opt-'+key);
+  if(values)i.value=d[key];else i.checked=d[key];
+  i.parentNode.classList.toggle('changed',now[key]!==d[key]);
+ }
+ put('instrumentName',profiles[car]);put('instrumentMode',changes.length?'Предпросмотр':'Текущая панель');
+ let preview=extras(d);byId('panelData').replaceChildren(...(preview.length?preview:['Скорость']).map(x=>el('span',x)));
+ put('dashSpeed',series[step].readings[2].value??'—');
+ byId('cluster').style.opacity=0.35+0.0065*d.light;
+ put('dashGlow','Подсветка '+d.light+' %');put('dashLamp',d.delay?'Свет в салоне · '+d.delay+' с':'Свет без задержки');
+ put('diffTitle',changes.length?'Что изменится':'Текущая конфигурация');
+ drawDiff('diff',now,d);
+ if(!changes.length)byId('diff').append(el('p',saved.length?'Отличий от исходной конфигурации — '+saved.length+'. Сравни значения перед восстановлением.':'Выбери параметр или включи скрытую функцию. Здесь появится сравнение.','diffHint'));
+ byId('review').disabled=byId('cancelDraft').disabled=!changes.length;
+ byId('restore').disabled=!saved.length&&!changes.length;
+ byId('undo').disabled=!states[car].previous;
+ byId('backup').disabled=byId('downloadCFG').disabled=!!changes.length;
+}
+for(const [key,title,desc,options] of fields){
+ const lab=el('label','','option'),txt=el('span','','fieldText'),input=el(options?'select':'input');
+ input.id='opt-'+key;input.setAttribute('aria-label',title);
+ if(options)for(const v of options)input.add(new Option(display(key,v),v));
+ else{input.type='checkbox';input.setAttribute('role','switch')}
+ txt.append(el('b',title),el('small',desc));
+ input.onchange=()=>{
+  drafts[car][key]=options?Number(input.value):input.checked;
+  put('cfgFeedback','Изменения вступят в силу после подтверждения.');put('copyMsg',diff(drafts[car],states[car].current).length?'Копию можно сохранить после применения или отмены черновика.':'Копия содержит применённые настройки этой машины.');
+  drawDraft()
+ };
+ lab.append(txt,input);byId(options?'options':'hiddenOptions').append(lab);
+}
+function showConfig(message='',copyMessage=''){
+ const state=states[car];drawDraft();
+ put('cfgFeedback',message||'Применение меняет только симулятор. Предыдущая версия сохранится автоматически.');
+ put('carCopy',profiles[car]);put('originSummary','Исходные значения · '+objText(original[car]));
+ put('copyMsg',copyMessage||(diff(state.current,drafts[car]).length?'Перед сохранением копии примени изменения или отмени черновик.':'Здесь хранятся до 10 ручных копий этой машины. Скачай JSON, чтобы перенести копию.'));
+ byId('backups').replaceChildren();state.copies.forEach((v,i)=>{
+  const btn=action('Восстановить',()=>review(v.settings,'copy'));
+  btn.disabled=!diff(state.current,v.settings).length&&!diff(drafts[car],v.settings).length;
+  item('backups','Копия от '+dateText(v.when),objText(v.settings),[btn])
+ });
+ put('auditCount','· '+state.log.length);byId('audit').replaceChildren();
+ if(!state.log.length)byId('audit').append(el('p','Применённых изменений пока нет.','hint'));
+ for(const r of state.log){
+  const lines=diff(r.before,r.after).map(([k,n])=>n+' '+display(k,r.before[k])+' → '+display(k,r.after[k]));
+  item('audit',labels[r.action]+' · '+dateText(r.when),lines.join(' · '));
+ }
+}
+const modal=byId('confirmBox');
+let onApproval=null;
+function ask(title,context,confirm,fn){
+ const profile=car;
+ put('modalHeading',title);put('modalContext',profiles[profile]+' · '+context);put('accept',confirm);
+ onApproval=()=>{if(profile===car)fn()};modal.showModal()
+}
+modal.oncancel=()=>{onApproval=null};
+byId('decline').onclick=()=>{onApproval=null;modal.close()};
+byId('accept').onclick=()=>{const fn=onApproval;onApproval=null;modal.close();if(fn)fn()};
+function review(next,mode){
+ const state=states[car],before=state.current,after={...next};
+ if(!validSettings(after))return;
+ const delta=diff(before,after),hasDraft=diff(drafts[car],before).length>0;
+ if(!delta.length&&!hasDraft){put('copyMsg','Эти настройки уже применены.');return}
+ drawDiff('modalList',before,after);
+ if(!delta.length)drawDiff('modalList',drafts[car],after);
+ const which={apply:'Применить изменения?',origin:'Восстановить исходную конфигурацию?',previous:'Вернуть предыдущую версию?',copy:'Восстановить сохранённую копию?',file:'Восстановить настройки из файла?'};
+ ask(which[mode],(!delta.length?'Текущие значения уже совпадают. Черновик будет отменён.':(hasDraft&&mode!=='apply'?'Черновик будет заменён. ':'')+'Изменятся только учебные настройки.'),mode==='apply'?'Применить':(!delta.length?'Отменить черновик':'Восстановить'),()=>{
+  if(delta.length){
+   state.previous={...before};state.current=after;
+   state.log.unshift({when:Date.now(),action:mode,before:{...before},after:{...after}});
+   state.log=state.log.slice(0,30);persist();
+  }
+  drafts[car]={...after};showConfig((delta.length?labels[mode]:'Черновик отменён')+' · '+profiles[car]);
+  byId('cfgFeedback').scrollIntoView({block:'nearest'});
+ })
+}
+byId('review').onclick=()=>review(drafts[car],'apply');
+byId('cancelDraft').onclick=()=>{drafts[car]={...states[car].current};showConfig('Черновик отменён.')};
+byId('restore').onclick=()=>review(original[car],'origin');
+byId('undo').onclick=()=>review(states[car].previous,'previous');
+byId('backup').onclick=()=>{
+ const items=states[car].copies;
+ items.unshift({when:Date.now(),settings:{...states[car].current}});items.length=Math.min(10,items.length);persist();
+ showConfig('','Копия сохранена · '+profiles[car])
+};
+byId('downloadCFG').onclick=()=>{
+ const data={format:'garage.config.v1',source:'simulator',profile:car,settings:states[car].current};
+ const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+ a.download='Garage-SIM-'+car+'-config.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2500);
+ put('copyMsg','JSON содержит только применённые настройки · '+profiles[car])
+};
+byId('pickCFG').onclick=()=>byId('fileCFG').click();
+byId('fileCFG').onchange=async e=>{
+ const f=e.target.files[0],key=car;if(!f)return;e.target.value='';
+ try{
+  if(f.size>16384)throw Error();
+  const data=JSON.parse(await f.text());
+  if(key!==car||view!=='config'||modal.open)return;
+  if(!equalKeys(data,['format','source','profile','settings'])||data.format!=='garage.config.v1'||data.source!=='simulator'||!validSettings(data.settings))throw Error();
+  if(data.profile!==key){put('copyMsg','Копия другого автомобиля. Выбери файл для '+profiles[key]+'.');return}
+  review(data.settings,'file')
+ }catch(ex){if(key===car)put('copyMsg','Неверная копия. Выбери JSON настроек этого симулятора до 16 КБ. Ничего не изменилось.')}
+};
+function showWork(msg=''){
+ const list=states[car].work;
+ put('serviceTitle','Журнал · '+profiles[car]);put('serviceMsg',msg);
+ byId('serviceList').replaceChildren();byId('reminders').replaceChildren();
+ if(!list.length){
+  byId('reminders').append(el('p','Добавь работу, чтобы увидеть расчёт следующего пробега.','diffHint'));
+  byId('serviceList').append(el('p','В журнале этой машины пока нет записей.','hint'));
+ }
+ const done=new Set();
+ for(const w of list){
+  const next=nfmt(w.km+w.interval)+' км';
+  if(!done.has(w.type)){
+   const r=el('div','','row');r.append(el('span',w.type),el('b',next));byId('reminders').append(r);done.add(w.type)
+  }
+  const msg=w.date.split('-').reverse().join('.')+' · '+nfmt(w.km)+' км';
+  const btn=action('Удалить',()=>{
+   byId('modalList').replaceChildren();
+   ask('Удалить учебную запись?',w.type+' · '+msg,'Удалить',()=>{
+    const i=list.indexOf(w);if(i>=0)list.splice(i,1);persist();showWork('Запись удалена.')
+   });
+  });
+  item('serviceList',w.type+' · '+msg,'Через '+nfmt(w.interval)+' км · отметка '+next,[btn]);
+ }
+}
+byId('serviceForm').onsubmit=e=>{
+ e.preventDefault();
+ const record={type:byId('serviceType').value,date:byId('date').value,km:byId('km').valueAsNumber,interval:byId('interval').valueAsNumber};
+ if(!validWork(record)){put('serviceMsg','Проверь дату, пробег и интервал.');return}
+ const list=states[car].work;
+ if(list.some(x=>x.type===record.type&&x.km===record.km&&x.date===record.date)){put('serviceMsg','Такая работа на эту дату и пробег уже есть.');return}
+ list.unshift(record);list.sort((a,b)=>b.date.localeCompare(a.date)||b.km-a.km);
+ persist();showWork('Работа добавлена · '+profiles[car]);byId('km').value='';byId('interval').value='';
+};
+function showFirmware(){
+ const now=states[car].current;
+ const modules=[
+  ['Двигатель','ENG','1.3','Источник учебных оборотов, температуры, скорости и кодов неисправностей. Настройки комфорта не изменяют эти показания.'],
+  ['Кузовная электроника','BCM','2.1','Свет в салоне после закрытия дверей · '+display('delay',now.delay)+'.'],
+  ['Панель приборов','IPC','1.5',['light','trip','temp','clock'].map(k=>fieldsByKey[k][1]+' '+display(k,now[k])).join(' · ')+'.']
+ ];
+ const list=byId('modules');list.replaceChildren();
+ modules.forEach(([title,code,v],i)=>{
+  const b=action(title,()=>{selectedModule=i;showFirmware();byId('modules').children[i].focus()});
+  b.setAttribute('aria-pressed',String(i===selectedModule));
+  b.append(el('code','SIM-'+(car==='logan'?'LG':'KL')+'-'+code),el('small','Учебная версия '+v));
+  list.append(b)
+ });
+ put('moduleName',modules[selectedModule][0]+' · '+profiles[car]);
+ put('moduleNote',modules[selectedModule][3])
+}
+
+window.addEventListener('resize',graph);choose('logan');
+</script>
+</body></html>

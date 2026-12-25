@@ -1,0 +1,285 @@
+"""Два отдельных действия OBD-II с общей проверкой адаптера и протокола."""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from threading import Event
+
+from . import PROFILES, __version__
+from .diagnostics import Snapshot
+from .engine_log import journal
+from .obd import REQUESTS
+from .pids import (
+    KEY_PIDS,
+    OTHER_PIDS,
+    PROTOCOLS,
+    Page,
+    lines,
+    parse_pages,
+    protocol_code,
+)
+from .usb import (
+    CloseError,
+    Port,
+    UsbError,
+    _check_cancel,
+    _connection,
+    _identify,
+    _response,
+    _validate,
+)
+
+# Убираем прежние пользовательские заголовки, выключаем запоминание протокола.
+# Автопоиск выполняет ELM при первом 0100. Ввод из окна или файла в план не входит.
+_SETUP = ("ATD", "ATM0", "ATS1", "ATH1", "ATCAF1", "ATSP0")
+_MAPS = ("0100", "0120", "0140", "0160", "0180", "01A0", "01C0", "01E0")
+_WIRE = {
+    q: q.encode("ascii") + b"\r" for q in (*_SETUP, *_MAPS, *REQUESTS, "ATDPN", "ATPC")
+}
+
+
+def _now():
+    return datetime.now().astimezone().isoformat(timespec="milliseconds")
+
+
+@dataclass
+class Session:
+    profile: str
+    started: str = field(default_factory=_now)
+    version: str = __version__
+    protocol: str | None = None
+    status: str = "interrupted"
+    reason: str = ""
+    pages: list[Page] = field(default_factory=list)
+    events: list[dict] = field(default_factory=list)
+    basic: bool = False
+    snapshot: Snapshot | None = None
+
+    def start(self, command):
+        self.events.append({"time": _now(), "request": command, "status": "incomplete"})
+
+    def accept(self, **fields):
+        self.events[-1].update(status="ok", received=_now(), **fields)
+
+    def details(self):
+        return {
+            "kind": "basic" if self.basic else "supported",
+            "events": self.events,
+            "reason": self.reason,
+        }
+
+    def next_command(self) -> str | None:
+        """Разрешаем только следующий шаг после принятого ответа."""
+        if not self.events or self.events[-1]["status"] != "ok":
+            return None
+        prefix = ("ATI", *_SETUP, "0100", "ATDPN")
+        n = len(self.events)
+        if n < len(prefix):
+            return prefix[n]
+        if not self.protocol or not self.pages or self.events[-1]["request"] == "ATPC":
+            return None
+        if self.basic:
+            if self.snapshot is None:
+                return None
+            return self.snapshot.next_request() or "ATPC"
+        base = self.pages[-1].base
+        if any(p.more and p.address for p in self.pages if p.base == base):
+            index = base // 32 + 1
+            return _MAPS[index] if index < len(_MAPS) else None
+        return "ATPC"
+
+    def summary(self):
+        if self.basic:
+            title = f"{PROFILES[self.profile]} · USB ELM327 · {self.started}\nБазовое чтение"
+            state = {
+                "ok": "Чтение завершено. Порт закрыт.",
+                "partial": "Не все ответы получены. Порт закрыт.",
+            }.get(self.status, "Чтение не завершено. " + self.reason)
+            body = (
+                self.snapshot.render()
+                if self.snapshot
+                else "Показания, коды и стоп-кадр не проверены."
+            )
+            return f"{title}\n{state}\n{body}"
+        result = [
+            f"{PROFILES[self.profile]} · USB ELM327 · {self.started}",
+            "Протокол — " + PROTOCOLS.get(self.protocol, "не установлен"),
+        ]
+        if self.status == "ok":
+            result.append("Чтение завершено. Порт закрыт.")
+        elif self.status == "partial":
+            result.append("Получен только первый диапазон. Порт закрыт.")
+        else:
+            result.append("Чтение не завершено. " + self.reason)
+            if self.pages:
+                result.append("Ниже только полученная часть результата.")
+        for address in dict.fromkeys(p.address for p in self.pages):
+            pages = [p for p in self.pages if p.address == address]
+            result.extend(
+                ["", f"Ответ {address}" if address else "Адрес блока недоступен"]
+            )
+            for pid, title in KEY_PIDS.items():
+                flag = "заявлено" if pid in pages[0].pids else "не заявлено"
+                result.append(f"{pid:02X}  {title} — {flag}")
+            for page in pages:
+                numbers = (
+                    " ".join(f"{n:02X}" for n in page.pids) or "нет отмеченных PID"
+                )
+                result.append(f"01{page.base:02X} · {numbers}")
+            if pages[-1].more:
+                result.append("Следующий диапазон не проверен.")
+            for page in pages:
+                for pid in page.pids:
+                    if pid in OTHER_PIDS:
+                        result.append(f"{pid:02X}  {OTHER_PIDS[pid]}")
+        result.extend(
+            [
+                "",
+                "Текущие значения не запрашивались. Состояние двигателя неизвестно.",
+            ]
+        )
+        return "\n".join(result)
+
+
+def _ask(device, session, command, cancel):
+    # Передача только заранее заданных байтов. Пустая строка на ELM повторила бы запрос.
+    if (
+        type(command) is not str
+        or command not in _WIRE
+        or command != session.next_command()
+    ):
+        raise UsbError("Запрос вне разрешённого списка.")
+    _check_cancel(cancel)
+    wire = _WIRE[command]
+    session.start(command)
+    if device.write(wire) != len(wire):
+        raise UsbError("Запрос передан не полностью. Повтор отключён.")
+    timeout = 15 if command == "0100" else 3
+    return lines(
+        command,
+        _response(device, cancel, timeout, 2048),
+        allow_no_data=command in REQUESTS,
+    )
+
+
+def _ok(device, session, command, cancel):
+    if _ask(device, session, command, cancel) != ["OK"]:
+        raise UsbError(f"Адаптер не подтвердил {command}.")
+    session.accept(reply="OK")
+
+
+def _read(device, session, cancel):
+    session.start("ATI")
+    session.accept(reply=_identify(device, cancel))
+    for command in _SETUP:
+        _ok(device, session, command, cancel)
+
+    expected = set()
+    for i, command in enumerate(_MAPS):
+        reply = _ask(device, session, command, cancel)
+        try:
+            pages = parse_pages(i * 32, reply)
+        except UsbError as exc:
+            raise UsbError(str(exc), status="broken") from None
+        if i and {page.address for page in pages} != expected:
+            raise UsbError("Состав ответивших блоков изменился. Данные не объединены.")
+        if i and any(session.protocol not in p.protocols for p in pages):
+            raise UsbError("Заголовок не соответствует установленному протоколу.")
+        session.pages.extend(pages)
+        session.accept(
+            blocks=[
+                {
+                    "address": p.address,
+                    "raw": p.raw,
+                    "mask": f"{p.mask:08X}",
+                    "pids": [f"{n:02X}" for n in p.pids],
+                    "more": p.more,
+                }
+                for p in pages
+            ]
+        )
+        if i == 0:
+            answer = _ask(device, session, "ATDPN", cancel)
+            code = protocol_code(answer)
+            if any(code not in p.protocols for p in pages):
+                raise UsbError("Протокол не соответствует заголовку ответа.")
+            session.protocol = code
+            session.accept(reply=answer[0])
+            if session.basic:
+                session.snapshot = Snapshot(code, pages)
+                while command := session.snapshot.next_request():
+                    reply = _ask(device, session, command, cancel)
+                    blocks = session.snapshot.record(command, reply)
+                    session.accept(blocks=blocks, reply=reply)
+                break
+        expected = {p.address for p in pages if p.more}
+        if not expected or None in expected:
+            break
+    _ok(device, session, "ATPC", cancel)
+
+
+def read_supported(
+    selection: Port | str,
+    baud: int,
+    profile: str,
+    *,
+    confirmed: bool = False,
+    vehicle_confirmed: bool = False,
+    cancel: Event | None = None,
+) -> str:
+    """Согласие на проверку адаптера само по себе не разрешает чтение с машины."""
+    return _run(
+        selection, baud, profile, confirmed, vehicle_confirmed, cancel, basic=False
+    )
+
+
+def read_basic(
+    selection: Port | str,
+    baud: int,
+    profile: str,
+    *,
+    confirmed: bool = False,
+    vehicle_confirmed: bool = False,
+    basic_confirmed: bool = False,
+    cancel: Event | None = None,
+) -> str:
+    """Разрешение на карты поддержки не распространяется на чтение данных."""
+    if basic_confirmed is not True:
+        raise UsbError("Подтвердите чтение показаний, кодов и стоп-кадра.")
+    return _run(
+        selection, baud, profile, confirmed, vehicle_confirmed, cancel, basic=True
+    )
+
+
+def _run(selection, baud, profile, confirmed, vehicle_confirmed, cancel, *, basic):
+    if type(profile) is not str or profile not in PROFILES:
+        raise UsbError("Сначала выберите автомобиль.")
+    if vehicle_confirmed is not True:
+        raise UsbError("Требуется отдельное подтверждение опроса автомобиля.")
+    _validate(selection, baud, confirmed)
+    _check_cancel(cancel)
+    session = Session(profile, basic=basic)
+    with journal(session):
+        try:
+            with _connection(selection, baud, confirmed, cancel) as device:
+                _read(device, session, cancel)
+            partial = (
+                session.snapshot.incomplete if session.basic else session.pages[-1].more
+            )
+            session.status = "partial" if partial else "ok"
+        except (UsbError, KeyboardInterrupt) as exc:
+            session.status = (
+                "cancelled"
+                if isinstance(exc, KeyboardInterrupt) or (cancel and cancel.is_set())
+                else "error"
+            )
+            session.reason = str(exc) or "Чтение прервано."
+            if session.events and session.events[-1]["status"] == "incomplete":
+                session.events[-1].update(
+                    status=getattr(exc, "status", session.status),
+                    reason=session.reason,
+                    ended=_now(),
+                )
+            if isinstance(exc, (CloseError, KeyboardInterrupt)):
+                raise
+            raise UsbError(session.summary()) from None
+    return session.summary()
