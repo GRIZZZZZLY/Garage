@@ -101,8 +101,7 @@ class OverviewTests(WindowCase):
         self.assertIsNone(self.w.demo)
         self.assertIsNone(self.w.last)
         self.click("primary")
-        self.assertIsNone(self.w.adapter)
-        self.click("usb")
+        self.assertFalse(self.w.in_demo)
         d = self.w.adapter
         self.assertEqual(
             [x.currentIndex() for x in (d.profile, d.port, d.baud)], [-1, -1, -1]
@@ -183,12 +182,14 @@ class OverviewTests(WindowCase):
         self.scan("kalina")
         self.load.reset_mock()
         self.click("last")
-        self.assertEqual(self.w.page, "history")
-        self.assertEqual(self.w.active.selected["id"], target["id"])
+        self.assertTrue(C.QThreadPool.globalInstance().waitForDone(3000))
+        flush()
+        self.assertEqual(self.w.page, "diag")
+        self.assertEqual(self.w.active.session_id, target["id"])
         self.click("demo")
         self.click("demo")
         self.click("exit")
-        self.assertEqual(self.w.active.selected["id"], target["id"])
+        self.assertEqual(self.w.active.session_id, target["id"])
         self.load.assert_not_called()
 
     def wait_for_log(self):
@@ -217,7 +218,7 @@ class OverviewTests(WindowCase):
 
     def test_themes_geometry_and_edits(self):
         self.w.resize(1093, 614)
-        self.w.navigate("care")
+        self.w.library("care")
         self.w.active.km.setText("84620")
         self.assertIsNone(self.w.findChild(W.QAbstractButton, "themeQuick"))
         self.w.change_theme(THEMES[1])
@@ -233,7 +234,7 @@ class OverviewTests(WindowCase):
         self.load.assert_not_called()
 
     def test_theme_keeps_graph(self):
-        self.w.navigate("monitor")
+        self.w.library("monitor")
         page = self.w.active
         page.seek(320)
         page.chart.zoom(0.5)

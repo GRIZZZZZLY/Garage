@@ -1,0 +1,17 @@
+{
+  "format": "garage.next.results.v1",
+  "results": [
+    {
+      "id": "G38",
+      "status": "passed",
+      "test": "tests/test_catalog40.py · Catalog.test_g38 и qa.catalog_tests.CatalogScreen.test_g38_39",
+      "observed": "В интерфейсе каталог Б дал одно уведомление S1. До подтверждения чтения нет значения. Версия S2 не получила функцию."
+    },
+    {
+      "id": "G39",
+      "status": "passed",
+      "test": "tests/test_catalog40.py · Catalog.test_g39 и qa.catalog_tests.CatalogScreen.test_g38_39",
+      "observed": "После повторного открытия нет второго уведомления. Откат к А убрал карточку, датированный снимок остался в истории."
+    }
+  ]
+}

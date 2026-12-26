@@ -1,5 +1,6 @@
 """Общие элементы диагностики и карточки кода."""
 
+from garage.codes import catalog
 from PySide6 import QtCore as C, QtWidgets as W
 from garage.obd import FROZEN, LIVE
 from .design import column, label, row
@@ -61,20 +62,6 @@ def freeze_table(theme, block, narrow, heading="При проверке"):
     )
 
 
-MESSAGES = {
-    "P0301": (
-        "Блок зарегистрировал пропуски воспламенения в первом цилиндре.",
-        "Стоит проверить зажигание, подачу топлива и герметичность цилиндра. Один код не указывает, какую деталь менять.",
-        "При каких оборотах и температуре возникала вибрация? Как проверить, что пропуски повторяются именно в первом цилиндре?",
-    ),
-    "P0133": (
-        "Сигнал первого кислородного датчика в ряду 1 менялся медленнее ожидаемого.",
-        "Стоит проверить проводку, состав смеси и герметичность выпуска.",
-        "Как меняется сигнал при прогреве двигателя? Есть ли другие коды, связанные с составом смеси?",
-    ),
-}
-
-
 class FrameDetails(W.QWidget):
     """Таблица или сообщение с кратким представлением для экранного диктора."""
 
@@ -111,14 +98,7 @@ def issue_dialog(win, study, a):
     block = study.result.at(a.address)
     dlg = Dialog(win, a.code + " · " + a.group, wide=True)
     t = win.theme
-    explanation, causes, question = MESSAGES.get(
-        a.code,
-        (
-            "В Garage пока нет проверенного описания этого кода.",
-            "Сверьте код с документацией производителя для конкретного блока и версии ПО.",
-            "Какой блок передал код? Как уточнить условия его регистрации и проверить причину?",
-        ),
-    )
+    entry = a.definition
     body = column(gap=0)
     badge = label(("Метка " if study.origin == "trip" else "Блок ") + a.address)
     tone = t.sky if a.request == "07" else t.amber
@@ -128,8 +108,20 @@ def issue_dialog(win, study, a):
     title = paragraph(a.title, 17, "text", 26)
     title.setStyleSheet("font-size:17px;font-weight:700;")
     body.addLayout(column(title, badge) if dlg.narrow else row((title, 1), badge))
-    body.addSpacing(6 if a.freeze else 5)
-    body.addWidget(paragraph(explanation, 14, height=23))
+    body.addSpacing(10)
+    body.addWidget(
+        paragraph("Обнаружено в этой проверке · " + study.caption, 13, "text")
+    )
+    if entry.detail:
+        body.addWidget(paragraph(entry.detail, 14, height=23))
+    if catalog().warning:
+        body.addWidget(paragraph(catalog().warning))
+    if a.reference:
+        body.addSpacing(6)
+        body.addWidget(paragraph("Текущая справка · " + a.reference, 12))
+    if study.origin == "journal":
+        body.addSpacing(4)
+        body.addWidget(paragraph(a.provenance, 12))
 
     def section(name):
         body.addSpacing(16)
@@ -152,12 +144,12 @@ def issue_dialog(win, study, a):
         contents = column(notice(t, summary, "sub", "info", 51))
     dlg.body = FrameDetails(summary, contents)
     body.addWidget(dlg.body)
-    section("Возможные причины" if a.code in MESSAGES else "Как уточнить значение")
-    body.addWidget(paragraph(causes, 14, height=46 if a.freeze else 23))
+    section("Что проверить" if entry.advice else "Как уточнить значение")
+    body.addWidget(paragraph(entry.checks, 14, height=46 if a.freeze else 23))
     section("Что обсудить с мастером")
-    body.addWidget(paragraph(question, 14, height=46))
+    body.addWidget(paragraph(entry.question, 14, height=46))
     section("История кода")
-    if study.origin == "journal":
+    if study.origin == "journal" and "vehicle_id" not in study.record.keys():
         body.addWidget(
             paragraph(
                 "Для старого журнала профиль выбран вручную. После переноса учитывается привязка к конкретной карточке."
@@ -197,7 +189,8 @@ def issue_dialog(win, study, a):
         cancel="Журнал блока",
         extra=question_button,
     )
-    dlg.present(body, 795 if a.freeze else 559)
-    if dlg.height() < (795 if a.freeze else 559):
+    height = 850 if a.freeze else 678
+    dlg.present(body, height)
+    if dlg.height() < height:
         # Полоса прокрутки занимает часть правого поля, ширина таблицы сохраняется.
         body.setContentsMargins(dlg.pad, dlg.pad, dlg.pad - 10, dlg.pad)

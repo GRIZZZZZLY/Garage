@@ -1,0 +1,17 @@
+{
+  "format": "garage.next.results.v1",
+  "results": [
+    {
+      "id": "G31",
+      "status": "passed",
+      "test": "qa.review_tests.Reviews.test_g31 + test_examples",
+      "observed": "Разбор отметил 7E9/07 и незавершённый самотест. При пустом ответе предупреждение об отсутствии ответа снято."
+    },
+    {
+      "id": "G32",
+      "status": "passed",
+      "test": "qa.review_tests.Reviews.test_g32 + test_examples",
+      "observed": "Условия сопоставлены по ручному выбору. При разном прогреве сравнение закрыто. При одинаковом получен вывод по 7E8/03. При обрыве повторное чтение не засчитано."
+    }
+  ]
+}

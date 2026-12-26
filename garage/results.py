@@ -1,16 +1,13 @@
 """Результаты уже состоявшегося чтения. Не открывает канал связи."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .obd import CODES, FREEZE_MAP, FROZEN, LIVE, REQUESTS, TRIGGER, UNITS
 from .usb_report import decode
 
+from .codes import catalog, saved_text
+
 GROUPS = {"03": "Сохранён", "07": "Ожидает подтверждения", "0A": "Постоянный"}
-# Краткие авторские пояснения. Границы применимости и источники в SOURCES.md.
-MEANINGS = {
-    "P0301": "Пропуски воспламенения в цилиндре 1",
-    "P0133": "Медленный отклик датчика кислорода",
-}
 STATES = {
     "empty": "Кодов нет",
     "missing": "Нет ответа блока",
@@ -61,14 +58,31 @@ class Issue:
     request: str
     address: str
     freeze: str = ""
+    saved: str = ""
 
     @property
     def group(self):
         return GROUPS[self.request]
 
     @property
+    def definition(self):
+        return catalog().resolve(self.code)
+
+    @property
     def title(self):
-        return MEANINGS.get(self.code, "Нет проверенной расшифровки")
+        return self.definition.title
+
+    @property
+    def reference(self):
+        return self.definition.reference
+
+    @property
+    def provenance(self):
+        if not self.saved:
+            return "При чтении пояснение не сохранено."
+        if self.saved == self.definition.summary:
+            return "Пояснение совпадает с сохранённым при чтении."
+        return "При чтении · " + self.saved
 
     @property
     def status(self):
@@ -81,6 +95,7 @@ class Issue:
 class Block:
     address: str
     fields: dict[str, Field]
+    explanations: dict = field(default_factory=dict, compare=False, repr=False)
 
     def get(self, q):
         return self.fields.get(q, Field("skipped"))
@@ -104,6 +119,7 @@ class Block:
                 " · ".join(self.get(key).text for key in FROZEN)
                 if q == "03" and self.cause.value == code
                 else "",
+                saved_text(self.explanations, q, code),
             )
             for q in CODES
             for code in self.get(q).value or ()
@@ -133,11 +149,49 @@ class Result:
             )
         )
 
+    def absent(self, code):
+        groups = [b.get(q).status for b in self.blocks for q in CODES]
+        if not any(s in ("ok", "empty") for s in groups):
+            return f"{code} · группы кодов не прочитаны."
+        if self.status != "ok" or any(s not in ("ok", "empty") for s in groups):
+            return f"{code} не получен в прочитанных группах. Проверка неполная."
+        return f"{code} в полученных ответах не найден."
+
     def at(self, address):
         return next(b for b in self.blocks if b.address == address)
 
 
-def from_document(doc):
+def _checks(shot, protocol, reply):
+    from . import series, readiness
+    from .usb import UsbError
+    from .obd import _frame
+
+    fields = {}
+    addresses = {p.address for p in shot.pages if 1 in p.pids and p.address}
+    for page in shot.pages:
+        fields[page.address] = Field(
+            "skipped" if page.address in addresses else "unsupported"
+        )
+    if not addresses or not reply:
+        return fields
+    try:
+        if not isinstance(reply, list) or len(reply) > 32:
+            raise ValueError
+        values = series.decode(1, protocol, reply, addresses)
+        for address, word in values.items():
+            if word is None:
+                fields[address] = Field("missing")
+            else:
+                raw = tuple(
+                    line for line in reply if _frame(line, protocol)[0] == address
+                )
+                fields[address] = Field("ok", readiness.decode(word), raw=raw)
+    except (UsbError, TypeError, ValueError):
+        fields.update({a: Field("broken") for a in addresses})
+    return fields
+
+
+def from_document(doc, *, explanations=None, self_tests=None):
     """Пересчитать ответы из исходных строк, включая маски каждого адреса."""
     shot = decode(doc)
     stop = shot.next_request()
@@ -145,6 +199,9 @@ def from_document(doc):
     if failure == "unsupported":
         failure = "adapter"
     blocks = []
+    checks = (
+        _checks(shot, doc["protocol"], self_tests) if self_tests is not None else {}
+    )
     for page in shot.pages:
         a = page.address
         fields = {
@@ -174,7 +231,10 @@ def from_document(doc):
                     fields[q] = Field("unsupported")
             elif stop == q:
                 fields[q] = Field(failure or "cancelled")
-        blocks.append(Block(a, fields))
+        if a in checks:
+            fields["0101"] = checks[a]
+        saved = explanations.get(a, {}) if isinstance(explanations, dict) else {}
+        blocks.append(Block(a, fields, saved))
     return Result(
         doc["profile"],
         doc["source"],

@@ -105,11 +105,20 @@ def source(win):
             return ("Из файла", "sky")
         if study.origin == "journal":
             return ("Журнал USB", "sky")
-    if win.page == "tune" or (
-        win.page in ("diag", "monitor", "care", "reports", "fw") and not win.workspace
+    if (
+        win.page == "history"
+        and getattr(win.active, "detail", False)
+        and win.selection.origin == "file"
     ):
+        return ("Из файла", "sky")
+    if win.library_page:
         return ("Учебные данные", "violet")
-    if win.page == "history" or win.workspace:
+    if (
+        win.page not in ("home", "settings", "history", "care")
+        and win.selection.sid is not None
+    ):
+        return ("Из файла" if win.selection.origin == "file" else "Журнал USB", "sky")
+    if win.page == "history" or win.workspace and win.page != "tune":
         return ("Локальный журнал", "sky")
     return ("Нет подключения", "sub")
 
@@ -339,6 +348,10 @@ class Shell:
         )
         for group in (self.tabs, self.mobile):
             for key, item in group.items():
+                if key == "tune":
+                    title = "Конфигурация" if win.in_demo else "Возможности"
+                    item.setText(title)
+                    item.setAccessibleName(title)
                 if key == "diag":
                     title = PAGES[key][0]
                     if win.demo:

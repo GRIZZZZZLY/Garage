@@ -63,6 +63,8 @@ class Garage24(WindowCase):
         w = self.w
         self.assertEqual(source(w)[0], "Нет подключения")
         w.navigate("diag")
+        self.assertEqual(source(w)[0], "Нет подключения")
+        w.library("diag")
         self.assertEqual(source(w)[0], "Учебные данные")
         self.size(390, 844)
         w.navigate("settings")
@@ -87,7 +89,11 @@ class Garage24(WindowCase):
         w = self.w
         for key in PAGES:
             self.size(1280, 790)
-            w.navigate(key)
+            (
+                w.library
+                if key in ("diag", "monitor", "care", "fw", "reports", "tune")
+                else w.navigate
+            )(key)
             flush()
             if key == "care":
                 w.active.km.setText("84620")

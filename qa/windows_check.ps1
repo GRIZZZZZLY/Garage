@@ -89,6 +89,10 @@ try {
         $check.reports -ne 4 -or -not $check.virtual_elm -or -not $check.storage -or $check.wizard_cases -ne 9) {
         throw 'Ошибка самопроверки.'
     }
+    if (!$check.telemetry) {throw 'Ошибка проверки графиков или самотестов.'}
+    if ($check.passport -lt 35160) {throw 'Нет встроенного каталога автомобилей.'}
+    if ($check.reference -ne 9533) {throw 'Нет встроенного справочника.'}
+    Write-Output 'Справочник из EXE · 9 533 записи, P0700 и источник OBDScanner без подключения.'
     if ($CheckHistory) {
         if ($check.diagnostic_tabs -ne 4 -or -not $check.history -or -not $check.migration) {
             throw 'Не пройдена проверка диагностики, истории или переноса журнала.'

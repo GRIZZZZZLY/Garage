@@ -105,6 +105,7 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     desktop.add_argument("--db", type=Path)
     desktop.add_argument("--tk", action="store_true")
     commands.add_parser("check", allow_abbrev=False)
+    commands.add_parser("codes", allow_abbrev=False).add_argument("query")
     archive = commands.add_parser("history", allow_abbrev=False)
     history = archive.add_subparsers(dest="action", required=True)
     listing = history.add_parser("list", allow_abbrev=False)
@@ -260,6 +261,22 @@ def _history(args):
 
 def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
+    if args.command == "codes":
+        from .codes import catalog
+        book = catalog()
+        print("Справка · без подключения к автомобилю")
+        if book.warning:
+            print(book.warning)
+        found = book.search(args.query)
+        for entry in found:
+            print(entry.code, "·", entry.summary)
+        if len(found) == 1:
+            print(found[0].checks)
+        elif not found:
+            print("Совпадений нет. Введите код или не менее двух символов.")
+        else:
+            print("Показано до 20 совпадений.")
+        return 0
     if args.command == "history":
         try:
             print(_history(args))

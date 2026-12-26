@@ -15,7 +15,7 @@ from garage.engine import (
     read_basic,
     read_vehicle,
 )
-from garage import identity
+from garage import identity, series
 from garage.engine_log import last_session
 from garage.transports import discover
 from garage.usb import BAUDS, check_adapter, CloseError, UsbError
@@ -63,8 +63,14 @@ class Adapter(W.QDialog):
         screen = self.screen().availableGeometry()
         self.resize(
             min(830, parent.width(), screen.width() - 30),
-            min(670, parent.height(), screen.height() - 60),
+            min(610, parent.height(), screen.height() - 60),
         )
+        self.context = parent.selection
+        self.ticket = self.context.ticket
+        self.context.stage = "choose"
+        self.completed = None
+        self.attempted = False
+        self.updates = SimpleQueue()
         self.ports = ()
         self.verified = None
         self.busy = False
@@ -79,10 +85,12 @@ class Adapter(W.QDialog):
         self.port.setAccessibleName("Порт USB ELM327")
         self.baud.setAccessibleName("Скорость USB, бит/с")
         self.profile.setAccessibleName("Модель для ручной подписи")
-        self.remember = CheckBox("Узнать машину по VIN")
+        self.remember = CheckBox("Узнать автомобиль по VIN")
         self.remember.setToolTip(
-            "Только при согласии. Сохраняется локальный признак, без самого VIN."
+            "Только при согласии. Сохраняются сведения паспорта и локальный признак без самого VIN."
         )
+        if parent.private:
+            self.remember.hide()
         self.remember.setEnabled(not parent.private)
         self.old = CheckBox("Журнал с ручным выбором машины")
         self.old.toggled.connect(self.legacy)
@@ -90,17 +98,51 @@ class Adapter(W.QDialog):
         self.port.currentIndexChanged.connect(self.changed)
         self.baud.currentIndexChanged.connect(self.changed)
         self.profile.currentIndexChanged.connect(self.controls)
-        self.scan_button = btn("Список портов", self.scan)
+        self.scan_button = btn("Найти адаптер", self.scan)
         self.probe_button = btn("Проверить адаптер", self.probe, True)
         self.maps = btn("Список параметров", self.poll)
         self.basic = btn("Считать данные", lambda: self.poll(basic=True), True)
         self.bookmark = btn("Заметил проблему", self.mark)
         self.recording = None
         self.capture = btn("Запись 60 с", self.record)
+        self.duration = W.QSpinBox()
+        self.duration.setObjectName("seconds")
+        self.duration.setAccessibleName("Длительность записи, секунды")
+        self.duration.setRange(1, 600)
+        self.duration.setValue(60)
+        self.duration.setSuffix(" с")
+        self.duration.setMinimumWidth(94)
+        self.duration.valueChanged.connect(
+            lambda n: self.capture.setText(f"Запись {n} с")
+        )
+        self.tests = CheckBox("Лампа и самотесты · 0101")
+        self.tests.setToolTip(
+            "Один раз при чтении или записи, если блок заявил поддержку."
+        )
+        self.sensors = btn("Датчики · 8")
+        self.sensors.setCheckable(True)
+        self.options = W.QWidget()
+        grid = W.QGridLayout(self.options)
+        grid.setContentsMargins(0, 4, 0, 6)
+        self.params = {}
+        for i, pid in enumerate(series.PIDS[:-1]):
+            control = CheckBox(f"{pid:02X} · {series.NAMES[i]}")
+            control.setObjectName(f"pid{pid:02X}")
+            control.setChecked(pid in series.DEFAULT)
+            control.toggled.connect(self.sensor_count)
+            self.params[pid] = control
+            grid.addWidget(control, i // 2, i % 2)
+        self.sensors.toggled.connect(self.options.setVisible)
+        self.options.hide()
         self.history = btn("Последний сеанс", self.last)
         self.export = btn("Сохранить отчёт", self.save)
+        self.retry = btn("Повторить", self.retry_step)
+        self.modify = btn("Изменить подключение", self.scan)
+        self.retry.hide()
+        self.modify.hide()
         self.note = label("", "muted", True)
-        self.result = text_area(120)
+        self.result = text_area(104)
+        self.result.setMaximumHeight(122)
         self.result.setAccessibleName("Результат проверки USB")
         self.result.setPlainText(
             "Порты не запрашивались. Для просмотра результатов откройте «История»."
@@ -136,16 +178,54 @@ class Adapter(W.QDialog):
             ),
             card(
                 label("2    Чтение с автомобиля", "heading", True),
-                line(self.remember, None, self.maps, self.basic, self.capture),
+                label(
+                    "Разовая проверка · обороты, температура, скорость, три группы кодов и стоп-кадр № 0. Список параметров и запись от 1 до 600 секунд запускаются отдельно.",
+                    "muted",
+                    True,
+                ),
+                line(self.remember, self.tests, None, self.basic),
+                label(
+                    "Приватный режим. VIN не запрашивается. Измерения останутся в журнале."
+                    if parent.private
+                    else "Измерения сохраняются в журнале. При распознавании сохраняются паспорт и локальный признак без самого VIN.",
+                    "muted",
+                    True,
+                ),
+                line(
+                    self.maps,
+                    None,
+                    self.sensors,
+                    label("Длительность"),
+                    self.duration,
+                    self.capture,
+                ),
+                self.options,
+                label(
+                    "В запись попадут только заявленные датчики каждого блока. Лампа и самотесты читаются один раз, если отмечены.",
+                    "muted",
+                    True,
+                ),
                 self.note,
             ),
             line(self.old, (self.profile, 1), None, self.history, self.export),
             (self.result, 1),
+            line(self.modify, self.retry),
         )
         scroll.setWidget(pane)
         frame.addWidget(scroll, 1)
         frame.addLayout(line(self.bookmark, None, self.stop_button, self.close_button))
         self.legacy(False)
+        for b in self.findChildren(W.QPushButton):
+            b.setAutoDefault(False)
+        self.scan_button.setFocus()
+
+    def keyPressEvent(self, event):
+        if event.key() in (C.Qt.Key_Return, C.Qt.Key_Enter):
+            control = self.focusWidget()
+            if isinstance(control, W.QPushButton) and not event.isAutoRepeat():
+                control.click()
+            return
+        super().keyPressEvent(event)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -170,21 +250,33 @@ class Adapter(W.QDialog):
         if 0 <= i < len(self.ports) and 0 <= j < len(BAUDS):
             return self.ports[i], BAUDS[j]
 
+    def sensor_count(self):
+        self.sensors.setText(
+            "Датчики · " + str(sum(c.isChecked() for c in self.params.values()))
+        )
+
     def controls(self):
         free = not self.busy
         for field in (self.baud, self.scan_button, self.profile):
             field.setEnabled(free)
         self.bookmark.setVisible(self.busy and self.recording is not None)
+        self.stop_button.setVisible(self.busy and self.cancel is not None)
         self.stop_button.setEnabled(self.busy and self.cancel is not None)
         self.port.setEnabled(free and bool(self.ports))
         self.probe_button.setEnabled(free and self.selection() is not None)
         self.old.setEnabled(free)
+        self.probe_button.setObjectName("" if self.verified else "primary")
+        self.probe_button.style().polish(self.probe_button)
         self.remember.setEnabled(
             free and not self.old.isChecked() and not self.parent().private
         )
         chosen = free and self.profile.currentIndex() >= 0
         for field in (self.history, self.export):
             field.setEnabled(chosen)
+        for control in (self.sensors, self.options, self.duration, self.tests):
+            control.setEnabled(free and not self.old.isChecked())
+        if self.old.isChecked():
+            self.tests.setChecked(False)
         self.capture.setEnabled(
             free and self.verified is not None and not self.old.isChecked()
         )
@@ -199,17 +291,27 @@ class Adapter(W.QDialog):
         elif self.verified and self.old.isChecked() and not chosen:
             note = "Адаптер проверен. Выберите машину для ручной подписи или отключите этот режим."
         elif self.verified:
-            note = "Адаптер проверен. Для чтения потребуется отдельное подтверждение. Стирания ошибок нет."
+            note = "Адаптер ответил. Автомобиль ещё не проверен. Порт закрыт."
         elif self.selection():
             note = "Порт и скорость выбраны. Проверьте адаптер перед чтением."
         elif self.ports:
             note = "Выберите порт и скорость по инструкции к адаптеру."
         else:
-            note = "Начните со списка портов. Поиск не открывает порт."
+            note = "Нажмите «Найти адаптер». Поиск не открывает порт."
         self.note.setText(note)
+
+    def retry_step(self):
+        if self.selection():
+            self.probe()
+        else:
+            self.scan()
 
     def changed(self):
         self.verified = None
+        self.remember.setChecked(False)
+        if not self.busy:
+            self.context.stage = "choose"
+            self.result.setPlainText("Подтвердите текущий выбор порта и скорости.")
         self.controls()
 
     def scan(self):
@@ -261,17 +363,34 @@ class Adapter(W.QDialog):
         ):
             return
         port, baud = self.verified
+        duration = self.duration.value()
+        requested = tuple(
+            pid for pid, field in self.params.items() if field.isChecked()
+        )
+        if not requested:
+            self.result.setPlainText(
+                "Выберите хотя бы один датчик. Для одних самотестов отметьте их и нажмите «Считать данные»."
+            )
+            self.sensors.setChecked(True)
+            return
+        names = ", ".join(series.NAMES[series.PIDS.index(pid)] for pid in requested)
+        if self.tests.isChecked():
+            requested += (1,)
+            names += ". Однократно — лампа и самотесты (0101)"
         if not confirm(
             self,
-            "Разрешить мониторинг на 60 секунд?",
-            f"{port.name} · {baud} бит/с. Машина стоит, стояночный тормоз включён, есть согласие владельца? Будут проверены адаптер и карты поддержки, затем по очереди запрошены до восьми заявленных параметров двигателя. Без VIN. Для остановки нажмите «Отменить». Запись сохранится в истории.",
+            f"Разрешить мониторинг до {duration} с?",
+            f"{port.name} · {baud} бит/с. Машина стоит, стояночный тормоз включён, есть согласие владельца? После проверки карт поддержки будут запрошены только заявленные параметры.\n\n{names}.\n\nБез VIN. Для остановки нажмите «Остановить». Запись сохранится в истории.",
         ):
             return
         cancel = Event()
         self.verified = None
         from garage.series import Capture
 
+        self.tests.setChecked(False)
+        self.sensors.setChecked(False)
         self.recording = Capture()
+        self.stop_button.setText("Остановить")
         self.start(
             "read",
             lambda: read_monitor(
@@ -280,10 +399,14 @@ class Adapter(W.QDialog):
                 confirmed=True,
                 vehicle_confirmed=True,
                 monitor_confirmed=True,
+                parameters=requested,
+                duration=duration,
+                progress=self.updates.put,
+                keep_partial=True,
                 cancel=cancel,
                 capture=self.recording,
             ),
-            "Записываем показания. Нажмите «Отменить» для остановки…",
+            "Проверяем карты датчиков перед записью…",
             cancel,
         )
 
@@ -310,6 +433,9 @@ class Adapter(W.QDialog):
             if basic
             else "только список 0100 и заявленные продолжения, до восьми карт поддержки"
         )
+        tests = basic and key is None and self.tests.isChecked()
+        if tests:
+            plan += ", лампу и самотесты (0101) при заявленной поддержке"
         if vin:
             plan += ", поддержку VIN (0900) и при наличии VIN (0902) для локального распознавания"
         if not confirm(
@@ -326,9 +452,10 @@ class Adapter(W.QDialog):
         self.verified = None
         self.profile.setCurrentIndex(-1)
         self.remember.setChecked(False)
+        self.tests.setChecked(False)
         cancel = Event()
         read = read_basic if basic else read_supported
-        extra = {"basic_confirmed": True} if basic else {}
+        extra = {"basic_confirmed": True, "keep_partial": True} if basic else {}
         self.start(
             "read",
             (
@@ -339,6 +466,9 @@ class Adapter(W.QDialog):
                     vehicle_confirmed=True,
                     basic_confirmed=True,
                     remember=vin,
+                    self_tests=tests,
+                    keep_partial=True,
+                    progress=self.updates.put,
                     cancel=cancel,
                 )
             )
@@ -350,6 +480,8 @@ class Adapter(W.QDialog):
                 confirmed=True,
                 vehicle_confirmed=True,
                 cancel=cancel,
+                return_session=True,
+                progress=self.updates.put,
                 **extra,
             ),
             f"{name} · {port.name} · Идёт чтение…",
@@ -379,11 +511,25 @@ class Adapter(W.QDialog):
             )
 
     def start(self, kind, task, caption, cancel=None):
+        if self.busy:
+            return
+        self.retry.hide()
+        self.modify.hide()
+        if kind == "read":
+            self.attempted = True
+            self.context.choose()
+            self.context.attempted = True
+            self.ticket = self.context.ticket
+        self.context.stage = kind
+        if kind in ("read", "probe"):
+            self.context.link = "pending"
         self.kind = kind
         self.busy = True
         self.cancel = cancel
         self.controls()
         self.result.setPlainText(caption)
+        if kind in ("read", "probe"):
+            self.findChild(W.QScrollArea).ensureWidgetVisible(self.result)
         try:
             Thread(target=_work, args=(self.out, task), daemon=False).start()
         except RuntimeError:
@@ -391,53 +537,99 @@ class Adapter(W.QDialog):
         self.timer.start(30)
 
     def finish(self):
+        while not self.updates.empty():
+            line = self.updates.get_nowait()
+            if self.cancel and not self.cancel.is_set():
+                self.result.setPlainText(line)
         try:
             ok, result = self.out.get_nowait()
         except Empty:
             return
         self.timer.stop()
+        self.stop_button.setText("Отменить")
         self.recording = None
         self.busy = False
         cancelled = self.cancel and self.cancel.is_set()
         self.cancel = None
-        if ok and self.kind == "scan":
+        if self.kind in ("probe", "read"):
+            self.context.link = (
+                "uncertain" if isinstance(result, CloseError) else "closed"
+            )
+        stale = self.ticket != self.context.ticket
+        self.context.stage = "choose"
+        if stale:
+            self.pending_close = True
+        if (
+            ok
+            and isinstance(result, Session)
+            and result.duration
+            and result.trace
+            and not self.pending_close
+            and not stale
+        ):
+            self.session = result
+            self.complete()
+            return
+        if cancelled or self.pending_close or stale:
+            self.verified = None
+            if not isinstance(result, CloseError):
+                result = "Операция отменена. Активного подключения нет."
+        elif ok and self.kind == "scan":
             self.ports = result
             self.port.addItems([p.name for p in result])
-            self.port.setCurrentIndex(-1)
+            self.port.setCurrentIndex(0 if len(result) == 1 else -1)
             result = (
-                "Выберите порт и скорость вручную."
+                "Найден один порт. Сверьте его и укажите скорость."
+                if len(result) == 1
+                else "Выберите порт и скорость вручную."
                 if result
                 else "Доступных портов нет."
             )
-        elif ok and self.kind == "probe" and not cancelled:
-            if self.probing == self.selection():
-                self.verified = self.probing
-        if ok and isinstance(result, Session):
-            session = result
-            result = f"№ {session.session_id} · " + session.summary()
-            match = session.match
+        elif ok and self.kind == "probe" and self.probing == self.selection():
+            self.verified = self.probing
+            self.context.stage = "consent"
+            self.findChild(W.QScrollArea).ensureWidgetVisible(self.basic)
+        elif ok and isinstance(result, Session):
+            self.session = result
+            match = result.match
             if (
-                match
+                result.status in ("ok", "partial")
+                and match
                 and match.token
                 and not match.vehicle
-                and not (cancelled or self.pending_close)
             ):
-                name, yes = W.QInputDialog.getText(
-                    self,
-                    "Новый автомобиль",
-                    "Имя до 45 знаков. Сохранить распознавание для будущих проверок?\nОтмена оставит запись без привязки.",
+                self.start(
+                    "cards",
+                    self.available_cards,
+                    "Проверка сохранена. Открываем список карточек…",
                 )
-                if yes and name.strip():
-                    self.start(
-                        "bind",
-                        lambda: self.link(session, name, result),
-                        "Сохраняем карточку…",
-                    )
-                    return
-            elif match and match.vehicle:
-                result += f"\nРаспознана карточка № {match.vehicle}."
+                return
+            self.complete()
+            return
+        elif ok and self.kind == "cards":
+            self.offer(result)
+            return
+        elif ok and self.kind == "bind":
+            self.complete()
+            return
+        elif not ok and self.kind in ("cards", "bind"):
+            W.QMessageBox.warning(self, "Проверка сохранена без привязки", str(result))
+            self.complete()
+            return
+        elif not ok:
+            if not isinstance(result, CloseError):
+                self.retry.show()
+                self.modify.show()
         self.result.setPlainText(str(result))
         self.controls()
+        if self.verified:
+            self.basic.setFocus()
+        if not ok:
+            self.findChild(W.QScrollArea).ensureWidgetVisible(self.result)
+        if isinstance(result, CloseError):
+            for item in (self.probe_button, self.scan_button, self.port, self.baud):
+                item.setEnabled(False)
+            self.note.setText("Закрытие порта не подтверждено. Прекратите проверку.")
         if self.pending_close:
             self.pending_close = False
             if isinstance(result, CloseError):
@@ -445,10 +637,77 @@ class Adapter(W.QDialog):
             else:
                 self.reject()
 
+    def complete(self):
+        self.controls()
+        self.completed = self.session.session_id
+        self.result.setPlainText(f"№ {self.completed} · " + self.session.summary())
+        self.accept()
+
     @staticmethod
-    def link(session, name, summary):
-        key = identity.attach(session.session_id, session.match, name)
-        return summary + f"\nСохранена карточка № {key}."
+    def available_cards():
+        from garage.history import catalog
+
+        return [c for c in catalog()[0].values() if not c.recognized and not c.legacy]
+
+    def offer(self, cards):
+        self.context.stage = "identity"
+        self.controls()
+        self.findChild(W.QScrollArea).hide()
+        self.result.setPlainText("Новый автомобиль. Проверка уже сохранена.")
+        self.binding = W.QWidget()
+        name = W.QLineEdit()
+        name.setObjectName("newName")
+        name.setMaxLength(45)
+        name.setPlaceholderText("Имя автомобиля")
+        from garage.passport import title
+
+        suggested = title({"fields": list(self.session.match.fields)})
+        if suggested and len(suggested) <= 45:
+            name.setText(suggested)
+            name.selectAll()
+        choice = combo(
+            ["Новая карточка", *(f"№ {c.vehicle_id} · {c.name}" for c in cards)], 0
+        )
+        choice.currentIndexChanged.connect(lambda i: name.setEnabled(i == 0))
+
+        def save():
+            i = choice.currentIndex()
+            key = cards[i - 1].vehicle_id if i else None
+            value = None if key else name.text().strip()
+            if not key and not value:
+                name.setFocus()
+                return
+            self.binding.hide()
+            self.findChild(W.QScrollArea).show()
+            self.start(
+                "bind",
+                lambda: identity.attach(
+                    self.session.session_id, self.session.match, value, existing=key
+                ),
+                "Сохраняем привязку…",
+            )
+
+        self.binding.setLayout(
+            column(
+                label("Новый автомобиль · проверка сохранена", "heading", True),
+                label(
+                    (
+                        suggested + " · по справочнику. "
+                        if suggested
+                        else "Модель и комплектация неизвестны. "
+                    )
+                    + "Узнавать эту машину по VIN на этом компьютере? При выборе существующей карточки проверьте её номер.",
+                    "muted",
+                    True,
+                ),
+                choice,
+                name,
+                btn("Привязать к карточке", save, True),
+                btn("Сохранить без привязки", self.complete),
+            )
+        )
+        self.layout().insertWidget(0, self.binding)
+        name.setFocus()
 
     def stop(self):
         if self.cancel:
@@ -457,6 +716,9 @@ class Adapter(W.QDialog):
             self.result.setPlainText("Останавливаем чтение и ждём закрытия порта…")
 
     def reject(self):
+        if self.context.stage == "identity":
+            self.complete()
+            return
         if self.busy:
             self.pending_close = True
             self.stop()
@@ -469,27 +731,6 @@ class Adapter(W.QDialog):
             event.ignore()
         else:
             super().closeEvent(event)
-
-
-def choose_connection(win):
-    dlg = Dialog(win, "Подключить адаптер")
-    body = column(
-        paragraph(
-            "Для USB выберите порт и скорость. Распознавание по VIN включается отдельно. Реальные SPP и BLE пока не подтверждены.",
-            height=64,
-        ),
-        dlg.action("usb", "Открыть проверку USB", "usb", win.open_usb, mode="prime"),
-        notice(
-            win.theme,
-            "В демо можно проверить виртуальный адаптер и прочитать учебные данные. Устройства не требуются.",
-            "sky",
-            "flask",
-            72,
-        ),
-        dlg.action("connect", "Пройти подключение в демо", "flask", win.wizard),
-        gap=17,
-    )
-    dlg.present(body, 388 if not dlg.narrow else 466)
 
 
 def tag(dlg, title, tone, ic):

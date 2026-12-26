@@ -1,0 +1,23 @@
+{
+  "format": "garage.next.results.v1",
+  "results": [
+    {
+      "id": "G33",
+      "status": "passed",
+      "test": "tests/test_catalog40.py · Catalog.test_g33",
+      "observed": "Третий учебный производитель добавлен проверенным описанием. После отключения базовые данные доступны."
+    },
+    {
+      "id": "G34",
+      "status": "passed",
+      "test": "tests/test_catalog40.py · Catalog.test_g34",
+      "observed": "Подмена версии, содержимого, команды, обрезанный файл и несовместимое приложение отвергнуты. Старое содержимое доступно."
+    },
+    {
+      "id": "G35",
+      "status": "passed",
+      "test": "tests/test_catalog40.py · Catalog.test_g35",
+      "observed": "На модели проверены фрагменты, отсутствие ответа, потеря связи, отмена и закрытие. SPP и BLE запрещены для рабочего чтения настроек."
+    }
+  ]
+}

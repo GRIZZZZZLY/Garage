@@ -50,7 +50,14 @@ class Study:
 
     @classmethod
     def journal(cls, record, rows):
-        result = from_document(session_data(record))
+        from garage.capabilities import metadata
+
+        info = metadata(record)
+        result = from_document(
+            session_data(record),
+            explanations=info.get("explanations"),
+            self_tests=info.get("self_tests"),
+        )
         return cls(
             result,
             "journal",
@@ -66,7 +73,15 @@ class Study:
     def file(cls, doc, title, text):
         result = from_document(doc)
         kind = "Учебные данные" if result.source == "fixture" else "Запись USB"
-        return cls(result, "file", kind + " · Из файла", original=(title, text))
+        from uuid import uuid4
+
+        return cls(
+            result,
+            "file",
+            kind + " · Из файла",
+            session="file-" + uuid4().hex,
+            original=(title, text),
+        )
 
     def earlier(self, win, issue):
         """Старые USB-сеансы сгруппированы по выбранному вручную профилю, без VIN."""
@@ -108,3 +123,88 @@ class Study:
                 for a in other.issues:
                     if (a.code, a.address) == (issue.code, issue.address):
                         yield f"{stamp(row)} · № {row['id']} · {a.group}"
+
+
+@dataclass
+class Selection:
+    """Выбор владельца живёт дольше страницы. Состояние порта от него не зависит."""
+
+    study: Study | None = None
+    record: object = None
+    ticket: int = 0
+    stage: str = "idle"
+    link: str = "idle"
+    attempted: bool = False
+
+    def new_request(self):
+        self.ticket += 1
+        return self.ticket
+
+    def choose(self, study=None, record=None):
+        self.new_request()
+        self.study, self.record = study, record
+        self.attempted = False
+
+    @property
+    def origin(self):
+        return (
+            self.study.origin
+            if self.study
+            else "journal"
+            if self.record is not None
+            else "none"
+        )
+
+    @property
+    def sid(self):
+        if self.record is not None:
+            return self.record["id"]
+        return self.study.session if self.study else None
+
+    @property
+    def vehicle(self):
+        return (
+            self.record["vehicle_id"]
+            if self.record is not None and "vehicle_id" in self.record.keys()
+            else None
+        )
+
+    @property
+    def kind(self):
+        from garage.capabilities import metadata
+
+        return "basic" if self.study else metadata(self.record).get("kind")
+
+    def as_check(self):
+        from garage.history import Check
+
+        result = self.study.result
+        return Check(
+            self.sid,
+            None,
+            self.study.caption,
+            "",
+            result.source,
+            "file",
+            "none",
+            result.status,
+            None,
+            "",
+            result.protocol,
+            result,
+            origin="file",
+        )
+
+
+def load_selection(sid):
+    from garage.engine_log import all_sessions
+    from garage.capabilities import metadata
+
+    rows = all_sessions()
+    record = next((r for r in rows if r["id"] == sid), None)
+    if record is None:
+        raise UsbError("Проверка не найдена в журнале.")
+    study = None
+    if metadata(record).get("kind") == "basic" and record["protocol"]:
+        study = Study.journal(record, rows)
+    return Selection(study, record)

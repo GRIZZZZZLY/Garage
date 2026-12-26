@@ -121,12 +121,31 @@ class Cluster(W.QWidget):
 
 
 def configuration(win):
-    key = win.config_profile or (win.demo.profile if win.demo else win.car.profile)
-    if key not in PROFILES:
-        key = win.car.profile
+    key = win.config_profile or (win.demo.profile if win.demo else None)
     root = page(
-        win, "Конфигурация", "Симулятор · Изменение реальных настроек исключено"
+        win,
+        "Конфигурация" if win.metrics.inner < 423 else "Конфигурация · Симулятор",
+        "Симулятор · Изменение реальных настроек исключено",
     )
+    from .catalog import launch
+
+    root.body.addWidget(launch(win))
+    if key not in PROFILES:
+        root.body.addWidget(
+            paragraph("Для этой машины нет учебной панели. Выберите отдельный пример.")
+        )
+
+        def choose(profile):
+            win.config_profile = profile
+            win.config_tab = "functions"
+            win.redraw()
+
+        for profile, title in PROFILES.items():
+            root.body.addWidget(
+                Button("panel:" + profile, title, "flask", lambda p=profile: choose(p))
+            )
+        root.body.addStretch()
+        return root
     try:
         if key not in win.training_config:
             win.training_config[key] = PanelState(win.config_path, key)

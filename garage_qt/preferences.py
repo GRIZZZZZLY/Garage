@@ -233,7 +233,7 @@ def help_page(win):
     body.addWidget(
         notice(
             win.theme,
-            "В демо все машины, идентификаторы и ответы учебные. Подключать адаптер не нужно. Для просмотра своих записей выйдите из демо и откройте историю.",
+            "«Начать диагностику» → «Найти адаптер» → «Проверить адаптер». VIN по желанию. «Считать данные» открывает результат. Демо и учебная библиотека работают отдельно.",
             "sky",
             "flask",
             92,
@@ -242,8 +242,8 @@ def help_page(win):
     body.addSpacing(17)
 
     def route(page):
-        if page == "tune" and win.in_demo:
-            win.leave_demo(page)
+        if page == "tune" and not win.in_demo:
+            win.library(page)
         else:
             win.navigate(page)
 

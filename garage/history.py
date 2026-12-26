@@ -1,10 +1,11 @@
 """Карточки и история проверок. Этот модуль никогда не обращается к адаптеру."""
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
+import json
 import re
 
-from . import engine_log, log_schema
+from . import engine_log, log_schema, passport
 from .inspection_text import STATE
 from .obd import CODES
 from .results import Result, from_document
@@ -25,7 +26,7 @@ def clean(text, limit, *, multiline=False):
     return text
 
 
-def validate_card(name, km=None, year="", engine=""):
+def validate_card(name, km=None, year="", engine="", *, engine_limit=35):
     name = clean(name, 45)
     year = clean(year, 4)
     if not name:
@@ -34,7 +35,7 @@ def validate_card(name, km=None, year="", engine=""):
         raise UsbError("Пробег — целое число от 0 до 9 999 999 км.")
     if year and (not re.fullmatch("[0-9]{4}", year) or not 1950 <= int(year) <= 2030):
         raise UsbError("Укажите год от 1950 до 2030 или оставьте поле пустым.")
-    return name, km, year, clean(engine, 35)
+    return name, km, year, clean(engine, engine_limit)
 
 
 @dataclass(frozen=True)
@@ -47,6 +48,19 @@ class Card:
     suffix: str = ""
     legacy: bool = False
     recognized: bool = False
+    model: str = ""
+    trim: str = ""
+    edits: tuple = ()
+    manufacturer: str = ""
+    make: str = ""
+    model_year: str = ""
+    generation: str = ""
+    produced: str = ""
+
+    def owner(self):
+        return {
+            key: getattr(self, key) for key in passport.LABELS if getattr(self, key)
+        }
 
 
 @dataclass(frozen=True)
@@ -64,6 +78,12 @@ class Check:
     protocol: str | None
     result: Result | None
     origin: str = "journal"
+    catalog: str = ""
+    kind: str = "basic"
+    automatic: tuple = ()
+    owner: tuple = ()
+    versions: tuple = ()
+    warning: str = ""
 
     @property
     def time(self):
@@ -100,11 +120,21 @@ class Check:
 
 
 def check_from_row(row):
+    from .capabilities import metadata
+
+    info = metadata(row)
     try:
-        result = from_document(session_data(row))
+        result = from_document(
+            session_data(row),
+            explanations=info.get("explanations"),
+            self_tests=info.get("self_tests"),
+        )
     except UsbError:
         # Карты поддержки, оборванные до 0100 и повреждённые записи остаются в истории.
         result = None
+    saved = info.get("passport_owner")
+    if info.get("passport_vehicle") != row["vehicle_id"] or not isinstance(saved, dict):
+        saved = {}
     return Check(
         row["id"],
         row["vehicle_id"],
@@ -118,6 +148,18 @@ def check_from_row(row):
         row["memo"],
         row["protocol"],
         result,
+        catalog=info.get("catalog", ""),
+        kind=info.get("kind", "unknown"),
+        automatic=tuple(passport.fields(info).values()),
+        owner=tuple(
+            (k, v)
+            for k, v in saved.items()
+            if k in passport.LABELS and isinstance(v, str)
+        ),
+        versions=passport.versions(info, result),
+        warning=info.get("passport_warning", "")
+        if info.get("passport_vehicle") == row["vehicle_id"]
+        else "",
     )
 
 
@@ -136,6 +178,14 @@ def catalog():
                     links = {
                         x[0] for x in db.execute("SELECT vehicle_id FROM vehicle_links")
                     }
+                manual = {}
+                if db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='owner_fields'"
+                ).fetchone():
+                    for key, field, value, changed in db.execute(
+                        "SELECT vehicle_id,field,value,changed FROM owner_fields ORDER BY field"
+                    ):
+                        manual.setdefault(key, {})[field] = (value, changed)
                 for r in db.execute("SELECT * FROM vehicle_cards ORDER BY vehicle_id"):
                     key = r["vehicle_id"]
                     cards[key] = Card(
@@ -146,6 +196,22 @@ def catalog():
                         r["engine"],
                         legacy=bool(r["legacy_profile"]),
                         recognized=key in links,
+                        model=manual.get(key, {}).get("model", ("",))[0],
+                        trim=manual.get(key, {}).get("trim", ("",))[0],
+                        **{
+                            k: manual.get(key, {}).get(k, ("",))[0]
+                            for k in (
+                                "manufacturer",
+                                "make",
+                                "model_year",
+                                "generation",
+                                "produced",
+                            )
+                        },
+                        edits=tuple(
+                            (field, value[1])
+                            for field, value in manual.get(key, {}).items()
+                        ),
                     )
             rows = engine_log.all_sessions(db=db)
     return cards, [check_from_row(row) for row in rows]
@@ -162,6 +228,9 @@ def search_text(r):
             r.transport,
             r.summary,
             *r.codes,
+            *(f["value"] for f in r.automatic if f["value"]),
+            *(value for _, value in r.owner),
+            *((i.title for i in r.result.issues) if r.result else ()),
         )
     ).casefold()
 
@@ -179,12 +248,12 @@ def filtered(records, query="", vehicle="all", *, index=None):
     ]
 
 
-def _save(db, key, values):
+def _save(db, key, values, additions=None):
     if key is None:
-        return db.execute(
+        key = db.execute(
             "INSERT INTO vehicle_cards(name,km,year,engine) VALUES(?,?,?,?)", values
         ).lastrowid
-    if (
+    elif (
         type(key) is not int
         or not db.execute(
             "UPDATE vehicle_cards SET name=?,km=?,year=?,engine=? WHERE vehicle_id=?",
@@ -192,13 +261,77 @@ def _save(db, key, values):
         ).rowcount
     ):
         raise UsbError("Карточка не найдена.")
+    # Дополнение к схеме 2. Старая программа открывает основные таблицы как прежде.
+    db.execute("""CREATE TABLE IF NOT EXISTS owner_fields(
+        vehicle_id INTEGER REFERENCES vehicle_cards(vehicle_id),
+        field TEXT, value TEXT NOT NULL, changed TEXT NOT NULL, PRIMARY KEY(vehicle_id,field))""")
+    stamp = datetime.now().astimezone().isoformat(timespec="seconds")
+    manual = dict(zip(("name", "km", "year", "engine"), values))
+    manual.update(additions or {})
+    for field, value in manual.items():
+        db.execute(
+            """INSERT INTO owner_fields VALUES(?,?,?,?)
+            ON CONFLICT(vehicle_id,field) DO UPDATE SET value=excluded.value,changed=excluded.changed
+            WHERE owner_fields.value<>excluded.value""",
+            (key, field, "" if value is None else str(value), stamp),
+        )
     return key
 
 
-def save_card(key=None, **fields):
-    values = validate_card(**fields)
+def save_card(
+    key=None,
+    *,
+    model=None,
+    trim=None,
+    make=None,
+    manufacturer=None,
+    generation=None,
+    model_year=None,
+    produced=None,
+    **fields,
+):
+    values = validate_card(engine_limit=80, **fields)
+    extras = dict(
+        model=model,
+        trim=trim,
+        make=make,
+        manufacturer=manufacturer,
+        generation=generation,
+        model_year=model_year,
+        produced=produced,
+    )
+    additions = {
+        k: clean(v, 100 if k in ("manufacturer", "generation", "trim") else 45)
+        for k, v in extras.items()
+        if v is not None
+    }
+    if model_year:
+        validate_card("Проверка", year=model_year)
     with engine_log.open_log(write=True, modern=True) as db:
-        return _save(db, key, values)
+        actual = additions.get("produced")
+        if (
+            actual is None
+            and key is not None
+            and db.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='owner_fields'"
+            ).fetchone()
+        ):
+            old = db.execute(
+                "SELECT value FROM owner_fields WHERE vehicle_id=? AND field='produced'",
+                (key,),
+            ).fetchone()
+            actual = old[0] if old else ""
+        if actual:
+            try:
+                issued = date.fromisoformat(actual)
+                if issued.isoformat() != actual or not 1950 <= issued.year <= 2030:
+                    raise ValueError
+            except ValueError:
+                raise UsbError("Укажите дату выпуска в виде ГГГГ-ММ-ДД.") from None
+            if values[2] and str(issued.year) != values[2]:
+                raise UsbError("Дата выпуска и год выпуска должны совпадать.")
+            values = (*values[:2], str(issued.year), values[3])
+        return _save(db, key, values, additions)
 
 
 def save_memo(number, text):
@@ -240,6 +373,8 @@ def _bind(db, number, vehicle_id, values, method="manual"):
         if car is None:
             raise UsbError("Карточка не найдена.")
         km = car["km"]
+        if old["vehicle_id"] is None:
+            _snapshot(db, number, vehicle_id)
     db.execute(
         "UPDATE sessions SET vehicle_id=?,binding=?,km=? WHERE id=?",
         (vehicle_id, binding, km, number),
@@ -257,6 +392,45 @@ def _bind(db, number, vehicle_id, values, method="manual"):
         ),
     )
     return vehicle_id
+
+
+def _snapshot(db, number, key):
+    """Фиксируем одну первоначальную привязку. Старые записи не пересчитываем."""
+    from .capabilities import metadata
+
+    row = engine_log.all_sessions(number=number, db=db)[0]
+    info = metadata(row)
+    if info.get("catalog") not in ("3.2", "3.3") or "passport_vehicle" in info:
+        return
+    owner = {}
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='owner_fields'").fetchone():
+        owner = {
+            k: v
+            for k, v in db.execute(
+                "SELECT field,value FROM owner_fields WHERE vehicle_id=?", (key,)
+            )
+            if k in passport.LABELS and v
+        }
+    year, engine = db.execute(
+        "SELECT year,engine FROM vehicle_cards WHERE vehicle_id=?", (key,)
+    ).fetchone()
+    owner.update({k: v for k, v in (("year", year), ("engine", engine)) if v})
+    current = check_from_row(row)
+    for (number_before,) in db.execute(
+        "SELECT id FROM sessions WHERE id<? AND vehicle_id=? AND source='usb' ORDER BY id DESC",
+        (number, key),
+    ):
+        previous = check_from_row(
+            engine_log.all_sessions(number=number_before, db=db)[0]
+        )
+        if previous.result:
+            info["passport_warning"] = passport.change(previous, current)
+            break
+    info.update(passport_owner=owner, passport_vehicle=key)
+    db.execute(
+        "UPDATE sessions SET details=? WHERE id=?",
+        (json.dumps(info, ensure_ascii=False), number),
+    )
 
 
 def binding_history(number):
@@ -280,6 +454,7 @@ def compatible(before, after, address):
         or before.origin not in ("demo", "journal")
         or not after.protocol
         or before.protocol != after.protocol
+        or dict(before.versions).get(address) != dict(after.versions).get(address)
         or not before.result
         or not after.result
         or not before.time
@@ -328,6 +503,7 @@ def comparable(records, results):
                     r.source,
                     r.protocol,
                     bool(r.time.tzinfo),
+                    dict(r.versions).get(b.address),
                     b.address,
                     q,
                 )
@@ -400,5 +576,28 @@ def record_text(row):
         parts.append("Заметка · " + row["memo"])
     if "binding" in row.keys() and row["binding"] != "legacy" and row["profile"]:
         parts.append("Первоначальная ручная подпись приведена в исходной записи.")
-    parts.append(row["summary"])
+    parts.append("Сохранённая сводка\n" + row["summary"])
+    from .capabilities import metadata
+    from .codes import catalog
+
+    try:
+        result = from_document(
+            session_data(row),
+            explanations=metadata(row).get("explanations"),
+            self_tests=metadata(row).get("self_tests"),
+        )
+    except UsbError:
+        result = None
+    if result:
+        for block in result.blocks:
+            if "0101" in block.fields:
+                parts.append(
+                    block.address + " · Лампа и самотесты · " + block.get("0101").text
+                )
+    if result and result.issues:
+        parts.append(catalog().warning or "Текущая справка")
+        for issue in result.issues:
+            parts.append(
+                f"{issue.code} · {issue.status} · {issue.definition.summary}\n{issue.provenance}"
+            )
     return "\n\n".join(parts)

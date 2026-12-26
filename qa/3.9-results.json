@@ -1,0 +1,17 @@
+{
+  "format": "garage.next.results.v1",
+  "results": [
+    {
+      "id": "G40",
+      "status": "passed",
+      "test": "tests/test_catalog40.py · Catalog.test_g40 и qa.catalog_tests.CatalogScreen.test_two_units, test_g40_41",
+      "observed": "В модельном примере с двумя блоками получены Выключено и Нет ответа. Экспорт и сопоставимость проверены отдельно."
+    },
+    {
+      "id": "G41",
+      "status": "passed",
+      "test": "tests/test_catalog40.py · Catalog.test_g41 и qa.catalog_tests.CatalogScreen.test_two_units, test_g40_41",
+      "observed": "После смены версии до чтения функция получения значения не вызвана. История доступна."
+    }
+  ]
+}

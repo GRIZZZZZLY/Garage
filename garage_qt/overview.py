@@ -158,7 +158,7 @@ class Hero(W.QWidget):
             layout.addSpacing(space)
             connect = Button(
                 "primary",
-                "Подключиться",
+                "Подключиться" if win.in_demo else "Начать диагностику",
                 "plug",
                 win.connection,
                 mode="prime",
@@ -714,10 +714,16 @@ class Change(Ink):
 
 def landing(win, m):
     record = next(reversed(win.lab.records.values()), None) if win.in_demo else win.last
-    width = m.inner - 2 * (m.pad + 1)
+    active = (
+        win.selection.record
+        if not win.in_demo and win.selection.kind == "basic"
+        else None
+    )
+    side = not win.in_demo and m.inner >= 855 and not win.owner_reminders
+    width = ((m.inner - m.gap) // 2 if side else m.inner) - 2 * (m.pad + 1)
     history = Panel(
         m,
-        "Последняя проверка",
+        "Активный автомобиль" if active else "Последняя проверка",
         name="firstPanel",
         link=("allHistory", "Вся история", "right", lambda: win.navigate("history")),
     )
@@ -734,6 +740,30 @@ def landing(win, m):
             "sub",
             lambda: win.open_demo_record(record.session) if record else win.wizard(),
         )
+    elif active:
+        from garage.capabilities import metadata
+        from garage.engine_log import session_name
+        from garage.passport import title
+        from .passport import show
+
+        info = metadata(active)
+        sid = active["id"]
+        owner = (
+            info.get("passport_owner")
+            if info.get("passport_vehicle") == active["vehicle_id"]
+            else None
+        )
+        name = title(info, owner) or "Модель не определена"
+        entry = Entry(
+            m,
+            width,
+            "last",
+            session_name(active),
+            f"{name} · № {sid} · Открыть паспорт",
+            "car",
+            "sub",
+            lambda: show(win, sid),
+        )
     elif win.loading:
         entry = Entry(
             m,
@@ -747,8 +777,8 @@ def landing(win, m):
         )
         entry.setEnabled(False)
     elif record:
-        title = record.name
-        note = f"{record.stamp} · USB · {record.state}"
+        title = "Открыть последнюю проверку"
+        note = f"{record.name} · {record.stamp} · USB · {record.state}"
         entry = Entry(
             m, width, "last", title, note, "car", "sub", lambda: win.open_record(record)
         )
@@ -768,29 +798,31 @@ def landing(win, m):
     entry.top += max(0, (118 - entry.height()) // 2)
     entry.setFixedHeight(max(118, entry.height()))
     history.body.addWidget(entry)
+    if side:
+        history.body.addStretch()
     start = Panel(m, "Начало работы")
     for i, (name, sub, ic, color, fn) in enumerate(
         (
             (
-                "Проверьте адаптер",
-                "Выберите устройство и скорость подключения.",
-                "plug",
-                "amber",
-                win.connection,
-            ),
-            (
-                "Разрешите чтение",
-                "Чтение автомобиля требует отдельного согласия.",
-                "shield",
+                "Открыть файл",
+                "Запись OBD-II без подключения.",
+                "folder",
                 "sub",
-                win.help_page,
+                win.open_file,
             ),
             (
-                "Изучите результат",
-                "Откройте сеанс в истории или посмотрите учебный пример.",
-                "file",
+                "Попробовать демо",
+                "Учебная проверка без доступа к машине.",
+                "flask",
                 "mint",
-                lambda: win.navigate("history"),
+                win.scenarios,
+            ),
+            (
+                "Учебная библиотека",
+                "Поездки, снимки и примеры из прежних версий.",
+                "folder",
+                "amber",
+                lambda: win.library("diag"),
             ),
         )
     ):
@@ -804,12 +836,17 @@ def landing(win, m):
                 ic,
                 color,
                 fn,
-                top=17,
-                bottom=17 if i < 2 else 10,
+                top=9 if side else 17,
+                bottom=10 if side or i == 2 else 17,
                 divider=bool(i),
             )
         )
+    if side:
+        history.setMinimumHeight(start.sizeHint().height())
+        return row((history, 1), (start, 1), gap=m.gap)
     rows = [history, start]
+    if win.in_demo:
+        start.hide()
     if not win.in_demo and win.owner_reminders:
         panel = Panel(m, "Ближайшее обслуживание")
         for i, (_, vehicle, title, caption) in enumerate(win.owner_reminders):

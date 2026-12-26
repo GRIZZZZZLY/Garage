@@ -447,8 +447,13 @@ class Drive:
             note = "Связь потеряна. На этой отметке блок не ответил."
         elif codes:
             note = "Коды двигателя — " + ", ".join(codes)
-            if "P0301" in codes:
-                note += "  ·  Пропуски воспламенения в цилиндре 1"
+            from .codes import catalog
+
+            book = catalog()
+            for key in dict.fromkeys(codes):
+                note += "  ·  " + book.resolve(key).title
+            if book.warning:
+                note += "  ·  " + book.warning
             freeze = self.app.trip.freeze
             if freeze and freeze["code"] in (rows[3].value or ()):
                 note += f"\nУчебный стоп-кадр   ·   {freeze['rpm']} об/мин   ·   {freeze['coolant_c']} °C   ·   {freeze['speed_kmh']} км/ч"

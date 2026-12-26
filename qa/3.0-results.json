@@ -1,0 +1,149 @@
+{
+  "format": "garage.next.results.v1",
+  "results": [
+    {
+      "id": "G01",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G01",
+      "observed": "Десять разделов, нет имён машин, значений или обращений к портам."
+    },
+    {
+      "id": "G02",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G02",
+      "observed": "Обе основные кнопки открывают один мастер. Esc сохраняет исходную страницу."
+    },
+    {
+      "id": "G03",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G03",
+      "observed": "При двух портах выбора нет. Смена и исчезновение снимают подтверждение."
+    },
+    {
+      "id": "G04",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G04",
+      "observed": "Один ATI, один вызов закрытия, нет записи двигателя."
+    },
+    {
+      "id": "G05",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G05",
+      "observed": "Адаптер доступен, на первую карту нет ответа автомобиля. Коды не заявлены."
+    },
+    {
+      "id": "G06",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G06",
+      "observed": "Автоматически открыт частичный сеанс. P0420 и кадр у 7E8, пропуск 07 у 7E9."
+    },
+    {
+      "id": "G07",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G07",
+      "observed": "Новый VIN, отказ от имени, результат доступен отдельно без подстановки модели."
+    },
+    {
+      "id": "G08",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G08",
+      "observed": "Две одноимённые карточки. После смены порта повтор A открыт под первым номером."
+    },
+    {
+      "id": "G09",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G09",
+      "observed": "Без поддержки нет 0902. При NO DATA идентификация не мешает чтению двигателя."
+    },
+    {
+      "id": "G10",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G10",
+      "observed": "Разные VIN и неполные кадры различаются. Ни одна запись не связана автоматически."
+    },
+    {
+      "id": "G11",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G11",
+      "observed": "Приватность исключает 09 и привязку. Токен, VIN и кадры не попали в журнал и отчёты."
+    },
+    {
+      "id": "G12",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G12",
+      "observed": "Утрата и подмена ключа блокируют узнавание. Забывание сохраняет прежнюю историю."
+    },
+    {
+      "id": "G13",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G13",
+      "observed": "Запоздалый ответ отменённого B не изменил открытый C. Все три записи на месте."
+    },
+    {
+      "id": "G14",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G14",
+      "observed": "Демо без модели требует явного выбора панели. При выходе восстановлены возможности владельца."
+    },
+    {
+      "id": "G15",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G15",
+      "observed": "Карты раздельны, продолжение неизвестно, неизвестный номер без выдуманного названия."
+    },
+    {
+      "id": "G16",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G16",
+      "observed": "Ноль, пустая группа, NO DATA, пропуск и отрицательный ответ различимы."
+    },
+    {
+      "id": "G17",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G17",
+      "observed": "Проверены точное, частичное и неоднозначное совпадения. Реальных правил ноль."
+    },
+    {
+      "id": "G18",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G18",
+      "observed": "Восьмая строка отображена с доказательством и статусом. Лишнее поле копии отклонено."
+    },
+    {
+      "id": "G19",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G19",
+      "observed": "В обоих отчётах и ответах помощника совпадают описания трёх кодов. Для P1337 нет догадки."
+    },
+    {
+      "id": "G20",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G20",
+      "observed": "Снимок, карта и ряд открыты по разным номерам. Данные не наследуются."
+    },
+    {
+      "id": "G21",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G21",
+      "observed": "Журнал 2.9, возврат копии, 14 поездок и обе схемы. Сбой сохранения виден в мастере."
+    },
+    {
+      "id": "G22",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G22",
+      "observed": "Проверены широкое, компактное и узкое окна, длинное имя, Tab, Enter и Esc."
+    },
+    {
+      "id": "G23",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G23",
+      "observed": "Импорт, история, отчёт и смена описаний без опроса. Трасса USB совпала с разрешённым порядком."
+    },
+    {
+      "id": "G24",
+      "status": "passed",
+      "test": "qa/first_tests.py · test_G24",
+      "observed": "Двойное подтверждение и отмена дали одно чтение, старые коды скрыты, число закрытий совпало."
+    }
+  ]
+}

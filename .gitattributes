@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.ttf -text
+*.png -text
+garage/reference/*.csv -text
+garage/reference/*.sqlite3 binary

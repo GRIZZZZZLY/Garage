@@ -143,11 +143,11 @@ class Desktop(previous.Base):
                 self.assertFalse(w.grab().isNull())
                 if sys.platform == "win32":
                     self.assertEqual(w.scroll.horizontalScrollBar().maximum(), 0)
-                    if index != "home":
+                    if index not in ("home", "diag", "tune"):
                         self.assertEqual(
                             w.scroll.verticalScrollBar().maximum(), 0, index
                         )
-        w.navigate("monitor")
+        w.library("monitor")
         w.active.smoothing.setChecked(False)
         w.settings.sync()
         reopened = Window(self.db, self.ini)
@@ -159,7 +159,7 @@ class Desktop(previous.Base):
 
     def test_playback_all_frames_and_failures(self):
         w = self.w
-        w.navigate("diag")
+        w.library("diag")
         for key in ("logan", "kalina"):
             w.switch(key)
             for item in w.car.trips():
@@ -192,7 +192,7 @@ class Desktop(previous.Base):
             flush()
             if sys.platform == "win32":
                 self.assertEqual(w.scroll.horizontalScrollBar().maximum(), 0, i)
-        w.navigate("monitor")
+        w.library("monitor")
         w.choose(next(t["id"] for t in w.car.trips() if t["scenario"] == "timeout"))
         page = w.active
         self.assertEqual(page.chart.gaps[300], "Обрыв связи")
@@ -221,7 +221,7 @@ class Desktop(previous.Base):
 
     def test_axes_hover_click_zoom_and_timer(self):
         w = self.w
-        w.navigate("diag")
+        w.library("diag")
         flush()
         self.assertEqual([v.text() for v in w.active.values], ["1 500", "76", "45"])
         w.active.plots[0].seek.emit(300)
@@ -268,7 +268,7 @@ class Desktop(previous.Base):
 
     def test_import_snapshot_export_and_virtual(self):
         w = self.w
-        w.navigate("diag")
+        w.library("diag")
         with patch.object(
             W.QFileDialog,
             "getOpenFileName",
@@ -297,7 +297,7 @@ class Desktop(previous.Base):
 
     def test_service_configuration_and_copies(self):
         w = self.w
-        w.navigate("care")
+        w.library("care")
         w.active.km.setText("25000")
         w.active.interval.setText("5000")
         w.active.submit()
@@ -306,7 +306,7 @@ class Desktop(previous.Base):
         with patch("garage_qt.pages.confirm", return_value=True):
             w.active.remove()
             self.assertFalse(w.car.works())
-            w.navigate("tune")
+            w.library("tune")
             before = w.car.config()
             w.active.backup()
             ctrl = next(iter(w.active.controls.values()))
@@ -327,7 +327,7 @@ class Desktop(previous.Base):
         self.load.assert_not_called()
 
     def test_reports(self):
-        self.w.navigate("reports")
+        self.w.library("reports")
         page = self.w.active
         page.selectors[1][0].setCurrentIndex(2)
         page.select(1)
@@ -358,7 +358,7 @@ class Desktop(previous.Base):
         self.load.assert_not_called()
         d.scan()
         self.wait_ready()
-        self.assertEqual(d.port.currentIndex(), -1)
+        self.assertEqual(d.port.currentIndex(), 0)
         self.assertEqual(d.baud.currentIndex(), -1)
         self.assertEqual(d.profile.currentIndex(), -1)
         self.assertFalse(self.dev.opened)
@@ -389,8 +389,9 @@ class Desktop(previous.Base):
             self.assertEqual(self.dev.sent, ["ATI", "ATI"])
         with patch("garage_qt.adapter.confirm", return_value=True):
             d.poll()
-            self.wait_ready()
             d.poll(basic=True)
+            self.wait_ready()
+            self.assertIsNone(self.w.adapter)
             self.assertIsNone(d.verified)
             self.assertEqual(self.dev.sent, ["ATI", "ATI", *previous.SINGLE])
             self.assertEqual(self.dev.closed, 3)
@@ -404,10 +405,10 @@ class Desktop(previous.Base):
             d.profile.setCurrentIndex(0)
             d.poll(basic=True)
             self.wait_ready()
-        self.assertIn("P0301", d.result.toPlainText())
+        self.assertIn("P0301", self.sessions()[0]["summary"])
         self.assertEqual(self.dev.closed, 2)
         self.assertFalse(self.dev.is_open)
-        d.reject()
+        self.assertIsNone(self.w.adapter)
         self.w.navigate("history")
         page = self.w.active
         self.assertTrue(page.verify.isEnabled())

@@ -56,6 +56,53 @@ def _exercise(tmp, info):
         w.show()
         assert not w.windowIcon().isNull()
         assert w.page == "home" and not w.demo and w.last is None
+        for key in ("home", "diag"):
+            w.navigate(key)
+            w.active.findChild(W.QAbstractButton, "primary").click()
+            assert w.adapter and not w.adapter.selection() and not w.adapter.verified
+            w.adapter.reject()
+            assert w.page == key and not w.in_demo and w.selection.sid is None
+        info["step"] = "codebook"
+        w.active.findChild(W.QAbstractButton, "codebook").click()
+        assert C.QThreadPool.globalInstance().waitForDone(5000)
+        app.processEvents()
+        sheet = w.sheet
+        assert sheet.book and not sheet.book.warning
+        sheet.query.setText("p0700")
+        sheet.search()
+        app.processEvents()
+        shown = " ".join(x.text() for x in sheet.findChildren(W.QLabel))
+        assert "Система управления КПП" in shown and "OBDScanner" in shown
+        info["reference"] = len(sheet.book.entries)
+        assert info["reference"] == 9533
+        from garage import passport
+
+        rows, missing = passport.choices()
+        assert not missing and len(rows) >= 35160
+        assert (
+            passport.title({"fields": list(passport.identify(b"XTA219210G0123456"))})
+            == "LADA Kalina II"
+        )
+        assert any(
+            f["value"] == "J30A4" for f in passport.identify(b"1HGCM82633A004352")
+        )
+        info["passport"] = len(rows)
+        assert w.selection.sid is None and not engine_log.DATABASE.exists()
+        sheet.reject()
+        from garage_qt.passport import preview
+
+        preview(w)
+        w.sheet.findChild(W.QLineEdit, "vinInput").setText("XTA219210G0123456")
+        w.sheet.actions["decodeVIN"].click()
+        assert C.QThreadPool.globalInstance().waitForDone(5000)
+        app.processEvents()
+        assert "Kalina" in [x.text() for x in w.sheet.findChildren(W.QLabel)]
+        w.sheet.reject()
+        assert not engine_log.DATABASE.exists()
+        w.navigate("tune")
+        assert w.tabs["tune"].text() == "Возможности" and not w.training_config
+        info["first_run"] = True
+        w.navigate("home")
         for profile in PROFILES:
             w.enter_demo(profile)
             app.processEvents()
@@ -107,9 +154,50 @@ def _exercise(tmp, info):
             btn.click()
             app.processEvents()
 
+        w.navigate("diag")
+        app.processEvents()
+        click("analyse")
+        review = w.sheet
+        review.scene.setCurrentIndex(review.scene.findData("trip"))
+        assert "7E9 не ответил" in review.preview.text()
+        review.scene.setCurrentIndex(review.scene.findData("warm"))
+        assert "Условия отличаются" in review.preview.text()
+        to_pdf(tmp / "разбор.pdf", review.html)
+        click("close")
+        w.navigate("tune")
+        app.processEvents()
+        click("catalog")
+        catalog = w.sheet
+        catalog.install.click()
+        catalog.commit.click()
+        catalog.go.click()
+        assert "появилась 1 функция" in catalog.info.text()
+        catalog.consent.click()
+        catalog.read.click()
+        assert "Выключено" in catalog.details.text()
+        catalog.tabs.setCurrentIndex(0)
+        catalog.remove.click()
+        catalog.commit.click()
+        assert catalog.active.version == "А"
+        click("close")
+        info["review"] = info["catalog"] = True
         w.navigate("monitor")
         app.processEvents()
         assert w.active.chart.samples[300] == 1500
+        from garage import readiness
+        from garage_qt.telemetry import example, channels
+
+        assert readiness.decode(0x82170504).progress == "Завершено 3 из 5"
+        assert readiness.decode(0x000B5E4A).progress == "Завершено 2 из 5"
+        assert len(channels(example())) == 2
+        click("traceExample")
+        assert (
+            w.sheet
+            and w.sheet.findChild(W.QComboBox, "secondChannel").currentData() == 1
+        )
+        assert any("Пропусков 3" in x.text() for x in w.sheet.findChildren(W.QLabel))
+        w.sheet.reject()
+        info["telemetry"] = True
         assert w.findChild(W.QAbstractButton, "themeQuick") is None
         click("includeZero")
         assert 0 in w.active.chart.ticks
@@ -199,7 +287,7 @@ def _exercise(tmp, info):
                 w.navigate(i)
                 app.processEvents()
                 assert not w.grab().isNull()
-            w.navigate("reports")
+            w.library("reports")
             w.active.selectors[1][0].setCurrentIndex(2)
             w.active.select(1)
             for kind in ("owner", "service"):
@@ -213,7 +301,7 @@ def _exercise(tmp, info):
                 w.adapter.port.currentIndex() == -1 and not w.adapter.basic.isEnabled()
             )
             w.adapter.reject()
-            w.navigate("monitor")
+            w.library("monitor")
             for theme in THEMES:
                 w.change_theme(theme)
                 app.processEvents()

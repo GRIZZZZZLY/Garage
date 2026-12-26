@@ -71,7 +71,7 @@ class Inspections(W.QWidget):
                 "Посмотреть поездку",
                 "Учебные обороты, температура и скорость за 10 минут. Можно выбрать любую точку графика.",
                 "Мониторинг",
-                lambda: w.navigate("monitor"),
+                lambda: w.library("monitor"),
             ),
             (
                 "engine",
@@ -125,6 +125,8 @@ class Inspections(W.QWidget):
                 ),
                 1,
             )
+        self.legacy_cars = W.QWidget()
+        self.legacy_cars.setLayout(cars)
         self.legacy = W.QWidget()
         self.actions = W.QWidget()
         line = responsive(w, gap=8, limit=715)
@@ -143,10 +145,17 @@ class Inspections(W.QWidget):
                 self.edit_current = item
         self.trace = btn("График записи", self.show_trace)
         self.trace.hide()
+        from .review import show_review
+
+        self.analyse = btn(
+            "Разобрать эту проверку", lambda: show_review(w, self.selected["id"])
+        )
+        self.analyse.setObjectName("analyse")
         self.open_actions = {}
         line.addWidget(self.trace)
         line.addStretch()
         tools = responsive(w)
+        tools.addWidget(self.analyse)
         for key, title in (
             ("reports", "Отчёты"),
             ("assistant", "Помощник"),
@@ -173,11 +182,11 @@ class Inspections(W.QWidget):
                 responsive(
                     w,
                     btn("Вся история", lambda: w.navigate("history")),
-                    label("Журнал USB · ручные подписи", "heading"),
+                    label("Журнал USB", "heading"),
                     None,
                     btn("USB ELM327", w.connection),
                 ),
-                cars,
+                self.legacy_cars,
                 responsive(
                     w,
                     btn("Учебный пример", self.example, True),
@@ -237,8 +246,8 @@ class Inspections(W.QWidget):
         return self._verify
 
     def show_detail(self):
-        self.ensure_legacy()
         self.detail = True
+        self.ensure_legacy()
         self.history.hide()
         self.legacy.show()
         from PySide6.QtCore import Qt
@@ -250,8 +259,8 @@ class Inspections(W.QWidget):
     def refresh(self, number=None):
         self.rows = []
         if number is not None:
-            self.show_detail()
             self.whole = True
+            self.show_detail()
         error = ""
         for key, info in self.cards.items():
             try:
@@ -289,6 +298,7 @@ class Inspections(W.QWidget):
             self.display("Журнал недоступен" if error else "С чего начать", error)
 
     def display(self, title, text, record=None, *, study=None):
+        self.legacy_cars.setVisible(not self.whole and not study)
         self._selected = record
         self.actions.setVisible(record is not None)
         self.edit_current.setVisible(
@@ -310,12 +320,16 @@ class Inspections(W.QWidget):
                 )
             except (ValueError, TypeError, AttributeError, RecursionError):
                 pass
+        self.analyse.setVisible(basic or not self.trace.isHidden())
         if basic:
             try:
                 study = Study.journal(record, self.rows)
             except UsbError as exc:
                 text += "\n\nРазбор по адресам недоступен. " + str(exc)
         self.study = study
+        if self.detail and (study or record is not None):
+            self.win.selection.choose(study, record)
+            self.win.shell.refresh()
         self.by_address.setEnabled(study is not None)
         self.save.setEnabled(basic)
         for key, action in self.open_actions.items():

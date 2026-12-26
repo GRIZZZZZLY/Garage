@@ -46,6 +46,18 @@ def units(win, item):
                 software="" if code == "BCM" else f"1.{i + 2}.0",
             )
         rows[code] = dict(title=name, status=status, **data)
+    if not demo and item.result:
+        from garage.review import private
+
+        for b in item.result.blocks:
+            version = private(dict(item.versions).get(b.address, ""))
+            rows[b.address] = dict(
+                title="Ответ " + b.address,
+                status="Блок ответил",
+                identifier=b.address,
+                hardware="",
+                software=version,
+            )
     return rows
 
 
@@ -107,7 +119,7 @@ def firmware(win, records, sid):
     def export():
         doc = dict(
             format="garage.versions.v1",
-            source="fixture" if demo else "journal",
+            source="fixture" if demo else item.origin,
             units={
                 key: {
                     k: v
@@ -148,8 +160,16 @@ def firmware(win, records, sid):
     selector = column(choice)
     selector.setContentsMargins(0, 4, 0, 4)
     root.body.addLayout(selector)
+    from .catalog import launch, owner_info
+
+    root.body.addWidget(launch(win))
+    if not demo:
+        owner_info(win, root, item, records)
     body = panel(
-        win, root, "Идентификаторы блоков" if demo else "Версии не запрашивались", True
+        win,
+        root,
+        "Идентификаторы блоков" if demo or item.versions else "Версии не запрашивались",
+        True,
     )
     body.setSpacing(0)
     for code, fields in data.items():
@@ -159,10 +179,10 @@ def firmware(win, records, sid):
         def detail(code=code, fields=fields):
             win.show_sheet(
                 code + " · " + fields["title"],
-                "Вымышленные значения · "
+                ("Вымышленные значения · " if demo else "Адрес ответа · ")
                 + fields["identifier"]
                 + "\nАппаратная ревизия · "
-                + fields["hardware"]
+                + (fields["hardware"] or "неизвестна")
                 + "\nВерсия ПО · "
                 + (fields["software"] or "не получена"),
             )
@@ -185,7 +205,7 @@ def firmware(win, records, sid):
                 bottom=9,
             )
         )
-    if not demo:
+    if not demo and not item.versions:
         body.addWidget(
             paragraph(
                 "В записи нет подтверждённых идентификаторов или версий.", height=42
@@ -198,6 +218,8 @@ def firmware(win, records, sid):
     old = units(win, prior) if prior else {}
     rows = []
     for key, v in data.items():
+        if not demo and key not in UNITS:
+            continue
         sw = v.get("software")
         prev = old.get(key, {}).get("software")
         state = (

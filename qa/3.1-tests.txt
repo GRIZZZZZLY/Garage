@@ -1,0 +1,167 @@
+--- final312-base ---
+..................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 274 tests in 21.643s
+
+OK
+
+--- final312-qt ---
+..............................................................................................................................
+----------------------------------------------------------------------
+Ran 126 tests in 82.327s
+
+OK
+
+--- final313-base ---
+..................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 274 tests in 20.730s
+
+OK
+
+--- final313-qt ---
+..............................................................................................................................
+----------------------------------------------------------------------
+Ran 126 tests in 84.450s
+
+OK
+
+--- kit ---
+test_cars_are_hints (test_catalog.CatalogTests.test_cars_are_hints) ... ok
+test_codes (test_catalog.CatalogTests.test_codes) ... ok
+test_counts (test_catalog.CatalogTests.test_counts) ... ok
+test_integrity (test_catalog.CatalogTests.test_integrity) ... ok
+test_only_reference_tables (test_catalog.CatalogTests.test_only_reference_tables) ... ok
+test_parameter_metadata (test_catalog.CatalogTests.test_parameter_metadata) ... ok
+test_read_only (test_catalog.CatalogTests.test_read_only) ... ok
+test_russian_search (test_catalog.CatalogTests.test_russian_search) ... ok
+test_sources (test_catalog.CatalogTests.test_sources) ... ok
+test_unknown_and_malformed (test_catalog.CatalogTests.test_unknown_and_malformed) ... ok
+test_wmi_only (test_catalog.CatalogTests.test_wmi_only) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.058s
+
+OK
+
+--- new-core ---
+test_D01_search_cli_and_limits (test_codes.Reference.test_D01_search_cli_and_limits) ... ok
+test_D02_overlap_and_priority (test_codes.Reference.test_D02_overlap_and_priority) ... ok
+test_D06_addresses_status_and_frame (test_codes.Reference.test_D06_addresses_status_and_frame) ... ok
+test_D08_missing_corrupt_schema_and_export (test_codes.Reference.test_D08_missing_corrupt_schema_and_export) ... ok
+test_D09_old_record_revision_and_raw_export (test_codes.Reference.test_D09_old_record_revision_and_raw_export) ... ok
+test_G25_D05_confirmed_only (test_codes.Reference.test_G25_D05_confirmed_only) ... ok
+test_reserved_and_unknown (test_codes.Reference.test_reserved_and_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.369s
+
+OK
+
+--- new-qt ---
+test_D01_clean_keyboard (qa.codebook_tests.CodebookTests.test_D01_clean_keyboard) ... ok
+test_D03_card_history_assistant_and_pdf (qa.codebook_tests.CodebookTests.test_D03_card_history_assistant_and_pdf) ... ok
+test_D08_unavailable (qa.codebook_tests.CodebookTests.test_D08_unavailable) ... ok
+test_D09_aba (qa.codebook_tests.CodebookTests.test_D09_aba) ... ok
+test_D10_narrow_and_pages (qa.codebook_tests.CodebookTests.test_D10_narrow_and_pages) ... ok
+test_G26_D04_D07_separate_facts (qa.codebook_tests.CodebookTests.test_G26_D04_D07_separate_facts) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 6.636s
+
+OK
+
+--- G01-24 ---
+test_G01 (__main__.First.test_G01)
+Десять разделов, нет имён машин, значений или обращений к портам. ... ok
+test_G02 (__main__.First.test_G02)
+Обе основные кнопки открывают один мастер. Esc сохраняет исходную страницу. ... ok
+test_G03 (__main__.First.test_G03)
+При двух портах выбора нет. Смена и исчезновение снимают подтверждение. ... ok
+test_G04 (__main__.First.test_G04)
+Один ATI, один вызов закрытия, нет записи двигателя. ... ok
+test_G05 (__main__.First.test_G05)
+Адаптер доступен, на первую карту нет ответа автомобиля. Коды не заявлены. ... ok
+test_G06 (__main__.First.test_G06)
+Автоматически открыт частичный сеанс. P0420 и кадр у 7E8, пропуск 07 у 7E9. ... ok
+test_G07 (__main__.First.test_G07)
+Новый VIN, отказ от имени, результат доступен отдельно без подстановки модели. ... ok
+test_G08 (__main__.First.test_G08)
+Две одноимённые карточки. После смены порта повтор A открыт под первым номером. ... ok
+test_G09 (__main__.First.test_G09)
+Без поддержки нет 0902. При NO DATA идентификация не мешает чтению двигателя. ... ok
+test_G10 (__main__.First.test_G10)
+Разные VIN и неполные кадры различаются. Ни одна запись не связана автоматически. ... ok
+test_G11 (__main__.First.test_G11)
+Приватность исключает 09 и привязку. Токен, VIN и кадры не попали в журнал и отчёты. ... ok
+test_G12 (__main__.First.test_G12)
+Утрата и подмена ключа блокируют узнавание. Забывание сохраняет прежнюю историю. ... ok
+test_G13 (__main__.First.test_G13)
+Запоздалый ответ отменённого B не изменил открытый C. Все три записи на месте. ... ok
+test_G14 (__main__.First.test_G14)
+Демо без модели требует явного выбора панели. При выходе восстановлены возможности владельца. ... ok
+test_G15 (__main__.First.test_G15)
+Карты раздельны, продолжение неизвестно, неизвестный номер без выдуманного названия. ... ok
+test_G16 (__main__.First.test_G16)
+Ноль, пустая группа, NO DATA, пропуск и отрицательный ответ различимы. ... ok
+test_G17 (__main__.First.test_G17)
+Проверены точное, частичное и неоднозначное совпадения. Реальных правил ноль. ... ok
+test_G18 (__main__.First.test_G18)
+Восьмая строка отображена с доказательством и статусом. Лишнее поле копии отклонено. ... ok
+test_G19 (__main__.First.test_G19)
+В обоих отчётах и ответах помощника совпадают описания трёх кодов. Для P1337 нет догадки. ... ok
+test_G20 (__main__.First.test_G20)
+Снимок, карта и ряд открыты по разным номерам. Данные не наследуются. ... ok
+test_G21 (__main__.First.test_G21)
+Журнал 2.9, возврат копии, 14 поездок и обе схемы. Сбой сохранения виден в мастере. ... ok
+test_G22 (__main__.First.test_G22)
+Проверены широкое, компактное и узкое окна, длинное имя, Tab, Enter и Esc. ... ok
+test_G23 (__main__.First.test_G23)
+Импорт, история, отчёт и смена описаний без опроса. Трасса USB совпала с разрешённым порядком. ... ok
+test_G24 (__main__.First.test_G24)
+Двойное подтверждение и отмена дали одно чтение, старые коды скрыты, число закрытий совпало. ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 18.248s
+
+OK
+
+--- exe ---
+Windows x64 / Garage 3.1 / версия файла 3.1.0.0
+Справочник из EXE · 9 533 записи, P0700 и источник OBDScanner без подключения.
+Четыре вкладки диагностики, поиск, сравнение и перенос временного журнала проверены.
+Новые разделы, PDF, перенос и отказ доступа к папке проверены.
+Python 3.13.15   ·   PySide6 6.10.2   ·   PyQtGraph 0.14.0
+SQLite 3.50.4   ·   учебных поездок 14, копий настроек 4
+Примеры Logan и Kalina проверены.
+
+pySerial — 3.5. Для USB нужна версия 3.5.
+Порты не запрашивались. Адаптер и автомобили не проверялись.
+Окно открыто. Встроенные библиотеки python3.DLL, python313.dll, Qt6Core.dll, Qt6Widgets.dll, qwindows.dll, sqlite3.dll
+Окно открыто. Встроенные библиотеки python3.DLL, python313.dll, Qt6Core.dll, Qt6Widgets.dll, qwindows.dll, sqlite3.dll
+Два запуска, десять разделов, одна тема, обе машины, хранение рядом с EXE. Проверка пройдена.
+{
+  "step": "complete",
+  "ok": true,
+  "preflight": "Python 3.13.15   ·   PySide6 6.10.2   ·   PyQtGraph 0.14.0\nSQLite 3.50.4   ·   учебных поездок 14, копий настроек 4\nПримеры Logan и Kalina проверены.\n\npySerial — 3.5. Для USB нужна версия 3.5.\nПорты не запрашивались. Адаптер и автомобили не проверялись.",
+  "reference": 9533,
+  "first_run": true,
+  "diagnostic_tabs": 4,
+  "history": true,
+  "release": true,
+  "wizard_cases": 9,
+  "migration": true,
+  "moved": true,
+  "unavailable": true,
+  "garage_version": "3.1",
+  "profiles": [
+    "logan",
+    "kalina"
+  ],
+  "pages": 10,
+  "themes": 1,
+  "reports": 4,
+  "virtual_elm": true,
+  "storage": true,
+  "usb_loaded": false
+}

@@ -98,6 +98,8 @@ class Snapshot:
         return f"{number} {block['unit']}"
 
     def render(self):
+        from .codes import catalog
+
         lines = ["Протокол — " + PROTOCOLS[self.protocol]]
         for page in self.pages:
             address = page.address
@@ -107,6 +109,16 @@ class Snapshot:
             lines.append("Коды неисправностей")
             for q, name in CODES.items():
                 lines.append(f"{q}  {name} — {self._text(q, address)}")
+                for code in self._value(q, address) or ():
+                    book = catalog()
+                    lines.append(
+                        "Справка при формировании сводки · "
+                        + code
+                        + " · "
+                        + book.resolve(code).summary
+                    )
+                    if book.warning:
+                        lines.append(book.warning)
             lines.append("Стоп-кадр № 0")
             mask = self._value(FREEZE_MAP, address)
             if mask is None:

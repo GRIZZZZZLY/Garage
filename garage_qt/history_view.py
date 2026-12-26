@@ -47,6 +47,9 @@ def background(parent, fn, callback):
 
 
 def summary(item):
+    if item.kind in ("monitor", "supported"):
+        name = "Ряд измерений" if item.kind == "monitor" else "Список параметров"
+        return name if item.status == "ok" else name + " · " + item.summary
     if item.origin == "demo":
         if item.status != "ok":
             return "Частичное чтение"
@@ -69,6 +72,10 @@ class HistoryRow(W.QPushButton):
         self.setObjectName("open:" + str(item.session_id))
         self.small = win.metrics.inner < 710
         self.codes = "  ·  ".join(item.codes)
+        if item.codes:
+            self.codes += "   ·   " + " / ".join(
+                dict.fromkeys(i.title for i in item.result.issues)
+            )
         self.sub = item.display_date
         if item.km is not None:
             self.sub += " · " + mileage(item.km)
@@ -91,7 +98,15 @@ class HistoryRow(W.QPushButton):
         self.setAccessibleName(
             " · ".join((item.name, self.sub, self.codes, self.badge))
         )
-        self.setToolTip(self.accessibleName())
+        hints = (
+            [
+                f"{i.code} · {i.status} · {i.definition.summary}"
+                for i in item.result.issues
+            ]
+            if item.result
+            else []
+        )
+        self.setToolTip("\n".join(hints) or self.accessibleName())
         self.clicked.connect(lambda: open_record(item.session_id))
 
     def paintEvent(self, event):
@@ -232,7 +247,7 @@ class History(W.QWidget):
         self.body.insertWidget(1, panel)
         self.search = W.QLineEdit()
         self.search.setObjectName("find")
-        self.search.setPlaceholderText("Поиск по машине, коду или заметке")
+        self.search.setPlaceholderText("Поиск по машине, коду, описанию или заметке")
         self.search.setAccessibleName("Поиск по истории")
         self.search.setClearButtonEnabled(True)
         self.search.setFixedHeight(45)
@@ -301,6 +316,18 @@ class History(W.QWidget):
             m, "Автомобили", link=("newCard", "Добавить", "add", lambda: edit_card(w))
         )
         self.body.insertWidget(2, cars)
+        if not w.in_demo and not w.private:
+            from .passport import preview
+
+            cars.body.addWidget(
+                Button(
+                    "previewVIN",
+                    "Проверить VIN без подключения",
+                    "car",
+                    lambda: preview(w),
+                    mode="link",
+                )
+            )
         if not self.cards:
             cars.body.addWidget(
                 paragraph(

@@ -28,7 +28,9 @@ class Parameter(Action):
         q = PARAMETERS[index]
         self.title, _, self.icon = METRICS[index]
         self.sub = f"PID {q[2:]} · {block.address}"
-        self.value = block.get(q).text
+        self.value = (
+            "Не заявлено" if block.get(q).status == "unsupported" else block.get(q).text
+        )
         self.chart = chart
         self.tone = TONES[index] if block.get(q).status == "ok" else "sub"
         self.small = win.metrics.phone or len(self.value) > 15
@@ -95,7 +97,7 @@ class Diagnosis(W.QWidget):
         self.body.setContentsMargins(m.gutter, 20 if m.compact else 24, m.gutter, 38)
         self.setLayout(self.body)
         self.header()
-        if self.result.status != "ok":
+        if self.result.status != "ok" and self.study.origin != "journal":
             message = STATES[self.result.status]
             if self.result.failure:
                 message = "Чтение прервано. " + STATES[self.result.failure]
@@ -125,7 +127,7 @@ class Diagnosis(W.QWidget):
                         "oldDiag",
                         "Учебная библиотека",
                         "folder",
-                        lambda: win.leave_demo("diag"),
+                        lambda: win.library("diag"),
                         mode="link",
                     ),
                     None,
@@ -196,7 +198,7 @@ class Diagnosis(W.QWidget):
                 "file": "К записи",
             }[self.study.origin]
             buttons = row(
-                Button("return", title_back, "back", win.return_to_record, mode="prime")
+                Button("return", title_back, "back", win.return_to_record, mode="plain")
             )
         self.body.addLayout(
             column(title, buttons) if m.inner < 650 else row(title, buttons)
@@ -223,6 +225,10 @@ class Diagnosis(W.QWidget):
         if m.inner >= 434:
             box_tabs.setFixedWidth(434)
         controls = row(box_tabs, None) if m.inner >= 660 else column(box_tabs)
+        if self.tab == "codes":
+            from .codebook import lookup_button
+
+            controls.addWidget(lookup_button(win, self.result))
         if len(self.result.blocks) > 1 and self.tab in ("values", "log"):
             options = {b.address: "Ответ " + b.address for b in self.result.blocks}
             self.address = select(
@@ -234,32 +240,164 @@ class Diagnosis(W.QWidget):
             )
             controls.addWidget(self.address)
         self.body.addLayout(controls)
+        from .review import toolbar
+
+        self.body.addLayout(toolbar(win, self.session_id, self.study))
         if self.study.origin == "journal":
-            sid = self.session_id
-            actions = row(
+            self.summary()
+
+    def summary(self):
+        from garage.capabilities import metadata
+        from .section import buttons
+
+        win, sid, record = self.win, self.session_id, self.study.record
+        data = metadata(record)
+        state = self.result.status
+        rows = self.result.blocks
+        n = len(rows)
+        count = (
+            "Ответил 1 блок"
+            if n == 1
+            else f"Ответили {n} блока"
+            if n < 5
+            else f"Ответили {n} блоков"
+        )
+        line = count + " OBD-II."
+        stored = [a.code for a in self.result.issues if a.request == "03"]
+        if stored:
+            line += (
+                " Сохранён " + stored[0] + "."
+                if len(stored) == 1
+                else " Сохранённые коды · " + ", ".join(stored) + "."
+            )
+        for q in CODES:
+            missing = [
+                b.address for b in rows if b.get(q).status not in ("ok", "empty")
+            ]
+            if missing:
+                line += (
+                    " Не удалось прочитать "
+                    + {
+                        "03": "сохранённые коды",
+                        "07": "ожидающие коды",
+                        "0A": "постоянные коды",
+                    }[q]
+                    + " · "
+                    + ", ".join(missing)
+                    + "."
+                )
+        if self.result.clean:
+            line += " В прочитанных группах кодов нет."
+        line += " ABS и подушки безопасности не проверялись."
+        if self.result.issues:
+            line += " Откройте код для подробностей."
+        status = {"ok": "Проверка завершена", "partial": "Частичные данные"}.get(
+            state, STATES.get(state, "Проверка прервана")
+        )
+        if state in ("ok", "partial"):
+            status += " · Порт закрыт"
+        if self.result.failure:
+            status = (
+                "Частичные данные · "
+                + STATES[self.result.failure]
+                + ". Дальнейший опрос остановлен."
+            )
+        self.body.addWidget(
+            notice(
+                self.t,
+                status + "\n" + line,
+                "amber" if state != "ok" else "sky",
+                "info",
+            )
+        )
+        method = record["method"] if "method" in record.keys() else "legacy"
+        identity = data.get("identity") or "Нет сведений о распознавании."
+        if method == "vin":
+            action = (
+                "Распознано по VIN"
+                if identity == "Совпадение с карточкой."
+                else "Связано с VIN по вашему выбору"
+            )
+            identity = f"Карточка № {record['vehicle_id']} · {action}."
+        elif record["vehicle_id"] is not None or method == "legacy":
+            identity = "Привязка выбрана вручную."
+        else:
+            identity = (
+                "Автомобиль не определён. "
+                + identity
+                + (
+                    " Проверка сохранена без привязки."
+                    if state in ("ok", "partial")
+                    else ""
+                )
+            )
+        from .passport import show
+        from garage.passport import title
+        from garage.history import check_from_row
+
+        check = check_from_row(record)
+        name = title(data, dict(check.owner))
+        self.body.addWidget(
+            paragraph(
+                identity
+                + (
+                    " " + name + " · на момент проверки."
+                    if name
+                    else " Модель и комплектация не подтверждены."
+                )
+            )
+        )
+        if check.warning:
+            self.body.addWidget(notice(win.theme, check.warning, "amber", "info"))
+        self.body.addWidget(
+            Button("passport", "Паспорт автомобиля", "car", lambda: show(win, sid))
+        )
+        self.body.addLayout(
+            buttons(
+                win,
+                Button(
+                    "report",
+                    "Отчёт",
+                    "file",
+                    lambda: win.extra("reports", sid=sid),
+                    mode="prime",
+                ),
+                Button(
+                    "features", "Возможности", "sliders", lambda: win.navigate("tune")
+                ),
+                Button("repeat", "Повторить", "scan", win.open_usb),
+                Button(
+                    "assign",
+                    "Привязка",
+                    "link",
+                    lambda: actions_for_owner(win, sid, "assign"),
+                ),
+                None,
+            )
+        )
+        self.body.addLayout(
+            buttons(
+                win,
                 Button(
                     "memo",
                     "Заметка",
                     "edit",
                     lambda: actions_for_owner(win, sid, "memo"),
+                    mode="link",
+                    height=26,
                 ),
                 Button(
                     "compare",
                     "Сравнить",
                     "compare",
                     lambda: actions_for_owner(win, sid, "compare", self.block.address),
+                    mode="link",
+                    height=26,
                 ),
+                None,
+                limit=346,
             )
-            self.body.addLayout(actions)
-            self.body.addWidget(
-                notice(
-                    self.t,
-                    "Привязка выбрана вручную. Принадлежность записи автомобилю не подтверждена.",
-                    "sub",
-                    "info",
-                    51,
-                )
-            )
+        )
 
     def panel(self, title, **kwargs):
         panel = Panel(self.m, title, **kwargs)
@@ -300,6 +438,10 @@ class Diagnosis(W.QWidget):
                     height=45,
                 )
             )
+        from garage.codes import catalog
+
+        if catalog().warning:
+            body.addWidget(paragraph(catalog().warning))
         used = set()
         for i, a in enumerate(issues):
             key = "issue:" + a.code
@@ -419,6 +561,9 @@ class Diagnosis(W.QWidget):
             )
 
     def systems(self):
+        from .catalog import launch
+
+        self.body.addWidget(launch(self.win))
         t, m = self.t, self.m
         message = "Адрес ответа не определяет назначение блока. "
         message += (
@@ -433,6 +578,12 @@ class Diagnosis(W.QWidget):
         right = Panel(m, "Готовность самотестов", name="secondColumn")
         side = m.inner >= 935
         width = round((m.inner - 16) * 156 / 256) if side else m.inner
+        versions = {}
+        if self.study.origin == "journal":
+            from garage.passport import versions as known_versions
+            from garage.capabilities import metadata
+
+            versions = dict(known_versions(metadata(self.study.record), self.result))
         for i, b in enumerate(self.result.blocks):
             left.body.addWidget(
                 Entry(
@@ -441,6 +592,7 @@ class Diagnosis(W.QWidget):
                     "block:" + b.address,
                     ("Ответ " if self.study.origin != "trip" else "Метка ") + b.address,
                     count_text(b)
+                    + (f" · ПО {versions[b.address]}" if b.address in versions else "")
                     + " · "
                     + (", ".join(a.code for a in b.issues) or "Посмотреть параметры"),
                     "chip",
@@ -522,6 +674,22 @@ class Diagnosis(W.QWidget):
                         gap=4,
                     )
                 )
+        elif self.study.origin == "journal" and any(
+            "0101" in b.fields for b in self.result.blocks
+        ):
+            from .telemetry import readiness_rows
+
+            for b in self.result.blocks:
+                check = b.get("0101")
+                readiness_rows(
+                    body,
+                    t,
+                    b.address,
+                    check.value,
+                    check.text
+                    if check.status == "unsupported"
+                    else "Не проверен · " + check.text,
+                )
         else:
             body.addWidget(
                 paragraph(
@@ -574,7 +742,7 @@ class Diagnosis(W.QWidget):
         )
         body.addSpacing(16)
         rows = []
-        for q in ("0100", *REQUESTS):
+        for q in ("0100", "0101", *REQUESTS):
             if q not in b.fields:
                 continue
             field = b.get(q)

@@ -155,7 +155,7 @@ class Drive(W.QWidget):
 
     def choose_metric(self, index):
         self.win.metric_index = index
-        self.win.navigate("monitor")
+        self.win.library("monitor")
 
     def chart_for(self, i, small=False):
         gaps = {
@@ -385,8 +385,12 @@ class Drive(W.QWidget):
             msg = []
             if codes:
                 msg.append(", ".join(codes))
-            if "P0301" in codes:
-                msg.append("Пропуски воспламенения в цилиндре 1")
+                from garage.codes import catalog
+
+                book = catalog()
+                msg.extend(book.resolve(key).title for key in dict.fromkeys(codes))
+                if book.warning:
+                    msg.append(book.warning)
             if gaps:
                 msg.extend(dict.fromkeys(gaps))
             if not msg:

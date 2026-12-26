@@ -202,11 +202,15 @@ def discussion(report: Report) -> str:
         items.append(
             "Уточните, почему недоступны отмеченные проверки и можно ли их повторить."
         )
-    if any(c.code == "P0301" for c in report.changes):
-        items.append(
-            "P0301 указывает на пропуски воспламенения в цилиндре 1. Обсудите, при каких условиях они возникали и как подтвердить причину."
-        )
-    elif report.changes:
+    if report.changes:
+        from .codes import catalog
+
+        book = catalog()
+        if book.warning:
+            items.append(book.warning)
+        for change in report.changes:
+            entry = book.resolve(change.code)
+            items.append(f"{entry.code} · {entry.summary}.")
         items.append(
             "Уточните расшифровку кодов для конкретного блока и условия их появления."
         )

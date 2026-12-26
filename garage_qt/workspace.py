@@ -36,6 +36,11 @@ def reminders(win):
 
 def make(win, section, cards, records, book):
     sid = win.target_sid or (win.demo.session if win.demo else None)
+    if not win.in_demo and section != "care":
+        if win.selection.origin == "file" and sid == win.selection.sid:
+            records = [win.selection.as_check()]
+        elif sid is None:
+            records = []
     if section == "care":
         car = win.target_car or (win.demo.vehicle_id if win.demo else None)
         return service(win, cards, records, book, car)
@@ -79,6 +84,7 @@ def section(win):
             ]
             win.shell.bell.update()
             child = make(win, key, *data)
+            root.session_id = win.target_sid
             layout.addWidget(child)
             if key != "assistant":
                 layout.addWidget(
@@ -86,7 +92,7 @@ def section(win):
                         "library",
                         "Учебная библиотека",
                         "folder",
-                        lambda: win.navigate(key),
+                        lambda: win.library(key),
                         mode="link",
                     )
                 )

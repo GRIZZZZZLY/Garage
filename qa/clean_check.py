@@ -36,6 +36,8 @@ def main():
             for source in (ROOT / part).glob(pattern):
                 shutil.copyfile(source, target / source.name)
 
+        shutil.copytree(ROOT / "garage/reference", app / "garage/reference")
+
         def run(*args):
             subprocess.run([python, "-E", "-s", "-B", *args], cwd=app, check=True)
 

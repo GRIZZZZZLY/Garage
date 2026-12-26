@@ -1,0 +1,17 @@
+{
+  "format": "garage.next.results.v1",
+  "results": [
+    {
+      "id": "G25",
+      "status": "passed",
+      "test": "tests/test_codes.py · test_G25_D05_confirmed_only",
+      "observed": "Два вымышленных семейства получили разные описания P1337. Без подтверждения, при несовпадении ПО и без правил остался исходный код."
+    },
+    {
+      "id": "G26",
+      "status": "passed",
+      "test": "qa/codebook_tests.py · test_G26_D04_D07_separate_facts",
+      "observed": "У 7E9 нет ответа на 07. Помощник выдал справку P0301 и ограничение охвата. В проверке и обоих отчётах только P0420. Журнал и перечень запросов неизменны."
+    }
+  ]
+}

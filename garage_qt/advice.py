@@ -9,6 +9,7 @@ from .dialogs import select, paragraph
 from .widgets import Button
 from .history_forms import memo
 from .reports import pair
+from .codebook import lookup_button
 
 
 def assistant(win, cards, records, sid):
@@ -16,7 +17,9 @@ def assistant(win, cards, records, sid):
     if not options or (sid is not None and sid not in options):
         from .workspace import empty
 
-        return empty(win, "assistant")
+        root = empty(win, "assistant")
+        root.body.insertWidget(1, lookup_button(win))
+        return root
     item = options.get(sid) or next(iter(options.values()))
     sid = item.session_id
     before, _ = pair(win, item, records)
@@ -49,6 +52,7 @@ def assistant(win, cards, records, sid):
     area = panel(win, left, "Разбор проверки", True)
     info = panel(win, right, "Данные проверки")
     info.setSpacing(0)
+    info.addWidget(lookup_button(win, item.result))
     width = (
         round((win.metrics.inner - 26) * 0.39)
         if win.metrics.inner >= 935
@@ -110,7 +114,7 @@ def assistant(win, cards, records, sid):
         output.clear()
         if not messages:
             output.setPlainText(
-                "Выберите вопрос или введите свой. Помощник использует только данные этой проверки и сопоставимую историю."
+                "Выберите вопрос или введите свой. Помощник отделяет ответы блоков от справки по кодам."
             )
         else:
             cursor = output.textCursor()
@@ -137,17 +141,26 @@ def assistant(win, cards, records, sid):
                     put(
                         ("\n\n" if important else "\n") + line,
                         win.theme.sky if important else win.theme.text,
-                        line.startswith(("P0301", "P0133")),
+                        line.startswith(tuple(item.codes)),
                     )
         output.verticalScrollBar().setValue(output.verticalScrollBar().maximum())
-        note.setEnabled(bool(messages))
+        note.setEnabled(bool(messages) and item.origin != "file")
         undo.setVisible(bool(win.cleared_chats.get(sid)))
         clear_button.setEnabled(bool(messages))
+
+    from garage.review import QUESTIONS
+    from .review import saved_review, show_review
 
     def ask(text):
         text = text.strip()
         if text:
-            messages.append((text, answer(item, text, before)))
+            q = next((x for x in QUESTIONS if x.casefold() == text.casefold()), None)
+            reply = (
+                saved_review(win, item, records)[0].text(question=q)
+                if q
+                else answer(item, text, before)
+            )
+            messages.append((text, reply))
             if field.text().strip() == text:
                 field.clear()
             update()
@@ -194,6 +207,31 @@ def assistant(win, cards, records, sid):
                 for q in dict.fromkeys([*questions, "Показания", "Что изменилось?"])
             ],
             limit=520,
+        )
+    )
+    area.addLayout(
+        buttons(
+            win,
+            *[
+                Button(
+                    "ask:" + q, q, "", lambda q=q: ask(q), size=12, height=34, pad=10
+                )
+                for q in QUESTIONS[1:]
+            ],
+            Button(
+                "analyse",
+                "Разобрать эту проверку",
+                "list",
+                lambda: show_review(
+                    win,
+                    sid,
+                    study=win.selection.study if item.origin == "file" else None,
+                ),
+                size=12,
+                height=34,
+                pad=10,
+            ),
+            limit=685,
         )
     )
     field.returnPressed.connect(lambda: ask(field.text()))

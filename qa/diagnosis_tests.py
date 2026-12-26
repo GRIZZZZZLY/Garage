@@ -38,7 +38,7 @@ class DiagnosisTests(WindowCase):
         self.assertEqual(w.active.block.address, "7E9")
         self.assertEqual(
             [x.value for x in w.active.findChildren(Parameter)],
-            ["Не поддерживается", "Не поддерживается", "0 км/ч"],
+            ["Не заявлено", "Не заявлено", "0 км/ч"],
         )
         self.assertFalse(any(x.chart for x in w.active.findChildren(Parameter)))
         self.click("tab:log")
@@ -130,7 +130,7 @@ class DiagnosisTests(WindowCase):
 
     def test_legacy_trip_current_time_and_back(self):
         w = self.w
-        w.navigate("diag")
+        w.library("diag")
         trip = next(row for row in w.car.trips() if row["scenario"] == "stored")
         w.choose(trip["id"], 300)
         self.click("byAddress")

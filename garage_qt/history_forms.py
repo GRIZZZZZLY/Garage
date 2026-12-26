@@ -13,7 +13,7 @@ from .overview_data import METRICS, number
 from .widgets import Ink, widget
 
 
-def inputs(car=None, default=""):
+def inputs(car=None, default="", *, manual=False):
     fields = {}
 
     def field(key, name, value, placeholder="", limit=45):
@@ -41,17 +41,31 @@ def inputs(car=None, default=""):
             "Не указан",
         ),
         paragraph(
-            "Пробег указывается вручную. Год, двигатель и комплектацию можно уточнить позже.",
+            "Имя, пробег, год и двигатель вводит владелец. Эти сведения не подтверждают комплектацию.",
             12,
             height=36,
         ),
         row(
             field("year", "Год выпуска", car.year if car else "", "Не указан"),
-            field("engine", "Двигатель", car.engine if car else "", "Не указан", 35),
+            field(
+                "engine",
+                "Двигатель",
+                car.engine if car else "",
+                "Не указан",
+                80 if manual else 35,
+            ),
             gap=16,
         ),
         gap=17,
     )
+
+    if manual:
+        body.addLayout(
+            row(
+                field("model", "Модель", car.model if car else "", "Не указана"),
+                field("trim", "Комплектация", car.trim if car else "", "Не указана"),
+            )
+        )
 
     def values():
         km = fields["km"].text().strip()
@@ -62,6 +76,7 @@ def inputs(car=None, default=""):
             km=int(km) if km else None,
             year=fields["year"].text(),
             engine=fields["engine"].text(),
+            **({k: fields[k].text() for k in ("model", "trim")} if manual else {}),
         )
 
     return body, values
@@ -116,7 +131,7 @@ def edit_card(win, car=None):
     if win.sheet:
         return
     dlg = Dialog(win, "Карточка автомобиля" if car else "Новый автомобиль")
-    fields, values = inputs(car)
+    fields, values = inputs(car, manual=not win.in_demo)
     body = column(
         fields,
         notice(
@@ -134,7 +149,7 @@ def edit_card(win, car=None):
         data = values()
         return lambda: target.save_card(car.vehicle_id if car else None, **data)
 
-    submit(dlg, body, save)
+    submit(dlg, body, save, height=589 if win.in_demo else 704)
 
 
 def manage(win, car, page):
@@ -149,6 +164,18 @@ def manage(win, car, page):
         else "Вручную"
     )
 
+    dates = dict(car.edits)
+
+    def owner_field(key, value):
+        if not value and value != 0:
+            return "Не указано"
+        if win.in_demo:
+            return str(value)
+        changed = dates.get(key)
+        return str(value) + (
+            " · вручную " + changed[:10] if changed else " · дата неизвестна"
+        )
+
     def filter_car():
         page.filter.setCurrentIndex(page.filter.findData(car.vehicle_id))
         win.scroll.verticalScrollBar().setValue(0)
@@ -157,9 +184,23 @@ def manage(win, car, page):
         pairs(
             [
                 ("Идентификация", mode),
-                ("Пробег", mileage(car.km)),
-                ("Год", car.year or "Не указан"),
-                ("Двигатель", car.engine or "Не указан"),
+                (
+                    "Пробег",
+                    owner_field("km", mileage(car.km))
+                    if car.km is not None
+                    else "Не указан",
+                ),
+                ("Год", owner_field("year", car.year)),
+                ("Двигатель", owner_field("engine", car.engine)),
+                *(
+                    []
+                    if win.in_demo
+                    else [
+                        ("Модель", owner_field("model", car.model)),
+                        ("Комплектация", owner_field("trim", car.trim)),
+                        ("Поля карточки", "Введены вручную"),
+                    ]
+                ),
             ],
             dlg.narrow,
         ),
@@ -169,6 +210,26 @@ def manage(win, car, page):
         dlg.action("filterCar", "История проверок", "clock", filter_car),
         gap=17,
     )
+    if not win.in_demo:
+        from .passport import show
+
+        sid = next(
+            (
+                x.session_id
+                for x in page.records
+                if x.vehicle_id == car.vehicle_id and x.kind == "basic"
+            ),
+            None,
+        )
+        body.insertWidget(
+            1,
+            dlg.action(
+                "passport",
+                "Паспорт автомобиля",
+                "car",
+                lambda: show(win, sid, car.vehicle_id),
+            ),
+        )
     if car.recognized:
         from garage.identity import forget
 
@@ -190,7 +251,7 @@ def manage(win, car, page):
             )
 
         body.addWidget(dlg.action("forget", "Забыть VIN", "reset", ask))
-    dlg.present(body, 475 if car.recognized else 406)
+    dlg.present(body, (475 if car.recognized else 406) + (0 if win.in_demo else 170))
 
 
 def assign(win, record, cards):
@@ -413,7 +474,19 @@ def compare(win, after, records, address=None, before_id=None):
     )
     body.addSpacing(17)
     body.addWidget(Ink("Что изменилось", 15, 24, bold=True))
-    for line in history.differences(before, after, address):
+    from .review import saved
+    from garage import review
+
+    try:
+        c = saved(win, after)
+        if c.previous != before.session_id:
+            c = review.Context()
+        result = review.analyse(after, c, before)
+        lines = [result.reason] if result.reason else []
+        lines.extend(line for line in result.changes if line.startswith(address + "/"))
+    except UsbError as exc:
+        lines = [str(exc)]
+    for line in lines:
         body.addWidget(paragraph(line, 14, height=29))
     body.addSpacing(17)
     body.addWidget(

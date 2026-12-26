@@ -1,0 +1,730 @@
+[
+  {
+    "id": "C01",
+    "title": "В обеих проверках код получен",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C01-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C01-after"
+    }
+  },
+  {
+    "id": "C02",
+    "title": "При повторном чтении группа явно пуста",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C02-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [],
+      "session_id": "C02-after"
+    }
+  },
+  {
+    "id": "C03",
+    "title": "Второй раз блок не ответил",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C03-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "timeout",
+      "codes": null,
+      "session_id": "C03-after"
+    }
+  },
+  {
+    "id": "C04",
+    "title": "Второй раз адаптер вернул NO DATA",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C04-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "no_data",
+      "codes": null,
+      "session_id": "C04-after"
+    }
+  },
+  {
+    "id": "C05",
+    "title": "Группа оказалась неподдерживаемой",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C05-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "unsupported",
+      "codes": null,
+      "session_id": "C05-after"
+    }
+  },
+  {
+    "id": "C06",
+    "title": "Отмена до чтения группы",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C06-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "not_read",
+      "codes": null,
+      "session_id": "C06-after"
+    }
+  },
+  {
+    "id": "C07",
+    "title": "При прошлой проверке нет достоверного результата",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "bad_frame",
+      "codes": null,
+      "session_id": "C07-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C07-after"
+    }
+  },
+  {
+    "id": "C08",
+    "title": "Новый относительно выбранной записи код",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [],
+      "session_id": "C08-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C08-after"
+    }
+  },
+  {
+    "id": "C09",
+    "title": "Приход, повтор и отсутствие в одной группе",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0133",
+        "P0420"
+      ],
+      "session_id": "C09-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420",
+        "P0301"
+      ],
+      "session_id": "C09-after"
+    }
+  },
+  {
+    "id": "C10",
+    "title": "Одинаковые названия у разных машин",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C10-before"
+    },
+    "after": {
+      "vehicle_id": "car-b",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C10-after"
+    }
+  },
+  {
+    "id": "C11",
+    "title": "Ни одна запись не привязана к установленной машине",
+    "before": {
+      "vehicle_id": null,
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C11-before"
+    },
+    "after": {
+      "vehicle_id": null,
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C11-after"
+    }
+  },
+  {
+    "id": "C12",
+    "title": "Демо и рабочий сценарий с подменным USB",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "demo",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C12-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C12-after"
+    }
+  },
+  {
+    "id": "C13",
+    "title": "Другой адрес блока",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C13-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E9",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C13-after"
+    }
+  },
+  {
+    "id": "C14",
+    "title": "У ожидающих и сохранённых кодов разные группы",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C14-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "07",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C14-after"
+    }
+  },
+  {
+    "id": "C15",
+    "title": "У постоянных и сохранённых кодов разные группы",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C15-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "0A",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C15-after"
+    }
+  },
+  {
+    "id": "C16",
+    "title": "Холодный и прогретый двигатель после обслуживания",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "cold",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C16-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [],
+      "session_id": "C16-after"
+    }
+  },
+  {
+    "id": "C17",
+    "title": "Условия двигателя неизвестны",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C17-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": null,
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C17-after"
+    }
+  },
+  {
+    "id": "C18",
+    "title": "Разная нагрузка",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C18-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "under_load",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C18-after"
+    }
+  },
+  {
+    "id": "C19",
+    "title": "Известно, что версия ПО блока изменилась",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C19-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-b",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P0420"
+      ],
+      "session_id": "C19-after"
+    }
+  },
+  {
+    "id": "C20",
+    "title": "Неизвестный фирменный код всё равно можно сопоставить как факт",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P1337"
+      ],
+      "session_id": "C20-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [
+        "P1337"
+      ],
+      "session_id": "C20-after"
+    }
+  },
+  {
+    "id": "C21",
+    "title": "Обе группы успешно прочитаны и пусты",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [],
+      "session_id": "C21-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E8",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "03",
+      "outcome": "ok",
+      "codes": [],
+      "session_id": "C21-after"
+    }
+  },
+  {
+    "id": "C22",
+    "title": "Ожидающие коды сопоставлены в одном блоке",
+    "before": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E9",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "07",
+      "outcome": "ok",
+      "codes": [
+        "P0301"
+      ],
+      "session_id": "C22-before"
+    },
+    "after": {
+      "vehicle_id": "car-a",
+      "display_name": "Семейная",
+      "source": "usb_model",
+      "address": "7E9",
+      "software": "rev-a",
+      "phase": "warm",
+      "condition": "idle",
+      "group": "07",
+      "outcome": "ok",
+      "codes": [],
+      "session_id": "C22-after"
+    }
+  }
+]

@@ -14,8 +14,26 @@ ICO = ROOT / "garage_qt" / "Garage.ico"
 ART = ROOT / "garage-plan" / "assets"
 
 
+REFERENCE = ROOT / "garage" / "reference"
+TERMS = (
+    ("gor3a · vehicle-makes-models · autoevolution.com · ODbL 1.0", "vehicles-ODbL.txt"),
+    ("Pavel Arkhipov · OBDScanner · MIT", "OBDScanner-LICENSE.txt"),
+    ("OBDex · CC0 1.0", "OBDex-LICENSE-DATA.txt"),
+    ("opencars · vin-decoder-api · MIT", "vin-decoder-api-LICENSE.txt"),
+)
+
+
 def assets():
-    files = [ICO, ROOT / "LICENSE"]
+    files = [
+        ICO,
+        ROOT / "LICENSE",
+        REFERENCE / "garage-reference.sqlite3",
+        REFERENCE / "sources.lock.json",
+        REFERENCE / "vpic.sqlite3",
+        REFERENCE / "makes-models.csv",
+        REFERENCE / "engines.csv",
+        REFERENCE / "model-catalog.json",
+    ]
     files += [ART / "tokens.json", ART / "icons.json"]
     files += [
         ART / "fonts" / name for name in ("Inter-400.ttf", "Inter-700.ttf", "OFL.txt")
@@ -52,6 +70,7 @@ def notices(folder):
     terms = ROOT / "windows" / "licenses"
     parts = [
         ("Garage", ROOT / "LICENSE"),
+        *((title, REFERENCE / "notices" / name) for title, name in TERMS),
         ("Inter (SIL Open Font License 1.1)", ART / "fonts" / "OFL.txt"),
         ("CPython", Path(sys.base_prefix) / "LICENSE.txt"),
         ("PyQtGraph", package_text("pyqtgraph", "LICENSE.txt")),

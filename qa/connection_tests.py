@@ -135,6 +135,9 @@ class WizardTests(WindowCase):
     def test_no_driver_and_no_hidden_switch(self):
         w = self.w
         self.click("primary")
+        self.assertFalse(w.in_demo)
+        w.adapter.reject()
+        w.navigate("settings")
         self.click("connect")
         self.assertTrue(w.in_demo)
         self.assertEqual(w.sheet.port.currentData(), "COM12")

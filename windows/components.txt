@@ -1,6 +1,15 @@
-Garage 2.9 для Windows x64. Локальная диагностика и обслуживание.
+Garage 4.0 для Windows x64. Локальная диагностика и обслуживание.
 Приложение хранит настройки, учебные поездки и историю проверок в папке data рядом с Garage.exe.
 Перечень доступен в «Настройки → О программе и лицензиях». Автоматического подключения к машине нет.
+Краткие пояснения общих кодов подготовлены Garage под MIT. Перечень источников в SOURCES.md. В Garage 4.0 включена локальная база garage-reference.sqlite3.
+Названия DTC · parhipov/OBDScanner af1ca44704, русские тексты © 2026 Pavel Arkhipov, MIT. Английские названия из OBDex, CC0 1.0.
+Для паспорта используются также wmi и vehicle_hint. Сохранены уведомления OBDex, OBDScanner и opencars (MIT).
+Источники базы 3.1 указаны в garage/reference/sources.lock.json.
+Выборка открытых фактов NHTSA vPIC Lite, 12.2026, США · https://vpic.nhtsa.dot.gov/downloads/
+Каталоги makes-models.csv и engines.csv поставляются без изменений. Данные vehicle-makes-models от gor3a и autoevolution.com.
+https://github.com/gor3a/vehicle-makes-models · ad1d97654d7ac50b393bfeafad3b8b21f5f15657
+ODbL 1.0 · https://opendatacommons.org/licenses/odbl/1-0/
+Лицензия MIT программы Garage не распространяется на эти два каталога.
 Шрифт Inter предоставлен The Inter Project Authors на условиях SIL Open Font License 1.1.
 
 Собственный код и рисунок Garage поставляются по MIT. Авторы сторонних компонентов сохраняют свои права.
@@ -21,3 +30,5 @@ https://code.qt.io/cgit/pyside/pyside-setup.git/tree/?h=v6.10.2
 Уведомления Qt и Qt for Python о включённых компонентах
 https://doc.qt.io/qt-6.10/licenses-used-in-qt.html
 https://doc.qt.io/qtforpython-6/licenses.html
+
+Встроенные описания испытательной модели Garage 4.0, model-catalog.json · MIT. Они не подтверждают поддержку конкретных автомобилей.

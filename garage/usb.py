@@ -142,6 +142,10 @@ def _once(device, name, cancel):
         _check_cancel(cancel)
         try:
             device.open()
+        except PermissionError:
+            raise UsbError(
+                "Доступ к порту запрещён. Проверьте права и не занят ли порт другой программой."
+            ) from None
         except (OSError, ValueError):
             raise UsbError(
                 "Не удалось открыть выбранный порт. Он занят, отключён или доступ запрещён."

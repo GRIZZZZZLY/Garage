@@ -657,6 +657,18 @@ def monitor(win):
         )
     )
     root.body.addStretch()
+    from .telemetry import example
+
+    root.body.addWidget(
+        Button(
+            "traceExample",
+            "Сравнить участки · пример",
+            "chart",
+            lambda: view_trace(
+                win, example(), "Учебные данные · два датчика, пропуски и метка"
+            ),
+        )
+    )
     timer.timeout.connect(tick)
     root.account_time = account
     root.drawn = tl.limit
@@ -672,13 +684,22 @@ def import_series(win):
         from pathlib import Path
 
         doc = read_json(Path(path), max_bytes=6_000_000)
-        if doc.get("format") == "garage.trace.v1":
-            view_trace(win, doc, "Из файла · источник USB со слов автора")
+        if isinstance(doc, dict) and doc.get("format") in (
+            "garage.trace.v1",
+            "garage.trace.demo.v1",
+        ):
+            view_trace(
+                win,
+                doc,
+                "Из файла · учебные данные"
+                if doc.get("source") == "fixture"
+                else "Из файла · источник USB со слов автора",
+            )
             return
         series.validate(doc)
         values = {i: [(p[0], p[i + 1]) for p in doc["points"]] for i in range(8)}
         view_points(win, {"Учебный файл": values}, doc["note"])
-    except (UsbError, ValueError, OSError):
+    except (UsbError, ValueError, OSError, TypeError, KeyError):
         win.notify("Не удалось открыть серию. Проверьте тип и содержимое файла.")
 
 
@@ -694,19 +715,12 @@ def trace(win, record):
 
 
 def view_trace(win, doc, caption):
-    series.check_trace(doc)
-    groups = {}
-    for p in doc["points"]:
-        for address in p["values"]:
-            i = series.PIDS.index(p["pid"])
-            if i not in groups.setdefault(address, {}):
-                groups[address][i] = series.measured(
-                    doc["points"], doc["protocol"], address, p["pid"]
-                )
-    view_points(win, groups, caption, doc)
+    from .telemetry import view
+
+    view(win, doc, caption)
 
 
-def view_points(win, groups, caption, doc=None):
+def view_points(win, groups, caption):
     dlg = Dialog(win, "Сохранённые показания", wide=True)
     keys = {
         (a, i): points
@@ -720,25 +734,10 @@ def view_points(win, groups, caption, doc=None):
     plot.setMinimumHeight(276)
     plot.getPlotItem().setMenuEnabled(False)
     summary = paragraph("", height=40)
-    marks = select(
-        "ranges",
-        {
-            -1: "Вся запись",
-            **{
-                i: f"Метка {t:.2f} с · до 30 с с каждой стороны"
-                for i, t in enumerate(doc["marks"] if doc else [])
-            },
-        },
-        -1,
-        "Диапазон",
-    )
 
     def show():
         a, i = list(keys)[choice.currentIndex()]
         pts = keys[a, i]
-        if marks.currentData() >= 0:
-            at = doc["marks"][marks.currentData()]
-            pts = [p for p in pts if abs(p[0] - at) <= 30]
         plot.clear()
         plot.setLabel("bottom", "Секунды от начала записи")
         plot.setLabel("left", series.NAMES[i], units=series.UNITS[i])
@@ -762,29 +761,4 @@ def view_points(win, groups, caption, doc=None):
     choice.currentIndexChanged.connect(show)
     show()
     stack = column(paragraph(caption), choice, plot, summary)
-    if doc:
-
-        def save(fmt):
-            try:
-                part = (
-                    doc
-                    if marks.currentData() < 0
-                    else series.cut(doc, doc["marks"][marks.currentData()])
-                )
-            except UsbError as exc:
-                summary.setText(str(exc))
-                return
-            save_file(win, "Показания." + fmt, lambda p: series.save_trace(p, part))
-
-        marks.currentIndexChanged.connect(show)
-        stack.addWidget(marks)
-        stack.addLayout(
-            row(
-                paragraph("Все параметры за выбранное время"),
-                *[
-                    Button("save:" + fmt, fmt.upper(), "save", lambda f=fmt: save(f))
-                    for fmt in ("csv", "json")
-                ],
-            )
-        )
-    dlg.present(stack, 655 if doc else 540)
+    dlg.present(stack, 540)

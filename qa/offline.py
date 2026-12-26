@@ -34,6 +34,13 @@ def audit(event, args):
         name = os.fsdecode(args[0])
         if name == ":memory:":
             return
+        for filename in ("garage-reference.sqlite3", "vpic.sqlite3"):
+            reference = ROOT / "garage/reference" / filename
+            if (
+                name == reference.as_uri() + "?mode=ro&immutable=1"
+                and reference.resolve() == reference
+            ):
+                return
         if name.startswith("file:"):
             name = url2pathname(name[5:].split("?", 1)[0])
         path = Path(name).resolve()

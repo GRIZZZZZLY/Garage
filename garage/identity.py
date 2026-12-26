@@ -17,6 +17,7 @@ class Match:
     token: bytes | None = field(default=None, repr=False)
     vehicle: int | None = None
     witness: bytes | None = field(default=None, repr=False)
+    fields: tuple = ()
 
 
 def messages(reply, protocol):
@@ -149,6 +150,8 @@ def lookup(vin):
             if links
             else None
         )
+        from .passport import identify
+
         return Match(
             "Совпадение с карточкой."
             if car
@@ -156,10 +159,11 @@ def lookup(vin):
             token,
             car[0] if car else None,
             hmac.digest(key, b"garage/v1", "sha256"),
+            identify(vin),
         )
 
 
-def attach(number, match, name=None):
+def attach(number, match, name=None, *, existing=None):
     if not match or not match.token:
         raise UsbError("Для этой проверки нет полного VIN.")
     with engine_log.open_log(write=True, modern=True) as db:
@@ -195,8 +199,20 @@ def attach(number, match, name=None):
             raise UsbError("Проверка уже изменена или прервана.")
         if match.vehicle and car and car[0] == match.vehicle:
             key = car[0]
-        elif not car and name and match.vehicle is None:
-            key = history._save(db, None, history.validate_card(name))
+        elif not car and (name or existing) and match.vehicle is None:
+            if existing is not None:
+                if (
+                    name
+                    or type(existing) is not int
+                    or not db.execute(
+                        "SELECT 1 FROM vehicle_cards WHERE vehicle_id=? AND legacy_profile IS NULL AND vehicle_id NOT IN (SELECT vehicle_id FROM vehicle_links)",
+                        (existing,),
+                    ).fetchone()
+                ):
+                    raise UsbError("Карточка недоступна для распознавания.")
+                key = existing
+            else:
+                key = history._save(db, None, history.validate_card(name))
             db.execute(
                 "INSERT INTO vehicle_links VALUES(?,?,?)", (key, match.token, witness)
             )

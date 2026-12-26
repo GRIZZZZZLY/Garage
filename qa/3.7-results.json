@@ -1,0 +1,11 @@
+{
+  "format": "garage.next.results.v1",
+  "results": [
+    {
+      "id": "G37",
+      "status": "passed",
+      "test": "tests/test_catalog40.py · Catalog.test_g37",
+      "observed": "Для вымышленной Kalina без VIN на K-Line показана несовместимость канала CAN. Несовместимый протокол проверен отдельно. Модель CAN и неоднозначное исполнение различаются."
+    }
+  ]
+}

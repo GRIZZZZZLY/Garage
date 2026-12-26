@@ -81,6 +81,8 @@ def reports(win, cards, records, book, target):
     notes.setObjectName("incNotes")
     care = CheckBox("Обслуживание")
     care.setObjectName("incService")
+    cost = CheckBox("Расходы")
+    cost.setObjectName("incCosts")
     warning = paragraph(
         "Проверьте личные сведения в заметках перед отправкой.", height=24
     )
@@ -88,8 +90,8 @@ def reports(win, cards, records, book, target):
     context.setObjectName("reportContext")
 
     def restore():
-        flags = win.report_options.get(choice.currentData(), (False, False))
-        for field, selected in zip((notes, care), flags):
+        flags = win.report_options.get(choice.currentData(), (False, False, False))
+        for field, selected in zip((notes, care, cost), flags):
             field.blockSignals(True)
             field.setChecked(selected)
             field.blockSignals(False)
@@ -97,7 +99,11 @@ def reports(win, cards, records, book, target):
 
     def refresh():
         item = choices[choice.currentData()]
-        win.report_options[item.session_id] = (notes.isChecked(), care.isChecked())
+        win.report_options[item.session_id] = (
+            notes.isChecked(),
+            care.isChecked(),
+            cost.isChecked(),
+        )
         root.session_id = item.session_id
         win.target_sid = item.session_id
         title = f"В отчёте — {item.name} · {item.display_date}"
@@ -106,24 +112,54 @@ def reports(win, cards, records, book, target):
             if win.demo and win.demo.session != item.session_id:
                 title += f"\nВ диагностике — {win.demo.name} · {win.demo.stamp}"
             win.shell.refresh()
+        elif win.selection.record is not None and win.selection.sid != item.session_id:
+            from .study import stamp
+
+            title += f"\nВ диагностике — № {win.selection.sid} · {stamp(win.selection.record)}"
         context.setText(title)
         context.setVisible(
             bool(win.demo and win.demo.session != item.session_id)
+            or (not win.in_demo and win.selection.sid != item.session_id)
             or win.metrics.inner < 540
         )
         choice.setToolTip(choice.currentText())
-        before, address = pair(win, item, records)
+        from .review import saved_review
+
+        analysis, c = saved_review(win, item, records)
+        if item.session_id in win.pairs and not c.previous:
+            from garage import review
+
+            sid, _ = win.pairs[item.session_id]
+            earlier = choices.get(sid)
+            if review.eligible(earlier, item):
+                review.changes(analysis, earlier, item, c)
+        linked = (
+            book.entries(item.vehicle_id).get(c.event)
+            if c.event and item.vehicle_id
+            else None
+        )
+        from garage.review import event_stamp
+
+        if linked and event_stamp(linked) != c.event_stamp:
+            linked = None
         works = (
             [
                 j
                 for j in book.entries(item.vehicle_id).values()
                 if item.time and j.day <= item.started[:10]
             ]
-            if care.isChecked()
+            if care.isChecked() or cost.isChecked()
             else []
         )
         root.html = brief.report(
-            item, win.shop, notes.isChecked(), works, before, address
+            item,
+            win.shop,
+            notes.isChecked(),
+            works if care.isChecked() else (),
+            analysis=analysis,
+            expenses=cost.isChecked(),
+            event=linked if care.isChecked() else None,
+            costs=works if cost.isChecked() and not care.isChecked() else (),
         )
         warning.setText(
             (item.summary + " · " if item.status == "ok" else "")
@@ -194,7 +230,7 @@ def reports(win, cards, records, book, target):
         button.setCheckable(True)
         button.setChecked(selected)
     controls.addLayout(
-        buttons(win, tabs(win, owner, service), None, notes, care, limit=730)
+        buttons(win, tabs(win, owner, service), None, notes, care, cost, limit=800)
     )
     controls.addWidget(choice)
     controls.addWidget(context)
@@ -221,7 +257,7 @@ def reports(win, cards, records, book, target):
     )
     root.body.addLayout(paper)
     choice.currentIndexChanged.connect(restore)
-    for signal in (notes.toggled, care.toggled):
+    for signal in (notes.toggled, care.toggled, cost.toggled):
         signal.connect(refresh)
     restore()
     root.body.addStretch()

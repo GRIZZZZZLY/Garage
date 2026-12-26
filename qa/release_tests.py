@@ -338,10 +338,9 @@ class Release(WindowCase):
             self.assertTrue(d.basic.isEnabled())
             d.basic.click()
             wait()
-        self.assertFalse(d.basic.isEnabled())
+        self.assertIsNone(w.adapter)
         self.assertNotIn("0900", self.dev.sent)
         self.assertIsNone(self.sessions()[0]["profile"])
-        d.reject()
         flush()
         w.private = True
         w.open_usb()

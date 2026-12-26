@@ -29,12 +29,12 @@ from .design import (
 from .drive import Drive
 from .diagnosis import Diagnosis
 from .diagnostic_widgets import issue_dialog
-from .study import Study
+from .study import Study, Selection
 from .pages import Service, Configuration, Firmware, Reports
 from .inspection import Inspections
 from .history_view import History
 from .history_forms import edit_card, compare
-from .adapter import Adapter, Wizard, connected, failure, choose_connection
+from .adapter import Adapter, Wizard, connected, failure
 from .simulation import Simulation, Endpoint, METHODS
 from .preferences import cases, help_page, identify, settings
 from .dialogs import fields_style
@@ -70,6 +70,9 @@ class ReadLatest(C.QRunnable):
             from garage.service import Book
             from garage import history
 
+            from garage.codes import catalog
+
+            catalog()  # Проверка ресурса и подготовка поиска вне потока окна.
             row = latest()
             book = Book()
             cards = history.catalog()[0] if book.rows else {}
@@ -99,6 +102,8 @@ class Window(W.QMainWindow):
         self.questions = {}
         self.cleared_chats = {}
         self.report_options = {}
+        self.demo_reviews = {}
+        self.review_goal = "quick"
         self.demo_report = None
         self.timeline_zero = self.settings.value("fromZero", False, type=bool)
         self.chart_only = False
@@ -112,6 +117,9 @@ class Window(W.QMainWindow):
         self.chats = {}
         self.category = "Все"
         self.shop = False
+        self.selection = Selection()
+        self.closing_usb = False
+        self.library_page = False
         self.workspace = None
         self.target_car = None
         self.target_sid = None
@@ -315,42 +323,93 @@ class Window(W.QMainWindow):
             self.archive = self.demo is not None
             self.shell.refresh()
 
+    def library(self, page):
+        if self.in_demo:
+            self.leave_demo()
+        self.navigate(page, library=True)
+
     def extra(self, page, *, sid=None, vehicle=None):
         self.target_car = vehicle
         self.target_sid = sid
         self.navigate(page, workspace=True)
 
-    def navigate(self, page, *, workspace=False):
+    def navigate(self, page, *, workspace=False, library=False):
         if page not in PAGES:
             raise ValueError("Раздел не найден")
-        if page == "diag" and not self.in_demo:
-            if (
-                isinstance(self.active, Inspections)
-                and self.active.detail
-                and self.active.study
-            ):
-                self.diagnose(self.active.study)
-                return
-            if (
-                isinstance(self.active, Diagnosis)
-                and self.active.study.origin != "trip"
-            ):
-                self.active.change("codes")
-                return
         self.stop()
+        self.selection.new_request()
+        self.library_page = library
         if not workspace:
             self.target_sid = self.target_car = None
             if self.in_demo and page == "reports":
                 self.target_sid = self.demo_report
-        self.workspace = page if workspace or page == "assistant" else None
+            elif not self.in_demo and not library:
+                self.target_sid = self.selection.sid
+                self.target_car = self.selection.vehicle
+        self.workspace = (
+            page
+            if not library and page in ("reports", "assistant", "care", "fw", "tune")
+            else None
+        )
         self.page = page
         self.diagnosis = None
-        if page == "diag" and self.demo:
-            study = Study.demo(self)
-            self.diagnosis = (study, "codes", study.result.blocks[0].address)
+        if page == "diag" and not library:
+            study = (
+                Study.demo(self)
+                if self.demo
+                else None
+                if self.in_demo
+                else self.selection.study
+            )
+            if study:
+                self.diagnosis = (study, "codes", study.result.blocks[0].address)
         if page != "care":
             self.care_example = None
         self.redraw()
+
+    def open_session(self, sid):
+        from .history_view import background
+        from .study import load_selection
+
+        ticket = self.selection.new_request()
+
+        def ready(selection, error):
+            if self.in_demo or ticket != self.selection.ticket:
+                return
+            if error or selection is None:
+                self.notify(error or "Проверка недоступна.")
+                return
+            self.selection.choose(selection.study, selection.record)
+            if selection.study:
+                self.diagnose(selection.study)
+            else:
+                self.navigate("monitor" if selection.kind == "monitor" else "tune")
+
+        background(self, lambda: load_selection(sid), ready)
+
+    def open_file(self):
+        from garage.usb_report import read_record
+        from .history_view import background
+
+        path = W.QFileDialog.getOpenFileName(
+            self, "Открыть файл", "", "Запись OBD-II (*.json)"
+        )[0]
+        if not path:
+            return
+        ticket = self.selection.new_request()
+
+        def ready(study, error):
+            if ticket == self.selection.ticket and not self.in_demo:
+                if error:
+                    self.notify(error)
+                else:
+                    self.diagnose(study)
+
+        def load():
+            doc, text = read_record(Path(path))
+            return Study.file(doc, "Запись из файла", text)
+
+        background(self, load, ready)
 
     def load_latest(self):
         self.owner_reminders = []
@@ -364,7 +423,13 @@ class Window(W.QMainWindow):
 
     @C.Slot(int, object, str)
     def received(self, generation, record, error):
-        if generation != self.generation or self.page != "home" or self.in_demo:
+        if (
+            generation != self.generation
+            or self.page not in ("home", "diag")
+            or self.in_demo
+            or self.diagnosis
+            or self.library_page
+        ):
             return
         self.loading = False
         if isinstance(record, tuple):
@@ -415,6 +480,17 @@ class Window(W.QMainWindow):
             from .monitor import monitor
 
             content = self.active = monitor(self)
+        elif (
+            not self.in_demo
+            and not self.library_page
+            and not detail
+            and self.page in ("diag", "monitor", "tune")
+        ):
+            from .first import owner_page
+
+            if self.page == "diag" and not preserve:
+                self.load_latest()
+            content = self.active = owner_page(self)
         elif self.page in ("reports", "assistant", "care", "fw", "tune") and (
             self.workspace == self.page or self.in_demo
         ):
@@ -430,7 +506,11 @@ class Window(W.QMainWindow):
                 self.load_latest()
             content = self.active = Overview(self)
         else:
-            title = label(PAGES[self.page][0], "title")
+            title = label(
+                ("" if self.in_demo else "Учебная библиотека · ") + PAGES[self.page][0],
+                "title",
+                True,
+            )
             header = responsive(self, title, None, limit=655)
             if self.in_demo:
                 self.active = Preview(self)
@@ -439,10 +519,8 @@ class Window(W.QMainWindow):
                 if self.page in ("reports", "care", "fw", "tune"):
                     header.addWidget(
                         btn(
-                            "Панель симулятора"
-                            if self.page == "tune"
-                            else "Мой журнал",
-                            lambda: self.extra(self.page),
+                            "Возможности" if self.page == "tune" else "Мой журнал",
+                            lambda: self.navigate(self.page),
                             True,
                         )
                     )
@@ -461,6 +539,8 @@ class Window(W.QMainWindow):
             content = widget(body, "base")
             content.setProperty("library", True)
         area.setWidget(content)
+        if history:
+            self.shell.refresh()
         area.verticalScrollBar().setValue(old_pos if preserve else 0)
         if inner_pos and hasattr(content, "chart_view"):
             content.chart_view.verticalScrollBar().setValue(inner_pos)
@@ -480,7 +560,11 @@ class Window(W.QMainWindow):
 
     def more(self):
         actions = [
-            (k, PAGES[k][0], lambda page=k: self.navigate(page))
+            (
+                k,
+                "Возможности" if k == "tune" and not self.in_demo else PAGES[k][0],
+                lambda page=k: self.navigate(page),
+            )
             for k in tuple(PAGES)[4:]
         ]
         self.show_sheet(
@@ -499,7 +583,7 @@ class Window(W.QMainWindow):
         if self.sheet or self.adapter:
             return
         if not self.in_demo:
-            choose_connection(self)
+            self.open_usb()
         elif self.lab.live:
             connected(self)
         else:
@@ -532,10 +616,12 @@ class Window(W.QMainWindow):
                 self.status.text(),
                 self.status.isVisible(),
                 self.diagnosis,
+                self.library_page,
                 self.workspace,
                 self.target_sid,
                 self.target_car,
             )
+            self.selection.new_request()
             self.scroll = self.training
             self.stack.setCurrentWidget(self.scroll)
 
@@ -547,10 +633,13 @@ class Window(W.QMainWindow):
         if self.lab.live is not None or self.lab.verified is not None:
             raise RuntimeError("Учебный канал не закрыт")
         self.demo = None
+        self.config_profile = None
         self.archive = False
         self.navigate("home")
 
     def reset_demo(self):
+        self.demo_reviews.clear()
+        self.review_goal = "quick"
         self.lab.reset()
         for cache in (
             self.questions,
@@ -564,7 +653,8 @@ class Window(W.QMainWindow):
         self.history_facets.pop(True, None)
         self.history_page.pop(True, None)
         self.pairs = {k: v for k, v in self.pairs.items() if isinstance(k, int)}
-        self.target_car = self.target_sid = None
+        if self.in_demo:
+            self.target_car = self.target_sid = None
         self.category = "Все"
         self.demo_report = None
         self.history_filter[True] = ("", "all")
@@ -610,6 +700,7 @@ class Window(W.QMainWindow):
             self.sheet.reject()
         self.stop()
         self.lab.close()
+        self.review_goal = "quick"
         self.demo = None
         self.archive = False
         self.scroll = self.normal
@@ -620,6 +711,7 @@ class Window(W.QMainWindow):
             status,
             visible,
             self.diagnosis,
+            self.library_page,
             self.workspace,
             self.target_sid,
             self.target_car,
@@ -627,10 +719,12 @@ class Window(W.QMainWindow):
         self.previous = None
         old = self.training.takeWidget()
         old.deleteLater()
-        if not page and isinstance(self.active, Diagnosis):
+        if not page and (
+            isinstance(self.active, Diagnosis) or getattr(self.active, "modern", False)
+        ):
             self.redraw(preserve=True)
         elif page or self.page in ("home", "settings"):
-            self.navigate(page or "home")
+            self.navigate(page or self.page)
         else:
             self.shell.refresh()
             self.notify(status if visible else "")
@@ -659,6 +753,11 @@ class Window(W.QMainWindow):
         if self.in_demo != (study.origin == "demo"):
             return
         self.stop()
+        self.library_page = study.origin == "trip"
+        if study.origin in ("file", "journal"):
+            self.selection.choose(study, study.record)
+            self.target_sid = self.selection.sid
+            self.target_car = self.selection.vehicle
         self.page = "diag"
         self.diagnosis = (study, tab, address or study.result.blocks[0].address)
         self.redraw()
@@ -666,7 +765,7 @@ class Window(W.QMainWindow):
     def return_to_record(self):
         study = self.diagnosis[0]
         if study.origin == "trip":
-            self.navigate("diag")
+            self.library("diag")
         else:
             self.navigate("history")
             if study.origin == "journal":
@@ -708,8 +807,7 @@ class Window(W.QMainWindow):
     def open_record(self, record):
         if self.in_demo:
             return
-        self.navigate("history")
-        self.active.refresh(record.session)
+        self.open_session(record.session)
 
     def about(self):
         self.stop()
@@ -725,6 +823,7 @@ class Window(W.QMainWindow):
         self.stop()
         if self.in_demo or self.sheet or self.adapter is not None:
             return
+        self.selection.new_request()
         dlg = Adapter(self)
         self.adapter = dlg
         dlg.finished.connect(self.finished_usb)
@@ -734,19 +833,28 @@ class Window(W.QMainWindow):
         dlg = self.adapter
         self.adapter = None
         dlg.deleteLater()
-        if self.page == "home":
-            self.redraw()
-        if isinstance(self.active, Inspections):
-            if self.active.detail:
-                self.active.refresh()
-            else:
-                self.redraw()
+        self.selection.stage = "idle"
+        if self.closing_usb and self.selection.link != "uncertain":
+            self.closing_usb = False
+            C.QTimer.singleShot(0, self.close)
+            return
+        self.closing_usb = False
+        if (
+            dlg.completed is not None
+            and dlg.ticket == self.selection.ticket
+            and not self.in_demo
+        ):
+            self.open_session(dlg.completed)
+        elif dlg.attempted and dlg.ticket == self.selection.ticket and not self.in_demo:
+            self.navigate("diag")
+            self.notify(dlg.result.toPlainText().splitlines()[0])
 
     def closeEvent(self, event):
         if self.sheet:
             self.sheet.reject()
         self.lab.close()
         if self.adapter is not None:
+            self.closing_usb = self.adapter.busy
             self.adapter.reject()
             if self.adapter is not None:
                 event.ignore()
@@ -765,6 +873,7 @@ class Window(W.QMainWindow):
         if not self.isMaximized():
             self.settings.setValue("windowSize", self.size())
         self.settings.sync()
+        self.selection.new_request()
         self.generation += 1
         W.QApplication.instance().removeEventFilter(self)
         event.accept()
