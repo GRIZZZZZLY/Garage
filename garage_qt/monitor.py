@@ -2,6 +2,7 @@
 
 import json
 from PySide6 import QtCore as C, QtWidgets as W
+from PySide6.QtCore import QElapsedTimer
 import pyqtgraph as pg
 from garage import series
 from garage.usb import UsbError
@@ -66,6 +67,8 @@ def monitor(win):
         reload()
 
     def flow():
+        account()
+        timer.stop()
         tl.flow()
         reload()
 
@@ -75,11 +78,24 @@ def monitor(win):
         Button("snapshot", "Снимок", "clip", lambda: take(True)),
         Button("mark", "Заметил проблему", "flag", lambda: take(False), mode="prime"),
     )
-    sub = d.name + " · Учебная поездка 10 минут · Шаг 1 с"
-    root = page(win, "Мониторинг", sub, *(() if compact else actions))
+    sub = d.name + " · Учебная поездка 10 мин · Шаг 1 с"
+    content = page(win, "Мониторинг", sub, *(() if compact else actions))
+    root = W.QWidget()
+    root.setStyleSheet(content.styleSheet())
+    root.body = content.body
+    root.session_id = sid
+    view = root.chart_view = W.QScrollArea()
+    view.setFrameShape(W.QFrame.NoFrame)
+    view.setSizePolicy(W.QSizePolicy.Ignored, W.QSizePolicy.Ignored)
+    view.setWidgetResizable(True)
+    view.setWidget(content)
     root.modern = True
     root.timeline = tl
     timer = root.timer = C.QTimer(root)
+    timer.setTimerType(C.Qt.PreciseTimer)
+    elapsed = QElapsedTimer()
+    elapsed.start()
+    last_ms = 0
     gauges = {}
     if d.partial:
         from .dialogs import notice
@@ -115,8 +131,8 @@ def monitor(win):
         primary.currentIndexChanged.connect(lambda: metric(primary.currentData()))
     else:
         primary = label(METRICS[i][0] + ", " + METRICS[i][1], "heading")
-    current = label("", "badge")
-    current.setObjectName("currentValue")
+    current = label("", "currentValue")
+    current.setStyleSheet(f"font-size:14px; font-weight:700; color:{win.theme.amber}")
     head = (
         row(primary, current) if win.metrics.inner >= 450 else column(primary, current)
     )
@@ -172,7 +188,11 @@ def monitor(win):
     def enlarge():
         win.chart_only = not win.chart_only
         reload()
-        win.scroll.verticalScrollBar().setValue(0)
+        new = win.active
+        top = new.chart.mapTo(new.chart_view.widget(), C.QPoint()).y()
+        new.chart_view.verticalScrollBar().setValue(
+            max(0, top - 8) if win.chart_only else 0
+        )
 
     zero = CheckBox("Включить ноль")
     zero.setObjectName("includeZero")
@@ -207,14 +227,26 @@ def monitor(win):
             + " по времени от начала поездки"
         )
         chart.setFixedHeight(
-            max(254, win.height() - 380)
+            max(254, win.height() - (295 if win.metrics.mobile else 210))
             if win.chart_only
             else (181 if compact else 248)
         )
         chart.seek.connect(lambda t: seek(t))
+        chart.hovered.connect(lambda sec: hover(sec))
+        chart.interval.connect(lambda a, b: select_interval(a, b))
         charts.append(chart)
         body.addWidget(chart)
     root.chart = charts[0]
+    codes = ", ".join(dict.fromkeys(issue.code for issue in d.issues))
+    if codes and not d.partial:
+        root.code_line = pg.InfiniteLine(
+            pos=300,
+            angle=90,
+            pen=pg.mkPen(win.theme.amber, width=1, style=C.Qt.DotLine),
+            label="Снимок",
+            labelOpts={"position": 0.88, "color": win.theme.amber},
+        )
+        root.chart.getPlotItem().addItem(root.code_line, ignoreBounds=True)
     if combined:
         root.overlay = Overlay(
             root.chart,
@@ -227,6 +259,7 @@ def monitor(win):
     slider.setAccessibleName("Время в секундах")
     slider.valueChanged.connect(lambda t: seek(t))
     root.caption = label("", "muted", True)
+    root.caption.setAccessibleName("Время воспроизведения")
     play = Button(
         "play", "Пуск", "play", lambda: toggle(), mode="prime", height=36, width=105
     )
@@ -236,14 +269,38 @@ def monitor(win):
     restart = Button(
         "restart", "Сначала", "reset", lambda: seek(0), mode="ghost", height=36
     )
-    if win.metrics.inner < 620:
-        body.addLayout(row(play, root.caption))
-        body.addWidget(slider)
-        body.addLayout(row(speed, restart))
+    dock = W.QFrame()
+    dock.setObjectName("playback")
+    dock.setStyleSheet(
+        f"QFrame#playback{{background:{win.theme.card}; border-top:1px solid {win.theme.rule};}}"
+    )
+    controls = column(gap=4)
+    dock.setLayout(controls)
+    controls.setContentsMargins(win.metrics.gutter, 7, win.metrics.gutter, 7)
+    if win.metrics.inner < 510:
+        controls.addLayout(row(play, root.caption, speed, gap=4))
+        controls.addWidget(slider)
+        controls.addLayout(row(restart, None, expand, gap=4))
+    elif win.metrics.inner < 760:
+        controls.addLayout(row(play, root.caption, slider))
+        controls.addLayout(row(speed, restart, expand))
     else:
-        body.addLayout(row(play, root.caption, slider, speed, restart))
-    body.addLayout(buttons(win, second, zero, None, expand, limit=565))
+        controls.addLayout(row(play, root.caption, (slider, 1), speed, restart, expand))
+    root.setLayout(column((view, 1), dock, gap=0))
+    interval = Button(
+        "interval", "Начало участка", "", lambda: choose_range(), height=34, width=168
+    )
+    interval.setToolTip(
+        "Выберите начало и конец ползунком или тяните мышью с зажатой Shift"
+    )
+    body.addLayout(buttons(win, second, zero, None, interval, limit=586))
+    stat.setObjectName("statistics")
     body.addWidget(stat)
+    if hasattr(root, "code_line"):
+        root.code_info = paragraph(
+            f"Снимок в 05:00 · {codes}. Время появления кодов неизвестно."
+        )
+        body.addWidget(root.code_info)
     if compact:
         body.addLayout(buttons(win, *actions, limit=505))
     root.locked = paragraph("Перемотка отключена во время записи или потока", height=22)
@@ -253,6 +310,7 @@ def monitor(win):
         "Завершить запись" if tl.start is not None else "Начать запись",
         "stop" if tl.start is not None else "clip",
         lambda: recording(),
+        width=202,
     )
 
     def export(fmt, clip=None):
@@ -271,6 +329,75 @@ def monitor(win):
             ],
         )
     )
+
+    def hover(sec):
+        for chart in charts:
+            if 0 <= sec <= tl.limit:
+                extra = ""
+                if tl.second is not None:
+                    k = tl.second if chart.metric_index == i else i
+                    value = rows[sec][k]
+                    reading = (
+                        "Нет данных"
+                        if value is None
+                        else f"{tick_text(value)} {METRICS[k][1]}"
+                    )
+                    extra = f"\n  {METRICS[k][0]} · {reading}  "
+                note = (
+                    "\n  " + codes + "  "
+                    if sec == 300 and hasattr(root, "code_line")
+                    else ""
+                )
+                chart.show_hover(sec, extra + note)
+            else:
+                chart.hide_hover()
+
+    def select_interval(a, b):
+        if min(a, b) > tl.limit:
+            return
+        tl.anchor = None
+        tl.selection = min(a, b), min(tl.limit, max(a, b))
+        update_stats()
+
+    def choose_range():
+        if tl.selection:
+            tl.selection = None
+        elif tl.anchor is None:
+            tl.anchor = tl.position
+        else:
+            select_interval(tl.anchor, tl.position)
+            return
+        update_stats()
+
+    def update_stats():
+        for chart in charts:
+            chart.show_region(tl.selection)
+        interval.setText(
+            "Снять выделение"
+            if tl.selection
+            else "Конец участка"
+            if tl.anchor is not None
+            else "Начало участка"
+        )
+        interval.setAccessibleName(interval.text())
+        left, right = tl.selection or (root.chart.begin, min(tl.limit, root.chart.end))
+        prefix = (
+            "Участок" if tl.selection else "На экране"
+        ) + f" · {clock(left)}–{clock(right)}"
+        if tl.anchor is not None:
+            prefix = f"Начало в {clock(tl.anchor)}. Выберите конец. " + prefix
+        summaries = [prefix]
+        for k in (i, tl.second):
+            if k is None:
+                continue
+            *nums, gap = series.stats([r[k] for r in rows[left : right + 1]])
+            values = ["—" if v is None else number(round(v, 2)) for v in nums]
+            title, unit, _ = METRICS[k]
+            side = "Справа · " if combined and k != i else ""
+            summaries.append(
+                f"{side}{title}, {unit} · Мин. {values[0]} · Сред. {values[1]} · Макс. {values[2]} · Пропусков {gap}"
+            )
+        stat.setText("\n".join(summaries))
 
     def update():
         pos = tl.position
@@ -294,18 +421,21 @@ def monitor(win):
             "Нет данных" if reading is None else number(reading) + " " + METRICS[i][1]
         )
         left = max(0, min(600 - tl.span, pos - tl.span // 2))
-        summaries = []
+        if hasattr(root, "code_line"):
+            root.code_line.setVisible(tl.limit >= 300)
+            root.code_info.setVisible(tl.limit >= 300)
         for c in charts:
             k = c.metric_index
-            if tl.live and c.samples[pos] != rows[pos][k]:
-                c.samples[pos] = rows[pos][k]
-                if pos % 10 == 0:
-                    c.values[pos // 10] = c.samples[pos]
-                if c.empty is not None:
+            if tl.live and pos > root.drawn:
+                for t in range(root.drawn + 1, pos + 1):
+                    c.samples[t] = rows[t][k]
+                    if t % 10 == 0:
+                        c.values[t // 10] = c.samples[t]
+                if c.empty is not None and any(v is not None for v in c.samples):
                     c.empty.hide()
                 c.draw_series(c.smooth)
             window = c.samples[left : min(tl.limit, left + tl.span) + 1]
-            *nums, gap = series.stats(window)
+            *nums, _ = series.stats(window)
             if nums[0] is not None:
                 c.ticks = scale(
                     [nums[0], nums[2]],
@@ -316,29 +446,24 @@ def monitor(win):
                 c.getAxis("left").setTicks([[(v, tick_text(v)) for v in c.ticks]])
             c.set_span(left, left + tl.span)
             c.select(pos)
-            values = ["—" if v is None else number(round(v, 2)) for v in nums]
-            summaries.append(
-                (
-                    f"{METRICS[k][0]} · {tick_text(rows[pos][k]) if rows[pos][k] is not None else '—'} {METRICS[k][1]} · "
-                    if k != i
-                    else ""
-                )
-                + f"Мин. {values[0]} · Сред. {values[1]} · Макс. {values[2]} {METRICS[k][1]} · Пропусков {gap}"
-            )
         if combined:
             k = tl.second
-            root.overlay.samples[pos] = rows[pos][k]
+            for t in range(root.drawn + 1, pos + 1):
+                root.overlay.samples[t] = rows[t][k]
             right = min(tl.limit, left + tl.span)
             root.overlay.update(left, right, pos, win.timeline_zero)
-            *numbers, gaps = series.stats(root.overlay.samples[left : right + 1])
-
-            def display(v):
-                return "—" if v is None else number(round(v, 2))
-
-            summaries.append(
-                f"Справа · {METRICS[k][0]} · {display(rows[pos][k])} {METRICS[k][1]} · Мин. {display(numbers[0])} · Сред. {display(numbers[1])} · Макс. {display(numbers[2])} · Пропусков {gaps}"
+            second_value = rows[pos][k]
+            current.setText(
+                current.text()
+                + "  ·  "
+                + (
+                    "—"
+                    if second_value is None
+                    else number(second_value) + " " + METRICS[k][1]
+                )
             )
-        stat.setText("\n".join(summaries))
+        root.drawn = tl.limit
+        update_stats()
         root.caption.setText(
             clock(pos) + " / 10:00" + (" · Нет данных" if rows[pos][i] is None else "")
         )
@@ -346,22 +471,48 @@ def monitor(win):
         play.setAccessibleName(play.text())
         play.symbol = "pause" if timer.isActive() else "play"
         play.update()
+        record.setText("Завершить запись" if tl.start is not None else "Начать запись")
+        record.setAccessibleName(record.text())
+        record.symbol = "stop" if tl.start is not None else "clip"
+        record.update()
+        play.setDisabled(tl.live and pos >= 600)
 
     def zoom(m):
         tl.span = m * 60
         reload()
 
     def seek(t):
+        nonlocal last_ms
         try:
             tl.seek(t)
+            last_ms = elapsed.elapsed()
+            if tl.position == 600:
+                run(False)
+                return
         except UsbError as exc:
             win.notify(str(exc))
         update()
 
+    def account():
+        nonlocal last_ms
+        if timer.isActive():
+            now = elapsed.elapsed()
+            if not win.sheet and tl.running:
+                tl.advance(now - last_ms)
+            last_ms = now
+
+    def run(active):
+        nonlocal last_ms
+        tl.running = active and tl.position < 600
+        if tl.running:
+            last_ms = elapsed.elapsed()
+            timer.start(1000 // tl.speed)
+        else:
+            timer.stop()
+        update()
+
     def tick():
-        if win.sheet:
-            return
-        tl.advance()
+        account()
         if tl.position == 600:
             timer.stop()
             reload()
@@ -369,41 +520,42 @@ def monitor(win):
             update()
 
     def change_speed(k):
+        account()
         tl.speed = k
-        timer.setInterval(1000 // k)
+        run(tl.running)
 
     def toggle():
         if timer.isActive():
-            timer.stop()
-            tl.running = False
+            account()
+            run(False)
         else:
             if tl.position >= 600:
                 if tl.live:
                     return
                 tl.seek(0)
-            tl.running = True
-            timer.start(1000 // tl.speed)
-        update()
+            run(True)
 
     def recording():
+        was_recording = tl.start is not None
+        account()
+        if was_recording and tl.start is None:
+            timer.stop()
+            reload()
+            return
         if tl.start is None:
             if tl.position >= 600:
                 win.notify("Выберите начало отрезка до конца записи.")
                 return
             tl.start = tl.position
-            tl.running = True
-            timer.start(1000 // tl.speed)
-            record.setText("Завершить запись")
-            update()
+            run(True)
         else:
             tl.finish()
             timer.stop()
             reload()
 
     def take(snapshot):
-        tl.running = False
-        timer.stop()
-        update()
+        account()
+        run(False)
         if snapshot:
             tl.mark(point=True)
             reload()
@@ -436,8 +588,8 @@ def monitor(win):
         )
 
     def open_clip(c):
-        tl.running = False
-        timer.stop()
+        account()
+        run(False)
         dlg = Dialog(win, c.kind)
 
         def jump():
@@ -445,7 +597,9 @@ def monitor(win):
             tl.live = False
             tl.limit = 600
             tl.position = c.at
+            tl.selection = tl.anchor = None
             reload()
+            win.active.chart_view.verticalScrollBar().setValue(0)
 
         def erase():
             def delete():
@@ -504,10 +658,9 @@ def monitor(win):
     )
     root.body.addStretch()
     timer.timeout.connect(tick)
-    update()
-    if tl.running and tl.position < 600:
-        timer.start(1000 // tl.speed)
-        update()
+    root.account_time = account
+    root.drawn = tl.limit
+    run(tl.running)
     return root
 
 

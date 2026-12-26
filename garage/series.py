@@ -162,6 +162,9 @@ class Timeline:
     span: int = 600
     second: int | None = None
     speed: int = 1
+    selection: tuple[int, int] | None = None
+    anchor: int | None = None
+    remainder_ms: int = 0
 
     def mark(self, text="", point=False):
         at = self.position
@@ -176,8 +179,11 @@ class Timeline:
         self.clips.append(clip)
         return clip
 
-    def advance(self):
-        self.position = min(600, self.position + (1 if self.live else self.speed))
+    def advance(self, elapsed_ms=1000):
+        """Переводим реальное время в секунды записи, включая неполный шаг."""
+        rate = 1 if self.live else self.speed
+        seconds, self.remainder_ms = divmod(self.remainder_ms + elapsed_ms * rate, 1000)
+        self.position = min(600, self.position + seconds)
         if self.live:
             self.limit = self.position
             for clip in self.clips:
@@ -189,6 +195,7 @@ class Timeline:
 
     def finish(self):
         self.running = False
+        self.remainder_ms = 0
         if self.start is not None:
             self.clips.append(Clip("Запись", "", self.start, self.start, self.position))
             self.start = None
@@ -201,9 +208,12 @@ class Timeline:
                 "Для перемотки завершите запись и переключитесь на просмотр."
             )
         self.position = max(0, min(self.limit, int(t)))
+        self.remainder_ms = 0
 
     def flow(self):
         self.finish()
+        self.selection = None
+        self.anchor = None
         self.live = not self.live
         self.running = self.live
         self.limit = self.position = 0 if self.live else 600

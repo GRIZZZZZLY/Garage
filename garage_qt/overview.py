@@ -69,8 +69,8 @@ class Hero(W.QWidget):
         self.title.setObjectName("heroTitle")
         if d:
             badge = Badge(
-                "Учебная запись" if win.archive else "Симулятор · Демо",
-                "clock" if win.archive else "flask",
+                f"Адресов ответа · {len(win.lab.check(d.session).result.blocks)}",
+                "chip",
                 m.phone,
             )
             info = Button(
@@ -669,7 +669,7 @@ def columns(win, m):
                 "Для владельца или автосервиса",
                 "file",
                 "mint",
-                lambda: win.navigate("reports"),
+                lambda: win.extra("reports", sid=win.demo.session),
             ),
         )
     ):

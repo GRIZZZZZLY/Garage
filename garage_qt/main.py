@@ -99,9 +99,11 @@ class Window(W.QMainWindow):
         self.questions = {}
         self.cleared_chats = {}
         self.report_options = {}
+        self.demo_report = None
         self.timeline_zero = self.settings.value("fromZero", False, type=bool)
         self.chart_only = False
         self.history_facets = {}
+        self.history_page = {}
         self.spending_period = "all"
         self.smooth = self.settings.value("smooth", True, type=bool)
         self.owner_reminders = []
@@ -210,7 +212,9 @@ class Window(W.QMainWindow):
     def reflow_library(self):
         for area in (self.normal, self.training):
             content = area.widget()
-            if content and content.property("library"):
+            if content and (
+                content.property("library") or isinstance(content, Inspections)
+            ):
                 for line in content.findChildren(W.QBoxLayout):
                     if line.property("breakpoint"):
                         reflow(line, self.metrics.inner)
@@ -240,6 +244,7 @@ class Window(W.QMainWindow):
 
     def stop(self, finish=True):
         if hasattr(self.active, "timeline"):
+            self.active.account_time()
             self.active.timer.stop()
             if finish:
                 self.active.timeline.finish()
@@ -335,6 +340,8 @@ class Window(W.QMainWindow):
         self.stop()
         if not workspace:
             self.target_sid = self.target_car = None
+            if self.in_demo and page == "reports":
+                self.target_sid = self.demo_report
         self.workspace = page if workspace or page == "assistant" else None
         self.page = page
         self.diagnosis = None
@@ -374,6 +381,11 @@ class Window(W.QMainWindow):
         self.status.hide()
         area = self.scroll
         old_pos = area.verticalScrollBar().value()
+        inner_pos = (
+            self.active.chart_view.verticalScrollBar().value()
+            if preserve and hasattr(self.active, "chart_view")
+            else 0
+        )
         focus = self.focusWidget()
         focus_key = (
             focus.objectName()
@@ -450,6 +462,8 @@ class Window(W.QMainWindow):
             content.setProperty("library", True)
         area.setWidget(content)
         area.verticalScrollBar().setValue(old_pos if preserve else 0)
+        if inner_pos and hasattr(content, "chart_view"):
+            content.chart_view.verticalScrollBar().setValue(inner_pos)
         if focus_key:
             item = content.findChild(W.QWidget, focus_key)
             if item:
@@ -548,9 +562,11 @@ class Window(W.QMainWindow):
                 if not isinstance(key, int):
                     del cache[key]
         self.history_facets.pop(True, None)
+        self.history_page.pop(True, None)
         self.pairs = {k: v for k, v in self.pairs.items() if isinstance(k, int)}
         self.target_car = self.target_sid = None
         self.category = "Все"
+        self.demo_report = None
         self.history_filter[True] = ("", "all")
         if self.in_demo:
             self.enter_demo("logan")
@@ -577,6 +593,7 @@ class Window(W.QMainWindow):
 
     def show_result(self, sid, *, archive=False):
         self.target_car = self.target_sid = None
+        self.demo_report = sid
         self.shop = False
         self.config_profile = None
         self.demo = self.lab.record(sid)

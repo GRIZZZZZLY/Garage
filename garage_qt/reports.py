@@ -84,6 +84,8 @@ def reports(win, cards, records, book, target):
     warning = paragraph(
         "Проверьте личные сведения в заметках перед отправкой.", height=24
     )
+    context = paragraph("", tone="text")
+    context.setObjectName("reportContext")
 
     def restore():
         flags = win.report_options.get(choice.currentData(), (False, False))
@@ -98,6 +100,18 @@ def reports(win, cards, records, book, target):
         win.report_options[item.session_id] = (notes.isChecked(), care.isChecked())
         root.session_id = item.session_id
         win.target_sid = item.session_id
+        title = f"В отчёте — {item.name} · {item.display_date}"
+        if win.in_demo:
+            win.demo_report = item.session_id
+            if win.demo and win.demo.session != item.session_id:
+                title += f"\nВ диагностике — {win.demo.name} · {win.demo.stamp}"
+            win.shell.refresh()
+        context.setText(title)
+        context.setVisible(
+            bool(win.demo and win.demo.session != item.session_id)
+            or win.metrics.inner < 540
+        )
+        choice.setToolTip(choice.currentText())
         before, address = pair(win, item, records)
         works = (
             [
@@ -183,6 +197,7 @@ def reports(win, cards, records, book, target):
         buttons(win, tabs(win, owner, service), None, notes, care, limit=730)
     )
     controls.addWidget(choice)
+    controls.addWidget(context)
     warning.setMinimumHeight(20)
     root.body.addWidget(warning)
     from .design import row

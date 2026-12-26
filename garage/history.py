@@ -151,25 +151,31 @@ def catalog():
     return cards, [check_from_row(row) for row in rows]
 
 
-def filtered(records, query="", vehicle="all"):
+def search_text(r):
+    return " ".join(
+        (
+            r.name,
+            r.started,
+            r.date,
+            r.display_date,
+            r.memo,
+            r.transport,
+            r.summary,
+            *r.codes,
+        )
+    ).casefold()
+
+
+def filtered(records, query="", vehicle="all", *, index=None):
     query = query.strip().casefold()
     return [
         r
         for r in records
         if (vehicle == "all" or vehicle == r.vehicle_id)
-        and query
-        in " ".join(
-            (
-                r.name,
-                r.started,
-                r.date,
-                r.display_date,
-                r.memo,
-                r.transport,
-                r.summary,
-                *r.codes,
-            )
-        ).casefold()
+        and (
+            not query
+            or query in (index[r.session_id] if index is not None else search_text(r))
+        )
     ]
 
 
@@ -298,6 +304,45 @@ def _groups(first, last):
     return [
         q for q in CODES if first.get(q).status in valid and last.get(q).status in valid
     ]
+
+
+def comparable(records, results):
+    """Достаточно самой ранней проверки с ответом по каждой группе кодов."""
+    first = {}
+
+    def keys(r):
+        if not (
+            r.result
+            and r.time
+            and r.vehicle_id is not None
+            and r.protocol
+            and r.result.protocol == r.protocol
+            and r.result.source == r.source
+        ):
+            return
+        for b in r.result.blocks:
+            for q in _groups(b, b):
+                yield (
+                    r.vehicle_id,
+                    r.origin,
+                    r.source,
+                    r.protocol,
+                    bool(r.time.tzinfo),
+                    b.address,
+                    q,
+                )
+
+    for r in records:
+        for key in keys(r):
+            if key not in first or r.time < first[key].time:
+                first[key] = r
+    for r in results:
+        seen = set()
+        for key in keys(r):
+            address = key[-2]
+            if address not in seen and compatible(first.get(key), r, address):
+                seen.add(address)
+                yield r, address
 
 
 def differences(before, after, address):

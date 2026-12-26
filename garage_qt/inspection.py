@@ -36,6 +36,7 @@ from .design import (
     confirm,
     icon,
     label,
+    responsive,
     row,
     text_area,
 )
@@ -60,7 +61,7 @@ class Inspections(W.QWidget):
         self.save = btn("Сохранить отчёт", self.export)
         self._verify = btn("Сверить", self.review)
         self.result = text_area(160)
-        self.heading = label("", "heading")
+        self.heading = label("", "heading", True)
         self.start = W.QWidget()
         shortcuts = column(gap=14)
         self.start.setLayout(shortcuts)
@@ -93,15 +94,18 @@ class Inspections(W.QWidget):
             button = btn(action, callback)
             button.setFixedWidth(156)
             shortcuts.addLayout(
-                row(
+                responsive(
+                    w,
                     symbol_label,
-                    column(label(title, "heading"), label(info, "muted", True), gap=3),
+                    column(
+                        label(title, "heading", True), label(info, "muted", True), gap=3
+                    ),
                     button,
                     gap=18,
                 ),
                 1,
             )
-        cars = row()
+        cars = responsive(w)
         for key, name in PROFILES.items():
             status = self.cards[key] = label("", "muted", True)
             selected = key == self.key
@@ -123,7 +127,7 @@ class Inspections(W.QWidget):
             )
         self.legacy = W.QWidget()
         self.actions = W.QWidget()
-        line = row(gap=8)
+        line = responsive(w, gap=8, limit=715)
         for key, title in (
             ("memo", "Заметка"),
             ("assign", "Привязка"),
@@ -142,7 +146,7 @@ class Inspections(W.QWidget):
         self.open_actions = {}
         line.addWidget(self.trace)
         line.addStretch()
-        tools = row()
+        tools = responsive(w)
         for key, title in (
             ("reports", "Отчёты"),
             ("assistant", "Помощник"),
@@ -166,14 +170,16 @@ class Inspections(W.QWidget):
         self.actions.setLayout(line)
         self.legacy.setLayout(
             column(
-                row(
+                responsive(
+                    w,
                     btn("Вся история", lambda: w.navigate("history")),
                     label("Журнал USB · ручные подписи", "heading"),
                     None,
                     btn("USB ELM327", w.connection),
                 ),
                 cars,
-                row(
+                responsive(
+                    w,
                     btn("Учебный пример", self.example, True),
                     btn("Открыть JSON", self.open_record),
                     btn("Проверка ПК", lambda: self.display("Проверка ПК", summary())),
@@ -185,9 +191,10 @@ class Inspections(W.QWidget):
                 ),
                 (
                     card(
-                        row(
+                        responsive(
+                            w,
                             label("Журнал USB", "muted"),
-                            (self.select, 1),
+                            self.select,
                             self.by_address,
                             self._verify,
                             self.save,

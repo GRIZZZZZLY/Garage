@@ -108,12 +108,9 @@ class Diagnosis(W.QWidget):
                     51,
                 )
             )
-        {
-            "codes": self.codes,
-            "values": self.values,
-            "log": self.log,
-            "systems": self.systems,
-        }[self.tab]()
+        self.details = W.QWidget()
+        self.body.addWidget(self.details)
+        self.render_details()
         if self.demo:
             self.body.addLayout(
                 row(
@@ -136,7 +133,31 @@ class Diagnosis(W.QWidget):
             )
         self.body.addStretch()
 
+    def render_details(self):
+        layout = self.body
+        self.body = column(gap=self.m.gap)
+        self.details.setLayout(self.body)
+        {
+            "codes": self.codes,
+            "values": self.values,
+            "log": self.log,
+            "systems": self.systems,
+        }[self.tab]()
+        self.body = layout
+
     def change(self, key, address=None):
+        if address and key == self.tab and hasattr(self, "address"):
+            self.block = self.result.at(address)
+            self.win.diagnosis = (self.study, key, address)
+            self.address.setCurrentIndex(self.address.findData(address))
+            old, self.details = self.details, W.QWidget()
+            self.render_details()
+            self.body.replaceWidget(old, self.details)
+            old.hide()
+            old.setParent(None)
+            old.deleteLater()
+            self.address.setFocus()
+            return
         self.win.diagnose(self.study, key, address or self.block.address)
 
     def header(self):
@@ -164,7 +185,7 @@ class Diagnosis(W.QWidget):
                     "report",
                     "Отчёт",
                     "file",
-                    lambda: win.navigate("reports"),
+                    lambda: win.extra("reports", sid=self.session_id),
                     mode="prime",
                 ),
             )

@@ -109,7 +109,7 @@ def style(p):
     QPushButton,QComboBox,QLineEdit,QSpinBox,QDateEdit {{
         background:{p.raised};border:1px solid {p.border};border-radius:7px;padding:7px 11px;min-height:18px;}}
     QPushButton {{font-size:13px;font-weight:600;}}
-    QPushButton:hover,QComboBox:hover,QPushButton:focus,QLineEdit:focus,QComboBox:focus {{border-color:{p.accent};}}
+    QPushButton:hover,QComboBox:hover,QPushButton:focus,QLineEdit:focus,QComboBox:focus,QDateEdit:focus,QPlainTextEdit:focus,QTextBrowser:focus {{border-color:{p.accent};}}
     QPushButton:pressed {{background:{p.border};}}
     QPushButton#primary, QPushButton:checked {{background:{p.btn};color:{p.contrast};border:1px solid {p.accent};}}
     QPushButton#primary:hover,QPushButton:checked:hover {{border-color:{p.text};}}
@@ -125,6 +125,8 @@ def style(p):
     QPlainTextEdit,QTextBrowser {{padding:10px;}}
     QTableWidget {{gridline-color:{p.border};alternate-background-color:{p.raised};}}
     QHeaderView::section {{background:{p.raised};color:{p.muted};font-size:12px;font-weight:600;padding:7px;border:0;}}
+    QSlider:horizontal {{border:2px solid transparent; border-radius:6px; padding:2px; min-height:18px;}}
+    QSlider:horizontal:focus {{border-color:{p.sky};}}
     QSlider::groove:horizontal {{height:5px;background:{p.border};border-radius:2px;}}
     QSlider::sub-page:horizontal {{background:{p.accent};border-radius:2px;}}
     QSlider::handle:horizontal {{background:{p.accent};width:14px;height:14px;border:2px solid {p.panel};margin:-6px 0;border-radius:8px;}}

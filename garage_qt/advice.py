@@ -73,7 +73,13 @@ def assistant(win, cards, records, sid):
             )
         )
     if not item.result.issues:
-        info.addWidget(paragraph("В полученных ответах нет кодов."))
+        info.addWidget(
+            paragraph(
+                "В прочитанных группах кодов нет."
+                if item.result.clean
+                else "Чтение неполное. Наличие кодов неизвестно."
+            )
+        )
     info.addWidget(paragraph(PROTOCOLS.get(item.protocol, "Протокол неизвестен")))
     info.addWidget(
         paragraph(
@@ -157,11 +163,27 @@ def assistant(win, cards, records, sid):
         update()
 
     def draft():
-        memo(win, item, cards, (item.memo + "\n" + messages[-1][1]).strip())
+        question, reply = messages[-1]
+        selected = output.textCursor().selectedText().replace("\u2029", "\n").strip()
+        text = (item.memo + "\n" + (selected or reply)).strip()
+        concise = not selected and len(text) > 800
+        if concise:
+            short = answer(item, question, before, concise=True)
+            text = (item.memo + "\n" + short).strip()
+        memo(win, item, cards, text, concise=concise)
 
-    note = Button("noteChat", "В заметку", "edit", draft)
+    note = Button("noteChat", "В заметку", "edit", draft, width=177)
+    note.setToolTip("Выделите часть переписки или добавьте последний ответ")
+
+    def selection():
+        note.setText(
+            "Вставить фрагмент" if output.textCursor().hasSelection() else "В заметку"
+        )
+        note.setAccessibleName(note.text())
+
+    output.selectionChanged.connect(selection)
     area.addWidget(output)
-    questions = [i.code for i in item.result.issues if i.code in ("P0301", "P0133")]
+    questions = list(item.codes)[:2]
     area.addLayout(
         buttons(
             win,

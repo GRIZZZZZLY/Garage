@@ -8,7 +8,7 @@ from .demo_data import PARAMETERS
 from .design import column, label, row
 from .diagnostic_widgets import table
 from .dialogs import Dialog, frame, notice, pairs, paragraph, select
-from .history_view import background, card_options, mileage, summary
+from .history_view import background, card_options, mileage
 from .overview_data import METRICS, number
 from .widgets import Ink, widget
 
@@ -266,7 +266,7 @@ def assign(win, record, cards):
     )
 
 
-def memo(win, record, cards, draft=None):
+def memo(win, record, cards, draft=None, *, concise=False):
     if win.sheet:
         return
     sid = record.session_id
@@ -282,11 +282,19 @@ def memo(win, record, cards, draft=None):
     field.setStyleSheet(
         f"QPlainTextEdit{{background:{t.field};border:1px solid {t.stroke};border-radius:11px;padding:10px;}}QPlainTextEdit:focus{{border:1px solid {t.amber};}}"
     )
+    counter = paragraph("")
+    counter.setObjectName("memoCount")
     body = column(
         paragraph(record.name + " · " + record.display_date, height=21),
-        column(Ink("Наблюдения", 13, 20, bold=True), field, gap=7),
+        column(Ink("Наблюдения", 13, 20, bold=True), field, counter, gap=7),
         gap=17,
     )
+    if concise:
+        body.addWidget(
+            paragraph(
+                "Добавлена краткая версия. Для точной цитаты выделите текст в переписке."
+            )
+        )
     if record.binding not in ("private", "vin"):
         body.addWidget(
             dlg.action(
@@ -309,8 +317,27 @@ def memo(win, record, cards, draft=None):
         body,
         save,
         sid=sid,
-        height=392 if record.binding in ("private", "vin") else 453,
+        height=(432 if record.binding in ("private", "vin") else 493)
+        + (54 if concise else 0),
     )
+
+    def count():
+        used = len(field.toPlainText().strip())
+        counter.setText(
+            f"{used} из 800" + (f" · Сократите на {used - 800}" if used > 800 else "")
+        )
+        dlg.actions["save"].setEnabled(used <= 800)
+
+    field.textChanged.connect(count)
+    count()
+
+
+def block_summary(block):
+    codes = list(dict.fromkeys(i.code for i in block.issues))
+    partial = any(block.get(q).status not in ("ok", "empty") for q in CODES)
+    if codes:
+        return ", ".join(codes) + (" · частично" if partial else "")
+    return "Неполное чтение" if partial else "Кодов нет"
 
 
 def compare(win, after, records, address=None, before_id=None):
@@ -334,7 +361,7 @@ def compare(win, after, records, address=None, before_id=None):
     win.pairs[after.session_id] = (before.session_id, address)
     dlg = Dialog(win, "Сравнение проверок", wide=True)
     options = {
-        r.session_id: f"{r.display_date} · {summary(r)}"
+        r.session_id: f"{r.display_date} · {block_summary(r.result.at(address))}"
         + ("" if win.in_demo else f" · № {r.session_id}")
         for r in choices
     }

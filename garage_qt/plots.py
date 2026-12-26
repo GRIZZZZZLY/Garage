@@ -133,6 +133,8 @@ class Overlay:
 class Chart(pg.PlotWidget):
     seek = C.Signal(int)
     zoomed = C.Signal(float)
+    hovered = C.Signal(int)
+    interval = C.Signal(int, int)
 
     def sizeHint(self):
         return C.QSize(180, 115 if getattr(self, "small", False) else 254)
@@ -165,6 +167,8 @@ class Chart(pg.PlotWidget):
         self.begin, self.end = 0, 600
         self.selected = 0
         self.dragging = False
+        self.range_start = None
+        self.region = None
         self.setMinimumHeight(98 if small else 254)
         self.setMinimumWidth(100)
         self.setSizePolicy(W.QSizePolicy.Expanding, W.QSizePolicy.Expanding)
@@ -413,13 +417,38 @@ class Chart(pg.PlotWidget):
         self.hint.hide()
         self.hair.hide()
 
+    def show_region(self, limits):
+        if self.region is None and limits:
+            color = G.QColor(self.theme.sky)
+            color.setAlpha(36)
+            self.region = pg.LinearRegionItem(
+                movable=False,
+                brush=pg.mkBrush(color),
+                pen=pg.mkPen(self.theme.sky, width=1),
+            )
+            self.region.setZValue(-1)
+            self.getPlotItem().addItem(self.region, ignoreBounds=True)
+        if self.region is not None:
+            self.region.setVisible(bool(limits))
+            if limits:
+                self.region.setRegion(limits)
+
     def mouseMoveEvent(self, e):
         sec = self.nearest(e.position())
         if sec is None:
             self.hide_hover()
+            self.hovered.emit(-1)
             return
-        if self.dragging:
+        if self.range_start is not None:
+            self.interval.emit(self.range_start, sec)
+        elif self.dragging:
             self.seek.emit(sec)
+        if self.step == 1:
+            self.hovered.emit(sec)
+        else:
+            self.show_hover(sec)
+
+    def show_hover(self, sec, extra=""):
         v = self.samples[sec // self.step]
         val = (
             self.gaps.get(sec, "Нет данных")
@@ -427,8 +456,9 @@ class Chart(pg.PlotWidget):
             else f"{_measurement(v)} {self.unit}"
         )
         self.hair.setValue(sec)
-        self.hint.setAnchor((int(sec > (self.begin + self.end) / 2), 0))
-        self.hint.setText(f"  {clock(sec)}  ·  {val}  ")
+        fraction = (sec - self.begin) / (self.end - self.begin)
+        self.hint.setAnchor((max(0, min(1, fraction)), 0))
+        self.hint.setText(f"  {clock(sec)}  ·  {val}  " + extra)
         self.hint.setPos(sec, self.ticks[-1])
         self.hair.show()
         self.hint.show()
@@ -437,16 +467,26 @@ class Chart(pg.PlotWidget):
         if e.button() == C.Qt.LeftButton:
             sec = self.nearest(e.position())
             if sec is not None:
-                self.dragging = not self.small
-                self.seek.emit(sec)
+                if self.step == 1 and e.modifiers() & C.Qt.ShiftModifier:
+                    self.range_start = sec
+                    self.interval.emit(sec, sec)
+                else:
+                    self.dragging = not self.small
+                    self.seek.emit(sec)
             e.accept()
 
     def mouseReleaseEvent(self, e):
+        if self.range_start is not None:
+            sec = self.nearest(e.position())
+            if sec is not None:
+                self.interval.emit(self.range_start, sec)
+            self.range_start = None
         self.dragging = False
         e.accept()
 
     def leaveEvent(self, e):
         self.hide_hover()
+        self.hovered.emit(-1)
         super().leaveEvent(e)
 
     def wheelEvent(self, e):

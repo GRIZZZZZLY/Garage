@@ -148,6 +148,8 @@ class HistoryRow(W.QPushButton):
 
 
 class History(W.QWidget):
+    PAGE_SIZE = 12
+
     def __init__(self, win, legacy=None):
         super().__init__()
         self.win = win
@@ -216,6 +218,7 @@ class History(W.QWidget):
             return
         self.placeholder.hide()
         self.cards, self.records = values
+        self.search_index = {r.session_id: history.search_text(r) for r in self.records}
         w = self.win
         m = w.metrics
         panel = Panel(
@@ -277,11 +280,23 @@ class History(W.QWidget):
         self.period.currentIndexChanged.connect(self.refresh)
         self.state.currentIndexChanged.connect(self.refresh)
         panel.body.addSpacing(7)
+        self.reset = Button(
+            "clearHistoryFilter",
+            "Сбросить фильтры",
+            "reset",
+            self.clear,
+            mode="link",
+            height=39,
+        )
+        panel.body.addWidget(self.reset)
+        self.pages = select("historyPage", {0: ""}, 0, "Страница истории")
+        self.pages.currentIndexChanged.connect(self.render_rows)
+        panel.body.addWidget(self.pages)
         self.rows = column(gap=0)
         panel.body.addLayout(self.rows)
         self.filter.currentIndexChanged.connect(self.refresh)
         self.search.textChanged.connect(self.refresh)
-        self.refresh()
+        self.refresh(restore=True)
         cars = Panel(
             m, "Автомобили", link=("newCard", "Добавить", "add", lambda: edit_card(w))
         )
@@ -360,16 +375,13 @@ class History(W.QWidget):
 
         manage(self.win, self.cards[key], self)
 
-    def refresh(self, *_):
-        while self.rows.count():
-            node = self.rows.takeAt(0).widget()
-            node.hide()
-            node.setParent(None)
-            node.deleteLater()
+    def refresh(self, *_, restore=False):
         key = self.filter.currentData()
         query = self.search.text()
         self.win.history_filter[self.key] = (query, key)
-        results = history.filtered(self.records, query, None if key == "none" else key)
+        results = history.filtered(
+            self.records, query, None if key == "none" else key, index=self.search_index
+        )
         period, status = self.period.currentData(), self.state.currentData()
         self.win.history_facets[self.key] = (period, status)
         results = [
@@ -398,6 +410,34 @@ class History(W.QWidget):
         self.results = results
         self.compare.setEnabled(bool(results))
         self.count.setText(f"{len(results)} из {len(self.records)}")
+        self.reset.setVisible(
+            bool(query or key != "all" or period != "all" or status != "all")
+        )
+        with C.QSignalBlocker(self.pages):
+            self.pages.clear()
+            self.pages.setVisible(len(results) > self.PAGE_SIZE)
+            for n in range(0, len(results), self.PAGE_SIZE):
+                self.pages.addItem(
+                    f"Проверки {n + 1}–{min(n + self.PAGE_SIZE, len(results))} из {len(results)}",
+                    n,
+                )
+            previous = self.win.history_page.get(self.key, 0) if restore else 0
+            self.pages.setCurrentIndex(min(previous, self.pages.count() - 1))
+        self.render_rows()
+
+    def render_rows(self, *_):
+        self.win.history_page[self.key] = max(0, self.pages.currentIndex())
+        start = self.pages.currentData() or 0
+        results = self.results[start : start + self.PAGE_SIZE]
+        signature = tuple(r.session_id for r in results)
+        if getattr(self, "visible_ids", None) == signature:
+            return
+        self.visible_ids = signature
+        while self.rows.count():
+            node = self.rows.takeAt(0).widget()
+            node.hide()
+            node.setParent(None)
+            node.deleteLater()
         if not results:
             message = (
                 "Записей не найдено. Измените запрос или фильтр."
@@ -410,17 +450,6 @@ class History(W.QWidget):
                 self.rows.addWidget(
                     HistoryRow(self.win, item, self.open_record, item is results[-1])
                 )
-        if query or key != "all" or period != "all" or status != "all":
-            self.rows.addWidget(
-                Button(
-                    "clearHistoryFilter",
-                    "Сбросить фильтры",
-                    "reset",
-                    self.clear,
-                    mode="link",
-                    height=39,
-                )
-            )
 
     def clear(self):
         self.search.clear()
@@ -431,15 +460,7 @@ class History(W.QWidget):
     def pick_pair(self):
         from .history_forms import compare
 
-        choices = [
-            (r, b.address)
-            for r in self.results
-            if r.result
-            for b in r.result.blocks
-            if any(
-                history.compatible(earlier, r, b.address) for earlier in self.records
-            )
-        ]
+        choices = list(history.comparable(self.records, self.results))
         if not choices:
             self.win.show_sheet(
                 "Сравнение",
@@ -448,10 +469,23 @@ class History(W.QWidget):
             return
         dlg = Dialog(self.win, "Сравнить проверки", wide=True)
         options = {
-            i: f"{r.name} · {r.display_date} · {addr} · № {r.session_id}"
+            i: f"{addr} · {r.display_date} · {r.name}"
+            + ("" if self.key else f" · № {r.session_id}")
             for i, (r, addr) in enumerate(choices)
         }
         later = select("after", options, 0, "Поздняя проверка и адрес блока")
+        details = paragraph("", tone="text")
+
+        def explain():
+            item, address = choices[later.currentData()]
+            number = "" if self.key else f" · Проверка № {item.session_id}"
+            details.setText(
+                f"{item.name} · {item.display_date}\nБлок {address}{number}"
+            )
+            later.setToolTip(details.text())
+
+        later.currentIndexChanged.connect(explain)
+        explain()
 
         def show():
             r, address = choices[later.currentData()]
@@ -463,9 +497,10 @@ class History(W.QWidget):
                     "Выберите позднюю проверку и блок. Раннюю проверку той же машины можно выбрать из всей совместимой истории."
                 ),
                 later,
+                details,
                 dlg.action("comparePair", "К сравнению", "compare", show),
             ),
-            310,
+            365,
         )
 
     def open_record(self, sid):

@@ -55,6 +55,19 @@ def edit(win, book, vehicle, car, key=None, repeat=False):
     )
     previous_due = old.next_day if old and not repeat else ""
     due = date_field("due", "Следующая дата", previous_due or book.today.isoformat())
+    # Нижняя граница служит пустым значением. Не назначаем срок за владельца.
+    due.setSpecialValueText("Выберите дату")
+
+    def bounds():
+        unset = due.date() == due.minimumDate()
+        due.setMinimumDate(day.date())
+        if unset:
+            due.setDate(day.date())
+
+    if not previous_due:
+        due.setDate(day.date())
+    bounds()
+    day.dateChanged.connect(bounds)
     remind = CheckBox("По дате")
     remind.setObjectName("byDate")
     remind.setChecked(bool(previous_due))
@@ -77,7 +90,7 @@ def edit(win, book, vehicle, car, key=None, repeat=False):
 
     def save():
         if remind.isChecked() and due.date() <= day.date():
-            raise UsbError("Дата напоминания должна быть позже даты работы.")
+            raise UsbError("Выберите дату напоминания позже даты работы.")
         job = parse(
             name.text(),
             day.date().toString(C.Qt.ISODate),
@@ -242,9 +255,13 @@ def service(win, cards, records, book, vehicle):
         ),
     )
     choice = select("carService", card_options(cards), vehicle, "Автомобиль")
-    choice.currentIndexChanged.connect(
-        lambda: win.extra("care", vehicle=choice.currentData())
-    )
+
+    def choose_car():
+        win.category = "Все"
+        win.spending_period = "all"
+        win.extra("care", vehicle=choice.currentData())
+
+    choice.currentIndexChanged.connect(choose_car)
     jobs = book.entries(vehicle)
     periods = {
         "all": "За всё время",

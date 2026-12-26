@@ -203,7 +203,11 @@ def firmware(win, records, sid):
         state = (
             ("Совпадает" if prev == sw else "Отличается")
             if sw and prev
-            else "Версия не прочитана"
+            else {
+                "Не проверено": "Не запрашивали" if demo else "Нет сведений",
+                "Нет ответа": "Нет ответа",
+                "Не поддержан": "Не поддерживается",
+            }.get(v["status"], "Версия не прочитана")
             if not sw
             else "Нет ранней проверки"
             if not prior

@@ -10,23 +10,34 @@ from .results import STATES
 from .series import NAMES, PIDS
 
 
-def answer(record, question, previous=None):
+def answer(record, question, previous=None, *, concise=False):
     q = question.strip().casefold()
     result = record.result
     if not result:
         return "В этой записи нет ответов базовой диагностики."
-    code = next((k for k in ("P0301", "P0133") if k.lower() in q), None)
-    issues = [x for x in result.issues if not code or x.code == code]
+    requested = dict.fromkeys(re.findall(r"\b[PCBU][0-3][0-9A-F]{3}\b", q.upper()))
+    issues = [x for x in result.issues if not requested or x.code in requested]
     lines = [
         record.display_date
         + " · "
         + ("Учебные данные" if record.origin == "demo" else "Из журнала USB")
     ]
-    if result.status != "ok":
+    if (
+        result.status != "ok"
+        or not result.blocks
+        or any(
+            b.get(k).status not in ("ok", "empty") for b in result.blocks for k in CODES
+        )
+    ):
         lines.append("Чтение неполное. Выводы ограничены полученными ответами.")
-    if code and not issues:
-        lines.append("В полученных ответах этот код не найден.")
-    elif code or any(
+    for code in requested:
+        if not any(i.code == code for i in issues):
+            lines.append(f"{code} в полученных ответах не найден.")
+    if requested and not issues:
+        if record.codes:
+            lines.append("Другие найденные коды — " + ", ".join(record.codes) + ".")
+        return "\n".join(lines)
+    if requested or any(
         s in q
         for s in (
             "ошиб",
@@ -48,6 +59,8 @@ def answer(record, question, previous=None):
             )
         for i in issues:
             lines.append(f"{i.code} · {i.title} · {i.group} · {i.address}.")
+            if concise:
+                continue
             lines.append(
                 "Стоп-кадр · "
                 + (i.freeze or "для этого кода нет подтверждённых данных.")
@@ -71,21 +84,24 @@ def answer(record, question, previous=None):
                     b.address + " · не прочитаны группы — " + ", ".join(absent) + "."
                 )
             if "показ" in q or "данн" in q:
+                lines.append("Показания блока " + b.address)
                 lines.extend(
                     n + " · " + b.get(f"01{pid:02X}").text
                     for n, pid in zip(NAMES, PIDS)
                     if f"01{pid:02X}" in b.fields
                 )
-            if compatible(previous, record, b.address):
+            if not concise and compatible(previous, record, b.address):
                 lines.extend(differences(previous, record, b.address))
-        lines.append(
-            "Один код не определяет неисправную деталь. Связь между кодами не установлена."
-        )
+        if not concise:
+            lines.append(
+                "Один код не определяет неисправную деталь. Связь между кодами не установлена."
+            )
     else:
         lines.append(
             "Могу объяснить полученные коды, показания и стоп-кадр. Для этого вопроса недостаточно данных."
         )
-    return "\n".join(lines)
+    text = "\n".join(lines)
+    return text.replace("\u00a0", " ") if concise else text
 
 
 def safe(value):

@@ -86,8 +86,6 @@ def settings(win):
     privacy.setToolTip(
         "Отключает распознавание машины по VIN в USB и запоминание машины в демо."
     )
-    hardware.body.addSpacing(8)
-    hardware.body.addWidget(privacy)
     body.addLayout(layout(display, hardware, gap=14))
     connection.body.addLayout(
         column(
@@ -98,9 +96,11 @@ def settings(win):
             gap=10,
         )
     )
-    data = Panel(m, "Локальные данные")
+    data = Panel(m, "Конфиденциальность и данные")
     data.body.addLayout(
         column(
+            privacy,
+            paragraph(privacy.toolTip()),
             paragraph(
                 "История хранится на этом компьютере. Сеансы демо исчезнут при закрытии Garage."
             ),

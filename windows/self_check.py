@@ -113,6 +113,14 @@ def _exercise(tmp, info):
         assert w.findChild(W.QAbstractButton, "themeQuick") is None
         click("includeZero")
         assert 0 in w.active.chart.ticks
+        click("interval")
+        slider = w.active.findChild(W.QSlider, "seek")
+        slider.setValue(312)
+        click("interval")
+        assert w.active.timeline.selection == (300, 312)
+        assert "05:00–05:12" in w.active.findChild(W.QLabel, "statistics").text()
+        click("interval")
+        slider.setValue(300)
         click("mark")
         click("save")
         event = w.active.timeline.clips[0]

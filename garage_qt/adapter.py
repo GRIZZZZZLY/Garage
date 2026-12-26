@@ -474,6 +474,11 @@ class Adapter(W.QDialog):
 def choose_connection(win):
     dlg = Dialog(win, "Подключить адаптер")
     body = column(
+        paragraph(
+            "Для USB выберите порт и скорость. Распознавание по VIN включается отдельно. Реальные SPP и BLE пока не подтверждены.",
+            height=64,
+        ),
+        dlg.action("usb", "Открыть проверку USB", "usb", win.open_usb, mode="prime"),
         notice(
             win.theme,
             "В демо можно проверить виртуальный адаптер и прочитать учебные данные. Устройства не требуются.",
@@ -481,14 +486,7 @@ def choose_connection(win):
             "flask",
             72,
         ),
-        dlg.action(
-            "connect", "Пройти подключение в демо", "flask", win.wizard, mode="prime"
-        ),
-        paragraph(
-            "Для USB выберите порт и скорость. Распознавание по VIN включается отдельно. Реальные SPP и BLE пока не подтверждены.",
-            height=64,
-        ),
-        dlg.action("usb", "Открыть проверку USB", "usb", win.open_usb),
+        dlg.action("connect", "Пройти подключение в демо", "flask", win.wizard),
         gap=17,
     )
     dlg.present(body, 388 if not dlg.narrow else 466)

@@ -285,14 +285,22 @@ def configuration(win):
             title = LABELS[k]
             if k in ("light", "delay"):
                 ctrl = W.QSlider(C.Qt.Horizontal)
-                ctrl.setRange(2, 20) if k == "light" else ctrl.setRange(0, 18)
-                ctrl.setValue(state.draft[k] // 5)
+                ctrl.setRange(*((10, 100) if k == "light" else (0, 90)))
+                ctrl.setSingleStep(5)
+                ctrl.setPageStep(10)
+                ctrl.setValue(state.draft[k])
+                title += ", %" if k == "light" else ", с"
                 out = paragraph(value(k, state.draft[k]), height=25)
                 out.setFixedWidth(61)
 
-                def slide(n, k=k, out=out):
-                    state.draft[k] = n * 5
-                    out.setText(value(k, n * 5))
+                def slide(n, k=k, out=out, ctrl=ctrl):
+                    # Перетаскивание и щелчок по шкале не учитывают singleStep.
+                    rounded = round(n / 5) * 5
+                    if n != rounded:
+                        ctrl.setValue(rounded)
+                        return
+                    state.draft[k] = n
+                    out.setText(value(k, n))
                     update()
 
                 ctrl.valueChanged.connect(slide)

@@ -64,18 +64,29 @@ class Navigation(Action):
             active,
             0 if m.narrow or m.wide else -0.26,
         )
-        if self.key == "diag" and win.demo and win.demo.issues:
+        if self.key == "diag" and diagnostic_count(win):
             box(p, C.QRectF(w - pad - 19, h / 2 - 9, 19, 18), 7, tint(t.amber, 0.1))
             text(
                 p,
                 w - pad - 9.5,
                 h / 2,
-                str(len(win.demo.issues)),
+                str(diagnostic_count(win)),
                 t.amber,
                 11,
                 True,
                 align="center",
             )
+
+
+def diagnostic_count(win):
+    """Счётчик относится только к открытой проверке в диагностике."""
+    if not win.demo or win.page in ("history", "tune", "settings"):
+        return 0
+    if win.target_sid is not None and win.target_sid != win.demo.session:
+        return 0
+    if win.target_car is not None and win.target_car != win.demo.vehicle_id:
+        return 0
+    return len(win.demo.issues)
 
 
 def source(win):
@@ -328,6 +339,14 @@ class Shell:
         )
         for group in (self.tabs, self.mobile):
             for key, item in group.items():
+                if key == "diag":
+                    title = PAGES[key][0]
+                    if win.demo:
+                        title += " · " + win.demo.name
+                        if diagnostic_count(win):
+                            title += f" · Кодов {diagnostic_count(win)}"
+                    item.setAccessibleName(title)
+                    item.setToolTip(title)
                 item.setChecked(
                     win.page == key or (key == "more" and win.page not in group)
                 )
