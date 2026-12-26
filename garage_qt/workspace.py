@@ -1,10 +1,10 @@
 """Явный выбор между данными лаборатории, локальным журналом и учебной библиотекой."""
 
-from PySide6 import QtWidgets as W
+from PySide6 import QtWidgets as W, QtCore as C
 from garage import history
 from garage.service import Book
-from .dialogs import paragraph
-from .section import page
+from .dialogs import paragraph, select
+from .section import page, session_title, panel
 from .design import column
 from .shell import PAGES
 from .history_view import background
@@ -39,7 +39,10 @@ def make(win, section, cards, records, book):
     if not win.in_demo and section != "care":
         if win.selection.origin == "file" and sid == win.selection.sid:
             records = [win.selection.as_check()]
-        elif sid is None:
+        elif sid is None or not any(r.session_id == sid and r.result for r in records):
+            usable = [r for r in records if r.result]
+            if usable:
+                return choose_session(win, section, usable, sid)
             records = []
     if section == "care":
         car = win.target_car or (win.demo.vehicle_id if win.demo else None)
@@ -99,6 +102,64 @@ def section(win):
 
         background(root, load_owner, ready)
     root.modern = True
+    return root
+
+
+def choose_session(win, key, records, sid):
+    # Не подставляем последнюю проверку вместо выбранной, особенно после обрыва.
+    root = page(
+        win,
+        PAGES[key][0],
+        "Локальный журнал",
+        Button("history", "История", "clock", lambda: win.navigate("history")),
+    )
+    body = panel(win, root, "Выберите сохранённую проверку", True)
+    if sid is not None or win.selection.attempted:
+        body.addWidget(
+            paragraph(
+                "Текущая проверка не содержит подходящих данных. Можно открыть другую запись."
+            )
+        )
+    pick = select(
+        "sessionChoice",
+        {r.session_id: session_title(r) for r in records},
+        records[0].session_id,
+        "Сохранённая проверка",
+    )
+    body.addWidget(pick)
+    detail = paragraph("", 14, "text")
+    detail.setTextFormat(C.Qt.PlainText)
+
+    def describe():
+        record = records[pick.currentIndex()]
+        if record.codes:
+            detail.setText("Коды в этой записи · " + ", ".join(record.codes))
+        else:
+            detail.setText("Проверка откроется только в выбранном разделе.")
+
+    pick.currentIndexChanged.connect(describe)
+    describe()
+    body.addWidget(detail)
+    body.addWidget(
+        Button(
+            "openSelection",
+            "Открыть проверку",
+            "folder",
+            lambda: win.extra(key, sid=pick.currentData()),
+            mode="prime",
+        )
+    )
+    if key == "reports":
+        from .exchange import open_session
+
+        body.addWidget(
+            Button("importSession", "Открыть JSON", "folder", lambda: open_session(win))
+        )
+    if key == "assistant":
+        from .codebook import lookup_button
+
+        body.addWidget(lookup_button(win))
+    root.body.addStretch()
     return root
 
 

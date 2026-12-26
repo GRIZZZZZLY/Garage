@@ -16,6 +16,8 @@ from .usb import UsbError
 
 PACKAGE = Path(__file__).with_name("reference") / "model-catalog.json"
 DIGEST = "3b8af43bb79daecc7357b7607c38e8edb9a541d0eea03067adcfeb3407d6e424"
+# В 4.5 формат и содержимое уже установленных описаний 4.0 не менялись.
+BUNDLE_TARGET = {"4.0": "4.0", "4.5": "4.0"}
 BASE = "А"
 CURRENT = "Б"
 LABEL = "Снимок прочитанных значений"
@@ -159,7 +161,7 @@ def parse(raw):
             "descriptions",
         } or (d["format"], d["app"], d["version"], d["scope"], d["license"]) != (
             "garage.descriptions.v1",
-            __version__,
+            BUNDLE_TARGET.get(__version__),
             CURRENT,
             "fixture",
             "MIT",

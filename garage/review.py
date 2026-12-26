@@ -66,6 +66,8 @@ MODE = {
 }
 QUESTIONS = ("Что изменилось?", "Каких данных не хватает?", "Что сообщить сервису?")
 GROUP = {"03": "сохранённым", "07": "ожидающим", "0A": "постоянным"}
+NEED_CONDITIONS = "Уточните прогрев и режим двигателя в обеих записях"
+DIFFERENT_CONDITIONS = "Условия отличаются. Сверьте прогрев и режим двигателя"
 G32 = "Условия отличаются. Первую запись сделали на холодном двигателе, вторую на прогретом. По этим данным нельзя оценить результат ремонта"
 CHANNELS = {
     "start": (12, 5, 66, 31),
@@ -188,11 +190,11 @@ def compare(a, b):
     if a.software and b.software and a.software != b.software:
         return Delta("Разные версии ПО блока")
     if not a.phase or not a.condition or not b.phase or not b.condition:
-        return Delta("Уточните прогрев и режим двигателя в обеих записях")
+        return Delta(NEED_CONDITIONS)
     if (a.phase, b.phase) == ("cold", "warm"):
         return Delta(G32)
     if a.phase != b.phase or a.condition != b.condition:
-        return Delta("Условия отличаются. Сверьте прогрев и режим двигателя")
+        return Delta(DIFFERENT_CONDITIONS)
     for x in (a, b):
         if x.outcome != "ok" or x.codes is None:
             return Delta(
@@ -364,8 +366,12 @@ def changes(out, a, b, c):
             prefix = f"{addr}/{q} · "
             if not d.comparable:
                 out.reason = out.reason or d.reason
-                if d.reason != G32:
+                # Общее ограничение указываем один раз. Пробелы отдельных ответов
+                # сохраняют адрес и группу, чтобы не потерять источник ошибки.
+                if d.reason not in (G32, NEED_CONDITIONS, DIFFERENT_CONDITIONS):
                     out.changes.append(prefix + d.reason)
+                elif d.reason != out.reason and d.reason not in out.limits:
+                    out.limits.append(d.reason)
                 continue
             for code in d.added:
                 out.changes.append(

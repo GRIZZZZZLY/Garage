@@ -349,9 +349,6 @@ class Diagnosis(W.QWidget):
         )
         if check.warning:
             self.body.addWidget(notice(win.theme, check.warning, "amber", "info"))
-        self.body.addWidget(
-            Button("passport", "Паспорт автомобиля", "car", lambda: show(win, sid))
-        )
         self.body.addLayout(
             buttons(
                 win,
@@ -362,22 +359,26 @@ class Diagnosis(W.QWidget):
                     lambda: win.extra("reports", sid=sid),
                     mode="prime",
                 ),
+                Button("passport", "Паспорт автомобиля", "car", lambda: show(win, sid)),
                 Button(
                     "features", "Возможности", "sliders", lambda: win.navigate("tune")
                 ),
                 Button("repeat", "Повторить", "scan", win.open_usb),
-                Button(
-                    "assign",
-                    "Привязка",
-                    "link",
-                    lambda: actions_for_owner(win, sid, "assign"),
-                ),
                 None,
+                limit=655,
             )
         )
         self.body.addLayout(
             buttons(
                 win,
+                Button(
+                    "assign",
+                    "Привязка",
+                    "link",
+                    lambda: actions_for_owner(win, sid, "assign"),
+                    mode="link",
+                    height=32,
+                ),
                 Button(
                     "memo",
                     "Заметка",
@@ -395,7 +396,7 @@ class Diagnosis(W.QWidget):
                     height=26,
                 ),
                 None,
-                limit=346,
+                limit=380,
             )
         )
 

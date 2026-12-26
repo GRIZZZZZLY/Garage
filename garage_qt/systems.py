@@ -1,7 +1,7 @@
 """Виртуальные блоки привязаны к сеансу. Для журнала показываем только доказанное."""
 
 import json
-from .section import page, panel, save_file
+from .section import session_title, page, panel, save_file
 from .widgets import Button
 from .dialogs import paragraph, select
 from .diagnostic_widgets import table
@@ -147,7 +147,7 @@ def firmware(win, records, sid):
     )
     choice = select(
         "fwSelect",
-        {s: r.name + " · " + r.display_date for s, r in choices.items()},
+        {s: session_title(r) for s, r in choices.items()},
         item.session_id,
         "Проверка",
     )
@@ -165,10 +165,15 @@ def firmware(win, records, sid):
     root.body.addWidget(launch(win))
     if not demo:
         owner_info(win, root, item, records)
+        root.body.addWidget(
+            paragraph("Образы не загружаются. Настройки и ПО автомобиля не меняются.")
+        )
+        root.body.addStretch()
+        return root
     body = panel(
         win,
         root,
-        "Идентификаторы блоков" if demo or item.versions else "Версии не запрашивались",
+        "Идентификаторы блоков",
         True,
     )
     body.setSpacing(0)
@@ -205,12 +210,6 @@ def firmware(win, records, sid):
                 bottom=9,
             )
         )
-    if not demo and not item.versions:
-        body.addWidget(
-            paragraph(
-                "В записи нет подтверждённых идентификаторов или версий.", height=42
-            )
-        )
     body = panel(win, root, "Сравнение с предыдущим сеансом")
     from .reports import pair
 
@@ -218,8 +217,6 @@ def firmware(win, records, sid):
     old = units(win, prior) if prior else {}
     rows = []
     for key, v in data.items():
-        if not demo and key not in UNITS:
-            continue
         sw = v.get("software")
         prev = old.get(key, {}).get("software")
         state = (

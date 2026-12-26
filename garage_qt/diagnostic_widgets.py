@@ -9,7 +9,9 @@ from .overview_data import METRICS
 from .widgets import Ink
 
 
-def table(theme, headings, rows, ratios, *, narrow=False, technical=False):
+def table(
+    theme, headings, rows, ratios, *, narrow=False, technical=False, compare=False
+):
     """Текст доступен для копирования. На узком экране у каждой ячейки своя подпись."""
     layout = column(gap=0)
     for i, values in enumerate((headings, *rows)):
@@ -31,6 +33,13 @@ def table(theme, headings, rows, ratios, *, narrow=False, technical=False):
             cell.setSizePolicy(W.QSizePolicy.Ignored, W.QSizePolicy.Preferred)
             size = 12 if not i or technical else 13
             style = f"font-size:{size}px;"
+            if compare and i and j:
+                cell.setAlignment(C.Qt.AlignRight | C.Qt.AlignVCenter)
+                if j == 2 and values[1] != value:
+                    style += f"font-weight:600;color:{theme.sky};"
+                    cell.setAccessibleName(
+                        f"После · {value} · отличается от первой записи"
+                    )
             if technical:
                 style += "font-family:Consolas;"
             if not i:

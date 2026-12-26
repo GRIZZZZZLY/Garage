@@ -1,6 +1,7 @@
 """Просмотр проверенных измерений. Общая ось времени без интерполяции."""
 
-from PySide6 import QtWidgets as W
+from bisect import bisect_left
+from PySide6 import QtWidgets as W, QtCore as C, QtGui as G
 import pyqtgraph as pg
 
 from garage import readiness, series
@@ -110,6 +111,108 @@ def overview(body, theme, record, data):
         )
 
 
+class TracePlot(pg.PlotWidget):
+    """Курсор всегда привязан к фактическому отсчёту выбранного канала."""
+
+    pointed = C.Signal(float)
+    selected = C.Signal(float, float)
+
+    def __init__(self, theme):
+        super().__init__(background=theme.card)
+        self.times = []
+        self.anchor = None
+        self.index = 0
+        self.setFocusPolicy(C.Qt.StrongFocus)
+        self.viewport().setMouseTracking(True)
+        self.focus_color = theme.sky
+
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        self.viewport().update()
+
+    def focusOutEvent(self, event):
+        super().focusOutEvent(event)
+        self.viewport().update()
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.hasFocus():
+            with G.QPainter(self.viewport()) as painter:
+                painter.setPen(G.QPen(G.QColor(self.focus_color), 2))
+                painter.drawRoundedRect(
+                    self.viewport().rect().adjusted(1, 1, -1, -1), 7, 7
+                )
+
+    def bind(self, times, color):
+        self.times = times
+        self.index = 0
+        self.anchor = None
+        self.cursor_line = pg.InfiniteLine(
+            angle=90, movable=False, pen=pg.mkPen(color, width=1.5)
+        )
+        self.cursor_line.setZValue(10)
+        self.addItem(self.cursor_line, ignoreBounds=True)
+        self.band = pg.LinearRegionItem(
+            values=(0, 0),
+            movable=False,
+            brush=pg.mkBrush(255, 189, 81, 35),
+            pen=pg.mkPen(color, width=1),
+        )
+        self.band.hide()
+        self.addItem(self.band, ignoreBounds=True)
+
+    def nearest(self, at):
+        i = bisect_left(self.times, at)
+        if i and (i == len(self.times) or at - self.times[i - 1] <= self.times[i] - at):
+            i -= 1
+        return i
+
+    def point(self, event):
+        scene = self.mapToScene(event.position().toPoint())
+        view = self.getViewBox()
+        if not self.times or (
+            self.anchor is None and not view.sceneBoundingRect().contains(scene)
+        ):
+            return None
+        at = self.times[self.nearest(view.mapSceneToView(scene).x())]
+        self.pointed.emit(at)
+        if self.anchor is not None:
+            self.band.setRegion((min(self.anchor, at), max(self.anchor, at)))
+            self.band.setVisible(at != self.anchor)
+        return at
+
+    def mousePressEvent(self, event):
+        if event.button() == C.Qt.LeftButton:
+            self.setFocus(C.Qt.MouseFocusReason)
+            self.anchor = self.point(event)
+            event.accept()
+
+    def mouseMoveEvent(self, event):
+        self.point(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == C.Qt.LeftButton and self.anchor is not None:
+            at = self.point(event)
+            start, self.anchor = self.anchor, None
+            if at is not None and start != at:
+                self.selected.emit(min(start, at), max(start, at))
+
+    def keyPressEvent(self, event):
+        dest = {
+            C.Qt.Key_Left: self.index - 1,
+            C.Qt.Key_Right: self.index + 1,
+            C.Qt.Key_Home: 0,
+            C.Qt.Key_End: len(self.times) - 1,
+        }
+        if self.times and event.key() in dest:
+            self.pointed.emit(
+                self.times[max(0, min(dest[event.key()], len(self.times) - 1))]
+            )
+            event.accept()
+        else:
+            super().keyPressEvent(event)
+
+
 def view(win, doc, caption):
     groups = channels(doc)
     dlg = Dialog(win, "Графики записи", wide=True)
@@ -141,13 +244,29 @@ def view(win, doc, caption):
         "Диапазон просмотра и экспорта",
     )
     end = max([doc["points"][-1]["t"], *doc["marks"]])
-    stack = column(paragraph(caption), ranges, gap=9)
+    target = select(
+        "dragTarget",
+        {0: "Выделять участок А", 1: "Выделять участок Б"},
+        0,
+        "Участок для выделения мышью",
+    )
+    stack = column(
+        paragraph(caption),
+        (column if dlg.narrow else row)(ranges, target),
+        paragraph(
+            "Перетащите указатель по графику или задайте границы ниже. Стрелки ← → перебирают отсчёты. Время каждого датчика указано отдельно."
+        ),
+        gap=9,
+    )
+    readings = []
+    plotted = {}
+    position = None
     plots = []
     summaries = []
     status = paragraph("", 14, "text")
     channel_list = [primary, secondary]
     for i, control in enumerate(channel_list):
-        plot = pg.PlotWidget(background=t.card)
+        plot = TracePlot(t)
         plot.setObjectName("tracePlot" + str(i))
         plot.setFixedHeight(max(158, min(220, int(win.height() * 0.215))))
         plot.setMenuEnabled(False)
@@ -167,7 +286,11 @@ def view(win, doc, caption):
         summary = paragraph("", 12)
         summaries.append(summary)
         stack.addWidget(control)
+        reading = paragraph("", 14, "text")
+        reading.setObjectName(f"reading{i}")
+        readings.append(reading)
         stack.addWidget(plot)
+        stack.addWidget(reading)
         stack.addWidget(summary)
         if i == 0:
             stack.addWidget(status)
@@ -179,7 +302,11 @@ def view(win, doc, caption):
         fields = []
         for j in range(2):
             box = W.QDoubleSpinBox()
-            box.setAccessibleName(title + (" · начало" if j == 0 else " · конец"))
+            box.setAccessibleName(
+                title + (" · начало, секунды" if j == 0 else " · конец, секунды")
+            )
+            box.setPrefix("От " if j == 0 else "До ")
+            box.setSuffix(" с")
             box.setObjectName(f"interval{i}{j}")
             box.setStyleSheet(
                 f"QDoubleSpinBox {{background:{t.field};border:1px solid {t.stroke};border-radius:8px;padding:0 10px;}} QDoubleSpinBox:focus {{border-color:{t.amber};}}"
@@ -219,7 +346,39 @@ def view(win, doc, caption):
             return max(0, at - 30), min(end, at + 30)
         return limits()[-index - 2]
 
+    def point(at):
+        nonlocal position
+        position = at
+        for n, (pts, unit) in plotted.items():
+            plot = plots[n]
+            if not pts:
+                readings[n].setText("В этом участке нет отсчётов")
+                continue
+            plot.cursor_line.setPos(at)
+            plot.index = plot.nearest(at)
+            when, value = pts[plot.index]
+            value_text = "Нет данных" if value is None else f"{value:g} {unit}"
+            moment = f"{when:.6f}".rstrip("0").rstrip(".")
+            line = f"{moment} с · {value_text}".replace(".", ",")
+            readings[n].setText(line)
+            plot.setAccessibleDescription(line + " · " + summaries[n].text())
+
+    highlighted = set()
+
+    def drag(left, right):
+        highlighted.add(target.currentData())
+        pair = bounds[target.currentData()]
+        for box, value in zip(pair, (left, right)):
+            with C.QSignalBlocker(box):
+                box.setValue(value)
+        show()
+
+    for plot in plots:
+        plot.pointed.connect(point)
+        plot.selected.connect(drag)
+
     def show():
+        plotted.clear()
         left, right = current()
         valid = left <= right
         answers = []
@@ -230,7 +389,9 @@ def view(win, doc, caption):
             summary = summaries[n]
             summary.setVisible(visible)
             plot.clear()
-            plot.setVisible(visible and keys[idx][1] not in series.STATES)
+            graph = visible and keys[idx][1] not in series.STATES
+            plot.setVisible(graph)
+            readings[n].setVisible(graph)
             if not visible:
                 continue
             key = keys[idx]
@@ -261,6 +422,17 @@ def view(win, doc, caption):
                 status.setText("\n".join(f"{x:g} с · {v}" for x, v in states))
                 continue
             unit = series.UNITS[series.PIDS.index(pid)]
+            plot.setAccessibleName(
+                f"График {channel_name(key)}, {unit} · время от начала в секундах"
+            )
+            plot.setAccessibleDescription(summary.text())
+            plot.bind([x for x, _ in pts], t.sky if n == 0 else t.amber)
+            plotted[n] = (pts, unit)
+            if target.currentData() in highlighted:
+                a, b = limits()[target.currentData()]
+                if a < b:
+                    plot.band.setRegion((a, b))
+                    plot.band.show()
             plot.setLabel("left", unit, color=t.sub)
             color = t.amber if n == 0 else t.sky
             plot.plot(
@@ -279,7 +451,15 @@ def view(win, doc, caption):
                     plot.addLine(x=x, pen=pg.mkPen(t.violet, width=1.5))
             plot.enableAutoRange(axis="y")
         status.setVisible(keys[primary.currentData()][1] in series.STATES)
-        plots[0].setXRange(left, max(left + 0.01, right), padding=0.015)
+        for n in plotted:
+            plots[n].setXRange(left, max(left + 0.01, right), padding=0.015)
+        target.setEnabled(bool(plotted))
+        at = (
+            position
+            if position is not None and left <= position <= right
+            else next((pts[0][0] for pts, _ in plotted.values() if pts), left)
+        )
+        point(at)
         comparison.setText("\n".join(answers))
 
     def save(fmt):
@@ -300,7 +480,7 @@ def view(win, doc, caption):
             ]
         )
     )
-    for control in (*channel_list, ranges):
+    for control in (*channel_list, ranges, target):
         control.currentIndexChanged.connect(show)
     for pair in bounds:
         for box in pair:

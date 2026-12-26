@@ -220,11 +220,22 @@ def job_details(win, cards, records, book, vehicle, key):
 
 def service(win, cards, records, book, vehicle):
     if not cards:
+        from .history_forms import edit_card
+
         root = page(
             win,
             "Обслуживание",
-            "Сначала добавьте автомобиль в истории.",
+            "Добавьте автомобиль, чтобы вести журнал работ, расходов и напоминаний.",
             Button("history", "История", "clock", lambda: win.navigate("history")),
+        )
+        root.body.addWidget(
+            Button(
+                "addServiceCar",
+                "Добавить автомобиль",
+                "car",
+                lambda: edit_card(win),
+                mode="prime",
+            )
         )
         root.body.addStretch()
         return root

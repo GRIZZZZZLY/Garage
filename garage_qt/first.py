@@ -1,9 +1,10 @@
 """Вход и возможности одного сеанса. Разбор ответов остаётся в ядре."""
 
+from PySide6 import QtWidgets as W
 from garage.capabilities import capabilities, metadata
 from garage.pids import PROTOCOLS
 from .history_view import background
-from .dialogs import paragraph, notice, separator
+from .dialogs import paragraph, notice, separator, select
 from .design import row, column
 from .section import page, panel, buttons
 from .study import stamp
@@ -128,7 +129,7 @@ def owner_page(win):
     if key == "tune":
         from .catalog import launch
 
-        root.body.addWidget(launch(win))
+        root.body.insertWidget(1, launch(win))
     root.body.addLayout(
         buttons(
             win,
@@ -161,7 +162,7 @@ def render_capabilities(win, root, ctx):
     root.body.addWidget(
         notice(
             win.theme,
-            "Фирменные функции пока не определены. Кузовная электроника и освещение не проверены. Для этого блока пока нет описания. Доступность настроек неизвестна. Сверяйте поддержку в описании новых версий Garage.",
+            "Фирменные функции пока не определены. Кузовная электроника и освещение не проверены. Доступность настроек неизвестна.",
             "amber",
             "info",
         )
@@ -201,11 +202,44 @@ def show_rows(win, root, rows):
 
 
 def present(win, root, rows):
+    search = W.QLineEdit()
+    search.setObjectName("featureSearch")
+    search.setPlaceholderText("Поиск по названию, PID или адресу блока")
+    search.setAccessibleName(search.placeholderText())
+    search.setClearButtonEnabled(True)
+    search.setMaxLength(100)
+    filters = select(
+        "featureState",
+        {
+            "all": "Все состояния",
+            "read": "Прочитано",
+            "supported": "Поддерживается",
+            "unchecked": "Не проверено",
+            "undeclared": "Не заявлено блоком",
+            "other": "Прочие ответы",
+        },
+        "all",
+        "Состояние параметра",
+    )
+    if win.metrics.inner >= 620:
+        filters.setMinimumWidth(255)
+    count = paragraph("")
+    count.setObjectName("featureCount")
+    root.body.addLayout(buttons(win, search, filters, limit=620))
+    root.body.addWidget(count)
+    groups = []
+    kinds = {
+        "Прочитано": "read",
+        "Заявлено блоком": "supported",
+        "Не проверено": "unchecked",
+        "Требуется проверка": "unchecked",
+        "Не заявлено этим блоком": "undeclared",
+    }
     for addr in dict.fromkeys(c.address for c in rows):
         body = panel(win, root, "OBD-II · " + addr)
-        for i, c in enumerate(item for item in rows if item.address == addr):
-            if i:
-                body.addWidget(separator())
+        entries = []
+        groups.append((body.parentWidget(), entries))
+        for c in (item for item in rows if item.address == addr):
             title = paragraph(" · ".join(filter(None, (c.key, c.title))), 14, "text")
             title.setObjectName("feature:" + addr + ":" + c.key)
             state = paragraph(" · ".join(filter(None, (c.state, c.value))), 14, "text")
@@ -223,9 +257,49 @@ def present(win, root, rows):
                 mode="link",
                 height=31,
             )
-            body.addLayout(
+            action.setAccessibleName(f"{c.action} · {addr} · {title.text()}")
+            action.setCheckable(True)
+            rule = separator()
+            content = (
                 row((title, 5), (state, 4), action)
                 if win.metrics.inner > 631
                 else column(title, state, action)
             )
-            body.addWidget(details)
+            line = widget(column(rule, content, details))
+            body.addWidget(line)
+            entries.append(
+                (
+                    line,
+                    rule,
+                    kinds.get(c.state, "other"),
+                    f"{addr} {title.text()} {state.text()}".casefold(),
+                )
+            )
+
+    def apply():
+        query = search.text().casefold().split()
+        selected = filters.currentData()
+        found = 0
+        for group, entries in groups:
+            any_visible = False
+            for line, rule, kind, text in entries:
+                match = (
+                    selected in ("all", kind)
+                    or selected == "supported"
+                    and kind == "read"
+                ) and all(word in text for word in query)
+                line.setVisible(match)
+                rule.setVisible(any_visible)
+                if match:
+                    any_visible = True
+                    found += 1
+            group.setVisible(any_visible)
+        count.setText(
+            f"Показано {found} из {len(rows)}"
+            if found
+            else "Совпадений нет. Измените запрос или выберите все состояния."
+        )
+
+    search.textChanged.connect(apply)
+    filters.currentIndexChanged.connect(apply)
+    apply()

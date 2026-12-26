@@ -780,7 +780,14 @@ def landing(win, m):
         title = "Открыть последнюю проверку"
         note = f"{record.name} · {record.stamp} · USB · {record.state}"
         entry = Entry(
-            m, width, "last", title, note, "car", "sub", lambda: win.open_record(record)
+            m,
+            width,
+            "last",
+            title,
+            note,
+            "car",
+            "amber",
+            lambda: win.open_record(record),
         )
     else:
         title = "Журнал недоступен" if win.log_error else "Проверок пока нет"
@@ -917,6 +924,10 @@ class Overview(W.QWidget):
         )
         body.addSpacing(17 if m.compact or m.phone else 21)
         self.hero = Hero(win, m)
+        returning = not win.in_demo and bool(win.last) and win.selection.kind != "basic"
+        if returning:
+            body.addLayout(landing(win, m))
+            body.addSpacing(m.gap)
         body.addWidget(self.hero)
         if d:
             if not d.linked:
@@ -986,7 +997,7 @@ class Overview(W.QWidget):
             body.addWidget(widget(grid, "metrics"))
             body.addSpacing(m.gap)
             body.addLayout(columns(win, m))
-        else:
+        elif not returning:
             body.addSpacing(m.gap)
             body.addLayout(landing(win, m))
         body.addSpacing(28)

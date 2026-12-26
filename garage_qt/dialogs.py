@@ -12,6 +12,8 @@ def select(key, options, value, title):
     for i, data in enumerate(options):
         field.setItemData(i, data)
     field.setObjectName(key)
+    field.setToolTip(field.currentText())
+    field.currentTextChanged.connect(field.setToolTip)
     field.setAccessibleName(title)
     field.setFixedHeight(43)
     return field

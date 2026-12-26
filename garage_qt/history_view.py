@@ -292,6 +292,9 @@ class History(W.QWidget):
         panel.body.addLayout(
             (column if m.inner < 630 else row)(self.period, self.state, self.compare)
         )
+        self.pair_hint = paragraph("")
+        self.pair_hint.setObjectName("pairHint")
+        panel.body.addWidget(self.pair_hint)
         self.period.currentIndexChanged.connect(self.refresh)
         self.state.currentIndexChanged.connect(self.refresh)
         panel.body.addSpacing(7)
@@ -435,7 +438,18 @@ class History(W.QWidget):
             )
         ]
         self.results = results
-        self.compare.setEnabled(bool(results))
+        self.available_pairs = list(history.comparable(self.records, results))
+        self.compare.setEnabled(bool(self.available_pairs))
+        self.pair_hint.setVisible(bool(results))
+        if self.available_pairs:
+            count = len({r.session_id for r, _ in self.available_pairs})
+            self.pair_hint.setText(
+                f"Записей с подходящей ранней проверкой · {count}. Для сравнения выберите запись и адрес блока."
+            )
+        elif results:
+            self.pair_hint.setText(
+                "Для сравнения нужны две проверки одной машины с общим адресом, протоколом, источником и группами кодов."
+            )
         self.count.setText(f"{len(results)} из {len(self.records)}")
         self.reset.setVisible(
             bool(query or key != "all" or period != "all" or status != "all")
@@ -487,7 +501,7 @@ class History(W.QWidget):
     def pick_pair(self):
         from .history_forms import compare
 
-        choices = list(history.comparable(self.records, self.results))
+        choices = self.available_pairs
         if not choices:
             self.win.show_sheet(
                 "Сравнение",

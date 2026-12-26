@@ -6,13 +6,16 @@ from PySide6 import QtCore as C, QtWidgets as W
 from garage import review as m, review_store as store, review_demo, history, brief
 from garage.usb import UsbError
 from .design import column, row, CheckBox, responsive
-from .dialogs import select, paragraph, Dialog, separator, frame
-from .widgets import Button
-from .section import save_file
+from .dialogs import select, paragraph, Dialog, frame
+from .widgets import Button, widget
+from .section import save_file, session_title
 
 
 def toolbar(win, sid, study=None):
     goal = select("purpose", m.GOALS, win.review_goal, "Цель диагностики")
+
+    if win.metrics.inner >= 545:
+        goal.setMinimumWidth(210)
 
     def selected():
         win.review_goal = goal.currentData()
@@ -61,9 +64,27 @@ def related(r, records, c):
     )
 
 
+def pair_context(win, before, context):
+    """Для новой пары условия раннего сеанса читаем только из него самого."""
+    if context.previous == before.session_id:
+        return context
+    prior = saved(win, before)
+    return replace(
+        context,
+        previous=before.session_id,
+        first_phase=prior.phase,
+        first_mode=prior.mode,
+    )
+
+
 def saved_review(win, r, records):
     try:
         c = saved(win, r)
+        if r.session_id in win.pairs:
+            previous, address = win.pairs[r.session_id]
+            earlier = next((x for x in records if x.session_id == previous), None)
+            if history.compatible(earlier, r, address):
+                c = pair_context(win, earlier, c)
         other = next(
             (x for x in records if x.session_id == c.trace and store.associated(r, x)),
             None,
@@ -78,7 +99,7 @@ def saved_review(win, r, records):
         return out, m.Context()
 
 
-def show_review(win, sid, goal=None, study=None):
+def show_review(win, sid, goal=None, study=None, *, previous=None):
     from .workspace import load_owner
     from .history_view import background
 
@@ -99,9 +120,13 @@ def show_review(win, sid, goal=None, study=None):
             return
         try:
             c = saved(win, r)
+            dlg = ReviewDialog(win, r, records, book, c)
             if goal:
-                c = replace(c, goal=goal)
-            ReviewDialog(win, r, records, book, c)
+                dlg.goal.setCurrentIndex(dlg.goal.findData(goal))
+            if previous in dlg.records:
+                dlg.prior.setCurrentIndex(dlg.prior.findData(previous))
+                dlg.section("compare")
+                dlg.first_phase.setFocus()
         except UsbError as exc:
             win.notify(str(exc))
 
@@ -155,8 +180,42 @@ class ReviewDialog(Dialog):
         self.docs = {}
         self.line = column if self.inner < 510 else row
         body = column(gap=11)
+        self.sections = {}
+        self.tabs = {}
+        self.confirming = False
+        titles = {
+            "result": "Результат",
+            "inputs": "Условия",
+            "compare": "Сравнение",
+            "details": "Ответы",
+            "share": "Отчёт",
+        }
+        if self.inner < 540:
+            self.pages = select("reviewPages", titles, "result", "Раздел разбора")
+            self.pages.currentIndexChanged.connect(
+                lambda: self.section(self.pages.currentData())
+            )
+            nav = row(self.pages)
+        else:
+            nav = row(gap=5)
+            for key, title in titles.items():
+                tab = Button(
+                    "reviewTab:" + key,
+                    title,
+                    "",
+                    lambda k=key: self.section(k),
+                    height=36,
+                    pad=12,
+                )
+                tab.setCheckable(True)
+                self.tabs[key] = tab
+                nav.addWidget(tab)
+            nav.addStretch()
+        nav.setContentsMargins(self.pad, 8, self.pad, 4)
+        self.layout().insertLayout(2, nav)
         self.goal = select("goal", m.GOALS, c.goal, "Цель")
-        body.addWidget(self.goal)
+        options = self.line(self.goal)
+        body.addLayout(options)
         if item.origin == "demo":
             self.scene = select(
                 "reviewScene",
@@ -164,23 +223,26 @@ class ReviewDialog(Dialog):
                 "",
                 "Учебный пример",
             )
-            body.addWidget(self.scene)
+            options.addWidget(self.scene)
             self.scene.currentIndexChanged.connect(self.example)
         self.top = paragraph("", 16, "text")
         self.top.setObjectName("reviewHeading")
         self.top.setStyleSheet("font-size:16px;font-weight:600")
         self.source = paragraph("")
         self.info = paragraph("", 14, "text")
+        self.next_step = paragraph("", 14, "text")
+        self.next_step.setStyleSheet(
+            f"font-size:14px;font-weight:600;color:{self.theme.sky}"
+        )
         self.left = paragraph("", 13, "text")
         self.right = paragraph("", 13, "text")
         self.compare_box = frame(self.line((self.left, 1), (self.right, 1)), pad=12)
         self.help = Button("reviewNext", "", "list", self.jump)
         self.help.setMaximumWidth(self.inner - 22)
-        body.addWidget(self.top)
-        body.addWidget(self.source)
-        body.addWidget(self.compare_box)
-        body.addWidget(self.info)
-        body.addWidget(self.help)
+        self.help.setMinimumWidth(min(306, self.inner - 20))
+        self.sections["result"] = widget(
+            column(self.top, self.source, self.info, self.next_step, self.help, gap=11)
+        )
         self.symptom = select(
             "symptom",
             {"": "Без жалобы", **{k: v[0] for k, v in m.SYMPTOMS.items()}},
@@ -227,52 +289,100 @@ class ReviewDialog(Dialog):
         self.range_box = frame(
             column(self.mark, self.line(*self.bounds, self.graph)), pad=5
         )
-        body.addWidget(separator())
-        body.addWidget(self.symptom)
-        body.addWidget(self.question)
-        body.addWidget(self.detail)
-        body.addWidget(self.manual)
-        body.addWidget(
-            paragraph("Условия текущей проверки со слов владельца", 14, "text")
+        self.sections["inputs"] = widget(
+            column(
+                self.symptom,
+                self.question,
+                self.detail,
+                self.manual,
+                paragraph("Условия текущей проверки со слов владельца", 14, "text"),
+                self.line(self.phase, self.mode),
+                self.work,
+                self.trace,
+                self.range_box,
+                Button(
+                    "conditionsResult",
+                    "Посмотреть результат",
+                    "list",
+                    lambda: self.section("result"),
+                ),
+                gap=10,
+            )
         )
-        body.addLayout(self.line(self.phase, self.mode))
-        body.addWidget(self.trace)
-        body.addWidget(self.range_box)
-        body.addWidget(paragraph("Сравнение с предыдущей проверкой", 14, "text"))
-        body.addWidget(self.prior)
-        body.addWidget(self.pair_fields)
-        body.addWidget(self.work)
+        self.sections["compare"] = widget(
+            column(
+                paragraph("Предыдущая проверка той же машины", 14, "text"),
+                self.prior,
+                self.pair_fields,
+                Button(
+                    "currentConditions",
+                    "Условия текущей проверки",
+                    "edit",
+                    lambda: self.section("inputs"),
+                ),
+                self.compare_box,
+                gap=10,
+            )
+        )
         self.save = Button(
             "saveContext", "Сохранить условия и связи", "save", self.persist
         )
-        body.addWidget(self.save)
+        self.save.setFixedWidth(121 if self.inner < 510 else 235)
         self.status = paragraph("")
-        body.addWidget(self.status)
-        body.addWidget(separator())
+        self.status.setObjectName("saveStatus")
         self.rows = paragraph("", 14, "text")
         self.rows.setObjectName("reviewRows")
-        body.addWidget(self.rows)
-        body.addWidget(Button("reviewCode", "Справочник кодов", "list", self.lookup))
-        body.addWidget(paragraph("Сводка для передачи", 16, "text"))
+        self.rows.setTextInteractionFlags(
+            C.Qt.TextSelectableByKeyboard | C.Qt.TextSelectableByMouse
+        )
+        self.rows.setFocusPolicy(C.Qt.StrongFocus)
+        self.sections["details"] = widget(
+            column(
+                Button("reviewCode", "Справочник кодов", "list", self.lookup), self.rows
+            )
+        )
+        share = column(paragraph("Сводка для передачи", 16, "text"), gap=10)
         self.shop = select(
             "reviewAudience", {0: "Для владельца", 1: "Для сервиса"}, 0, "Получатель"
         )
-        body.addWidget(self.shop)
+        share.addWidget(self.shop)
         self.notes = check("Заметки", "reviewNotes")
         self.care = check("Обслуживание", "reviewCare")
         self.cost = check("Расходы", "reviewCost")
-        body.addLayout(self.line(self.notes, self.care, self.cost))
-        self.preview = paragraph("", 13, "text")
-        self.preview.setTextInteractionFlags(C.Qt.TextSelectableByMouse)
+        share.addLayout(self.line(self.notes, self.care, self.cost))
+        self.preview = paragraph("", 14, "text")
+        self.preview.setTextInteractionFlags(
+            C.Qt.TextSelectableByMouse | C.Qt.TextSelectableByKeyboard
+        )
         self.preview.setObjectName("reviewPreview")
-        body.addWidget(frame(column(self.preview)))
+
         self.copy = Button(
             "reviewCopy", "Скопировать текст", "file", self.copy_text, mode="prime"
         )
         self.pdf = Button("reviewPdf", "PDF A4", "file", self.export)
-        body.addLayout(self.line(self.copy, self.pdf))
+        share.addLayout(self.line(self.copy, self.pdf))
+        share.addWidget(frame(column(self.preview)))
+        self.sections["share"] = widget(share)
+        for part in self.sections.values():
+            body.addWidget(part)
+        body.addStretch()
+        self.discard = Button(
+            "discardReview",
+            "Не сохранять",
+            "",
+            self.discard_changes,
+            mode="danger",
+            pad=6,
+        )
+        self.cancel = Button("cancelClose", "Назад", "", self.cancel_close, pad=6)
+        self.discard.hide()
+        self.cancel.hide()
+        self.footer_layout = column(
+            self.status, row(self.save, self.discard, self.cancel, None, gap=5), gap=5
+        )
+        self.footer_layout.setContentsMargins(self.pad, 7, self.pad, 10)
         self.busy = False
-        self.goal.currentIndexChanged.connect(self.refresh)
+        self.goal.currentIndexChanged.connect(self.change_goal)
         self.symptom.currentIndexChanged.connect(self.ask)
         self.prior.currentIndexChanged.connect(self.choose_previous)
         self.trace.currentIndexChanged.connect(self.choose_trace)
@@ -292,9 +402,36 @@ class ReviewDialog(Dialog):
         for box in self.bounds:
             box.valueChanged.connect(self.refresh)
         self.load(item, records, c)
-        self.present(body, 890)
+        self.present(body, 735)
+        if c.goal in ("symptom", "repair") and not c.symptom:
+            self.section("inputs")
+
+    def section(self, key):
+        self.current = key
+        for k, page in self.sections.items():
+            page.setVisible(k == key)
+        for k, b in self.tabs.items():
+            b.setChecked(k == key)
+            b.mode = "plain" if k == key else "ghost"
+            b.update()
+        if not self.tabs:
+            with C.QSignalBlocker(self.pages):
+                self.pages.setCurrentIndex(self.pages.findData(key))
+        self.area.verticalScrollBar().setValue(0)
+
+    def change_goal(self):
+        if not self.busy:
+            self.refresh()
+            self.section("result" if self.goal.currentData() == "quick" else "inputs")
 
     def example(self):
+        if self.dirty:
+            with C.QSignalBlocker(self.scene):
+                self.scene.setCurrentIndex(self.scene.findData(self.key))
+            self.status.setText(
+                "Сначала сохраните изменения или закройте разбор без сохранения."
+            )
+            return
         key = self.scene.currentData()
         if key:
             item, first, c = review_demo.example(key)
@@ -342,10 +479,7 @@ class ReviewDialog(Dialog):
                 None: "Выберите более раннюю проверку"
                 if self.records
                 else "Нет более ранней проверки этой машины",
-                **{
-                    k: v.display_date + " · " + v.summary
-                    for k, v in self.records.items()
-                },
+                **{k: session_title(v) for k, v in self.records.items()},
             },
             c.previous,
         )
@@ -355,7 +489,7 @@ class ReviewDialog(Dialog):
                 None: "Выберите запись мониторинга вручную"
                 if self.linked
                 else "Нет связанной записи мониторинга",
-                **{k: "Мониторинг · " + v.display_date for k, v in self.linked.items()},
+                **{k: session_title(v) for k, v in self.linked.items()},
             },
             r.session_id if r.kind == "monitor" else c.trace,
         )
@@ -366,10 +500,18 @@ class ReviewDialog(Dialog):
             if r.origin == "demo"
             else "Сохранить условия и связи"
         )
+        if self.inner < 510:
+            self.save.setText("Сохранить")
+        self.save.setAccessibleName(self.save.text())
         self.fill_detail(c.detail)
         self.status.setText("")
         self.set_doc(c)
+        try:
+            self.baseline = self.inputs()
+        except ValueError:
+            self.baseline = c
         self.busy = False
+        self.section("inputs" if key == "sensors" else "result")
         self.refresh()
 
     def fill_detail(self, value):
@@ -469,10 +611,20 @@ class ReviewDialog(Dialog):
         self.trace.setVisible(self.key != "sensors")
         self.range_box.setVisible(bool(self.doc))
         self.copy.setText("Скопировать текст")
+        self.copy.setAccessibleName(self.copy.text())
+        self.dirty = not self.key and self.item.origin in ("demo", "journal")
         try:
             if self.error:
                 raise UsbError(self.error)
             c = self.inputs()
+            # Без ранее сохранённых условий выбор одной цели служит просмотром.
+            preview = (
+                not self.context.recorded
+                and replace(c, goal=self.baseline.goal) == self.baseline
+            )
+            self.dirty = self.dirty and c != self.baseline and not preview
+            if self.dirty:
+                c = replace(c, recorded="")
             item = (
                 store.monitor(self.item, self.doc)
                 if self.item.kind == "monitor" and self.doc
@@ -488,6 +640,10 @@ class ReviewDialog(Dialog):
             )
         except (ValueError, UsbError) as exc:
             self.top.setText(str(exc))
+            self.top.setAccessibleName(str(exc))
+            self.status.setText(str(exc))
+            self.html = ""
+            self.next_step.clear()
             self.source.clear()
             self.info.clear()
             self.rows.clear()
@@ -496,9 +652,24 @@ class ReviewDialog(Dialog):
             self.set_valid(False)
             return
         self.set_valid(True)
+        if not self.confirming:
+            self.status.setText(
+                "Есть несохранённые изменения"
+                if self.dirty
+                else "Предпросмотр · запись не изменяется"
+                if self.key
+                or self.item.origin == "file"
+                or (preview and c != self.baseline)
+                else "Условия сохранены. Исходные ответы не менялись."
+                if self.context.recorded
+                else "Изменений нет"
+            )
         self.out = out
-        self.top.setText(out.heading)
-        self.top.setAccessibleName(out.heading)
+        heading, issues = (
+            brief.owner_summary(item.result, out) if item.result else (out.heading, [])
+        )
+        self.top.setText(heading)
+        self.top.setAccessibleName(heading)
         self.top.setStyleSheet(
             "font-size:16px;font-weight:600;color:"
             + str(self.theme.hot if out.gaps else self.theme.text)
@@ -512,19 +683,25 @@ class ReviewDialog(Dialog):
                 x
                 for x in [
                     *out.gaps[1:],
-                    *out.facts,
+                    *issues,
+                    *(
+                        fact
+                        for fact in out.facts
+                        if not issues or not fact.startswith("Получены коды · ")
+                    ),
                     *out.limits,
                     *out.changes,
                     *(["Напоминания", *out.reminders] if out.reminders else []),
                     out.reason,
-                    out.step,
                 ]
                 if x and x != out.heading
             )
         )
+        self.next_step.setText(out.step)
         self.help.setText(
             out.action if out.reason or out.gaps else "Показать исходные ответы"
         )
+        self.help.setAccessibleName(self.help.text())
         self.rows.setText("\n".join([out.current, *out.reference, *out.technical]))
         event = self.jobs.get(c.event)
         works = [event] if event else []
@@ -540,7 +717,15 @@ class ReviewDialog(Dialog):
         self.cost.setEnabled(bool(event))
         self.care.setEnabled(bool(event))
         shop = bool(self.shop.currentData())
-        self.preview.setText(out.text(shop, extra=extra))
+        text = out.text(shop, extra=extra)
+        if issues and not shop:
+            lines = [
+                line
+                for line in text.splitlines()[1:]
+                if not line.startswith("Получены коды · ")
+            ]
+            text = "\n".join([heading, *issues, *lines])
+        self.preview.setText(text)
         self.html = brief.report(
             item,
             shop,
@@ -556,9 +741,37 @@ class ReviewDialog(Dialog):
             button.setEnabled(value)
 
     def jump(self):
-        target = self.prior if self.out.reason and not self.out.gaps else self.rows
-        self.area.ensureWidgetVisible(target, 0, 20)
-        target.setFocus()
+        compare = self.out.reason and not self.out.gaps
+        self.section("compare" if compare else "details")
+        (self.prior if compare else self.rows).setFocus(C.Qt.TabFocusReason)
+
+    def reject(self):
+        if not self.dirty:
+            return super().reject()
+        if self.confirming:
+            self.cancel_close()
+            return
+        self.confirming = True
+        self.status.setText(
+            "Сохранить изменения перед закрытием?"
+            if self.save.isEnabled()
+            else "Сохранение недоступно. Закрыть без сохранения?"
+        )
+        self.area.setEnabled(False)
+        self.discard.show()
+        self.cancel.show()
+        self.cancel.setFocus(C.Qt.TabFocusReason)
+
+    def discard_changes(self):
+        super().reject()
+
+    def cancel_close(self):
+        self.confirming = False
+        self.discard.hide()
+        self.cancel.hide()
+        self.area.setEnabled(True)
+        self.refresh()
+        self.x_button.setFocus(C.Qt.TabFocusReason)
 
     def persist(self):
         c = replace(self.inputs(), recorded=datetime.now().strftime("%d.%m.%Y %H:%M"))
@@ -570,10 +783,15 @@ class ReviewDialog(Dialog):
         except UsbError as exc:
             self.status.setText(str(exc))
             return
+        pair = self.win.pairs.get(self.item.session_id)
+        if pair and pair[0] != c.previous:
+            self.win.pairs.pop(self.item.session_id)
         self.context = c
         self.original = (self.item, self.original[1], c)
-        self.status.setText("Условия сохранены. Исходные ответы не менялись.")
+        self.baseline = c
         self.refresh()
+        if self.confirming:
+            self.accept()
 
     def plot(self):
         from .telemetry import view
@@ -606,6 +824,7 @@ class ReviewDialog(Dialog):
     def copy_text(self):
         W.QApplication.clipboard().setText(self.preview.text())
         self.copy.setText("Скопировано")
+        self.copy.setAccessibleName(self.copy.text())
 
     def export(self):
         from .reports import to_pdf

@@ -55,8 +55,25 @@ def settings(win):
     scale.currentIndexChanged.connect(
         lambda: win.settings.setValue("uiScale", scale.currentData())
     )
+    sample = paragraph("Пример текста", 14, "text")
+    sample.setObjectName("scaleSample")
+
+    def preview():
+        size = round(
+            14
+            * int(scale.currentData())
+            / int(win.initial_scale if win.initial_scale in scales else "100")
+        )
+        sample.setStyleSheet(
+            f"font-size:{size}px;font-weight:600;color:{win.theme.amber}"
+        )
+
+    scale.currentIndexChanged.connect(preview)
+    preview()
     display.body.addLayout(
-        column(paragraph("Масштаб после перезапуска"), scale, dense, gap=12)
+        column(
+            paragraph("Масштаб после перезапуска"), scale, layout(dense, sample), gap=10
+        )
     )
     hardware = Panel(m, "USB ELM327")
     usb = expand(Button("settingsUsb", "Подключение по USB", "plug", win.open_usb))
@@ -102,10 +119,15 @@ def settings(win):
             privacy,
             paragraph(privacy.toolTip()),
             paragraph(
-                "История хранится на этом компьютере. Сеансы демо исчезнут при закрытии Garage."
+                "История в папке data рядом с программой. Демо очищается при выходе."
             ),
             expand(
-                Button("storage", "Как сделать копию", "info", lambda: storage(win))
+                Button(
+                    "storage",
+                    "Папка данных и резервная копия",
+                    "info",
+                    lambda: storage(win),
+                )
             ),
             expand(Button("helpSettings", "Как пользоваться", "help", win.help_page)),
             expand(
@@ -117,7 +139,7 @@ def settings(win):
                     mode="danger",
                 )
             ),
-            gap=10,
+            gap=8,
         )
     )
     body.addLayout(layout(connection, data, gap=14))

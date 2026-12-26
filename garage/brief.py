@@ -140,6 +140,19 @@ def safe(value):
     )
 
 
+def owner_summary(result, analysis):
+    """Факты прежде технических обозначений. Не скрываем пробелы в ответах."""
+    heading = analysis.heading
+    if not result or not result.issues:
+        return heading, []
+    if not analysis.gaps and not analysis.reason:
+        heading = "Коды, полученные при проверке"
+    rows = [
+        f"{i.code} · {i.title} · {i.group} · блок {i.address}" for i in result.issues
+    ]
+    return heading, rows
+
+
 def report(
     record,
     shop=False,
@@ -169,12 +182,31 @@ def report(
     put(source(record) + " · " + record.display_date)
     if analysis is None and result and result.blocks:
         analysis = review.analyse(record)
+    issues = []
     if analysis:
-        put(analysis.heading, "h2")
-        # Карточки ниже уже содержат справочные названия и единственный связанный кадр.
+        heading, issues = (
+            (analysis.heading, []) if shop else owner_summary(result, analysis)
+        )
+        put(heading, "h2")
+        for line in issues:
+            put(line)
+        if issues:
+            put(
+                "По кодам нельзя определить неисправную деталь. Причину нужно проверить."
+            )
+        if not shop and analysis.step:
+            put("Что дальше", "h3")
+            put(analysis.step)
+            put("Условия и ограничения", "h3")
+        # Названия и стоп-кадры приведены в карточках по адресам.
         for line in analysis.text(shop).splitlines()[1:]:
-            if not line.startswith("Справочник · ") and " · Стоп-кадр " not in line:
-                put(line)
+            if line.startswith("Справочник · ") or " · Стоп-кадр " in line:
+                continue
+            if not shop and (
+                line == analysis.step or line.startswith("Получены коды · ")
+            ):
+                continue
+            put(line)
         if event:
             put("Выбранное событие · " + event.day + " · " + event.name)
     if record.origin == "demo":
@@ -215,10 +247,8 @@ def report(
         put("В прочитанных группах кодов нет. Исправность всех узлов не подтверждена.")
     if shop:
         put(PROTOCOLS.get(result.protocol, "Протокол неизвестен"))
-    elif result.issues:
-        put(
-            "Коды показывают, что зарегистрировал блок. По ним одним нельзя определить неисправную деталь."
-        )
+    elif result.issues and not analysis:
+        put("По кодам нельзя определить неисправную деталь. Причину нужно проверить.")
     if result.issues and catalog().warning:
         put(catalog().warning)
     for b in result.blocks:
@@ -235,7 +265,11 @@ def report(
             else:
                 put("Лампа и самотесты · " + field.text)
         for issue in b.issues:
-            put(f"{issue.code} · {issue.title} · {issue.group}")
+            put(
+                f"{issue.code} · {issue.group}"
+                if issues
+                else f"{issue.code} · {issue.title} · {issue.group}"
+            )
             if issue.reference:
                 put("Текущая справка · " + issue.reference)
             if record.origin == "journal":

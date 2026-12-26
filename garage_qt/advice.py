@@ -2,7 +2,7 @@
 
 from PySide6 import QtWidgets as W, QtGui as G
 from garage.brief import answer
-from .section import page, panel, buttons, split
+from .section import session_title, page, panel, buttons, split
 from .overview import Entry
 from garage.pids import PROTOCOLS
 from .dialogs import select, paragraph
@@ -36,7 +36,7 @@ def assistant(win, cards, records, sid):
     )
     choice = select(
         "context",
-        {k: x.name + " · " + x.display_date for k, x in options.items()},
+        {k: session_title(x) for k, x in options.items()},
         sid,
         "Проверка",
     )
@@ -100,6 +100,7 @@ def assistant(win, cards, records, sid):
     output.setTabChangesFocus(True)
     output.setAccessibleName("Вопросы и объяснения по выбранной проверке")
     output.setMinimumHeight(206)
+    output.setStyleSheet("font-size:14px;")
     output.setObjectName("dialogue")
     field = W.QLineEdit()
     field.setObjectName("chat")
@@ -127,12 +128,25 @@ def assistant(win, cards, records, sid):
 
             for n, (question, reply) in enumerate(messages):
                 source, *parts = reply.splitlines()
-                put(("\n\n" if n else "") + question + "\n", win.theme.amber, True)
-                put(source, win.theme.sub)
+                if n:
+                    put("\n\n", win.theme.text)
+                latest = cursor.position()
+                put(question + "\n", win.theme.amber, True)
+                warning = source.startswith(
+                    ("Проверка неполная", "Уточните", "Условия отличаются")
+                )
+                put(source, win.theme.amber if warning else win.theme.sub, warning)
                 for line in parts:
                     important = line.startswith(
                         (
                             "Чтение неполное",
+                            "Проверка неполная",
+                            "Сверьте",
+                            "Для оценки",
+                            "Выберите",
+                            "Сообщите",
+                            "Посмотреть",
+                            "Уточните",
                             "Один код",
                             "Гипотезы",
                             "Попросите проверить",
@@ -141,9 +155,18 @@ def assistant(win, cards, records, sid):
                     put(
                         ("\n\n" if important else "\n") + line,
                         win.theme.sky if important else win.theme.text,
-                        line.startswith(tuple(item.codes)),
+                        important
+                        or line.startswith(
+                            (
+                                *item.codes,
+                                "Обнаружено в этой проверке",
+                                "Показания блока",
+                            )
+                        ),
                     )
-        output.verticalScrollBar().setValue(output.verticalScrollBar().maximum())
+            cursor.setPosition(latest)
+            output.setTextCursor(cursor)
+            output.ensureCursorVisible()
         note.setEnabled(bool(messages) and item.origin != "file")
         undo.setVisible(bool(win.cleared_chats.get(sid)))
         clear_button.setEnabled(bool(messages))

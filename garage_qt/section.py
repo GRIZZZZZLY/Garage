@@ -10,6 +10,15 @@ from .overview import Panel
 from .widgets import Ink, widget
 
 
+def session_title(item):
+    """Номер различает прочитанные за одну минуту проверки. Не меняет источник."""
+    if item.origin != "journal":
+        return f"{item.name} · {item.display_date}"
+    from .history_view import summary
+
+    return f"№ {item.session_id} · {item.name} · {item.display_date} · {summary(item)}"
+
+
 def buttons(win, *items, limit=620):
     return (column if win.metrics.inner < limit else row)(*items)
 

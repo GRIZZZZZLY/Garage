@@ -8,7 +8,7 @@ from garage.pids import PROTOCOLS
 from .design import CheckBox
 from .widgets import Button
 from .dialogs import select, paragraph
-from .section import page, buttons, save_file, tabs
+from .section import session_title, page, buttons, save_file, tabs
 from .exchange import export_json, open_session
 
 
@@ -48,11 +48,20 @@ def reports(win, cards, records, book, target):
             paragraph("Нет проверок с полученными показаниями или кодами.")
         )
         root.findChild(W.QAbstractButton, "saveReport").setEnabled(False)
+        root.body.addWidget(
+            Button(
+                "reportHistory",
+                "Открыть историю",
+                "clock",
+                lambda: win.navigate("history"),
+            )
+        )
+        root.body.addStretch()
         return root
     current = target if target in choices else next(iter(choices))
     choice = select(
         "reportSelect",
-        {sid: r.name + " · " + r.display_date for sid, r in choices.items()},
+        {sid: session_title(r) for sid, r in choices.items()},
         current,
         "Проверка",
     )
@@ -106,7 +115,7 @@ def reports(win, cards, records, book, target):
         )
         root.session_id = item.session_id
         win.target_sid = item.session_id
-        title = f"В отчёте — {item.name} · {item.display_date}"
+        title = "В отчёте — " + session_title(item)
         if win.in_demo:
             win.demo_report = item.session_id
             if win.demo and win.demo.session != item.session_id:
@@ -126,13 +135,6 @@ def reports(win, cards, records, book, target):
         from .review import saved_review
 
         analysis, c = saved_review(win, item, records)
-        if item.session_id in win.pairs and not c.previous:
-            from garage import review
-
-            sid, _ = win.pairs[item.session_id]
-            earlier = choices.get(sid)
-            if review.eligible(earlier, item):
-                review.changes(analysis, earlier, item, c)
         linked = (
             book.entries(item.vehicle_id).get(c.event)
             if c.event and item.vehicle_id

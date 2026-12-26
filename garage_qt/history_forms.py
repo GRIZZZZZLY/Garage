@@ -470,20 +470,41 @@ def compare(win, after, records, address=None, before_id=None):
             rows,
             (39, 30, 31),
             narrow=dlg.narrow,
+            compare=True,
         )
     )
     body.addSpacing(17)
     body.addWidget(Ink("Что изменилось", 15, 24, bold=True))
-    from .review import saved
+    from .review import saved, pair_context
     from garage import review
 
     try:
-        c = saved(win, after)
-        if c.previous != before.session_id:
-            c = review.Context()
+        c = pair_context(win, before, saved(win, after))
         result = review.analyse(after, c, before)
         lines = [result.reason] if result.reason else []
-        lines.extend(line for line in result.changes if line.startswith(address + "/"))
+        lines.extend(
+            line
+            for line in result.changes
+            if line.startswith(address + "/")
+            and line.partition(" · ")[2] != result.reason
+        )
+        if result.reason in (
+            review.NEED_CONDITIONS,
+            review.DIFFERENT_CONDITIONS,
+            review.G32,
+        ) and review.eligible(before, after):
+            from .review import show_review
+
+            body.addWidget(
+                dlg.action(
+                    "pairConditions",
+                    "Уточнить условия",
+                    "edit",
+                    lambda: show_review(
+                        win, after.session_id, previous=before.session_id
+                    ),
+                )
+            )
     except UsbError as exc:
         lines = [str(exc)]
     for line in lines:

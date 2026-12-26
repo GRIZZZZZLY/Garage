@@ -99,6 +99,7 @@ class Window(W.QMainWindow):
         # Старые display.ini могут содержать названия прежних палитр.
         self.theme = THEMES[0]
         self.dense = self.settings.value("dense", False, type=bool)
+        self.initial_scale = str(self.settings.value("uiScale", "100"))
         self.questions = {}
         self.cleared_chats = {}
         self.report_options = {}
@@ -698,6 +699,8 @@ class Window(W.QMainWindow):
             return
         if self.sheet:
             self.sheet.reject()
+            if self.sheet:
+                return
         self.stop()
         self.lab.close()
         self.review_goal = "quick"
@@ -852,6 +855,9 @@ class Window(W.QMainWindow):
     def closeEvent(self, event):
         if self.sheet:
             self.sheet.reject()
+            if self.sheet:
+                event.ignore()
+                return
         self.lab.close()
         if self.adapter is not None:
             self.closing_usb = self.adapter.busy

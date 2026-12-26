@@ -10,7 +10,7 @@ from garage.review import eligible, private
 from .design import column, row, CheckBox
 from .widgets import Button
 from .dialogs import Dialog, paragraph, select, frame, separator
-from .section import save_file, panel
+from .section import save_file, panel, session_title
 from .review import choices
 
 
@@ -30,11 +30,14 @@ def owner_info(win, root, item, records):
         "oldVersions",
         {
             None: "Выберите запись для сравнения версий",
-            **{k: x.display_date for k, x in options.items()},
+            **{k: session_title(x) for k, x in options.items()},
         },
         None,
         "Версии в предыдущем сеансе",
     )
+    pick.setVisible(bool(options))
+    if not options:
+        body.addWidget(paragraph("Нет предыдущей сопоставимой проверки."))
     body.addWidget(pick)
     report = paragraph("", 14, "text")
     report.setObjectName("inventory")
@@ -54,6 +57,25 @@ def owner_info(win, root, item, records):
     pick.currentIndexChanged.connect(update)
     update()
     body.addWidget(report)
+    for block in item.result.blocks:
+
+        def detail(address=block.address):
+            version = private(dict(item.versions).get(address, "")) or "не получена"
+            win.show_sheet(
+                f"Ответ {address}",
+                f"Адрес ответа · {address}\nАппаратная ревизия · неизвестна\nВерсия ПО · {version}",
+            )
+
+        body.addWidget(
+            Button(
+                "version:" + block.address,
+                "Ответ " + block.address + " · подробнее",
+                "chip",
+                detail,
+                mode="link",
+                height=32,
+            )
+        )
     body.addWidget(
         paragraph(
             "Адрес сам по себе не подтверждает тип блока или его замену. Неизвестные версии не совпадают автоматически."
@@ -282,7 +304,7 @@ class CatalogDialog(Dialog):
         rows = pkg.rows if update else self.active.rows
         text = [
             f"Каталог {self.active.version} → {pkg.version} · {pkg.source} · {pkg.license}",
-            "Совместимость · Garage 4.0 · сверено со встроенной копией"
+            f"Совместимость · Garage {m.__version__} · сверено со встроенной копией"
             if update
             else "Описания будут отключены. История сохранится.",
         ]
