@@ -38,11 +38,16 @@ def storage(win):
 
 def settings(win):
     m = win.metrics
-    body = column(gap=14)
+    body = column(gap=12)
     body.setContentsMargins(m.gutter, 18, m.gutter, 16)
     body.addWidget(Ink("Настройки", 27, 34, "text", True, -1.1))
     layout = column if m.stacked else row
     display = Panel(m, "Интерфейс", name="firstPanel")
+    from .owner import mode_box
+    from .phone import Preview
+
+    display.body.addWidget(paragraph("Представление · Ctrl+M"))
+    display.body.addWidget(mode_box(win, "settingsMode"))
     dense = CheckBox("Компактные отступы")
     dense.setObjectName("density")
     dense.setChecked(win.dense)
@@ -96,12 +101,12 @@ def settings(win):
     connection = Panel(m, "Демонстрация")
     method = select("prefMethod", METHODS, win.method, "Способ подключения в демо")
     method.currentIndexChanged.connect(lambda: win.set_method(method.currentData()))
-    privacy = CheckBox("Не запоминать машину")
+    privacy = CheckBox("Не запрашивать VIN")
     privacy.setObjectName("privacyPref")
     privacy.setChecked(win.private)
     privacy.toggled.connect(win.set_private)
     privacy.setToolTip(
-        "Отключает распознавание машины по VIN в USB и запоминание машины в демо."
+        "Показания сохраняются локально. В демо выбор машины не запоминается."
     )
     body.addLayout(layout(display, hardware, gap=14))
     connection.body.addLayout(
@@ -110,6 +115,14 @@ def settings(win):
             method,
             expand(Button("connect", "Подключение в демо", "plug", win.wizard)),
             expand(Button("examples", "Учебные сценарии", "flask", win.choose_demo)),
+            expand(
+                Button(
+                    "phonePreview",
+                    "Экран телефона · макет",
+                    "flask",
+                    lambda: Preview(win),
+                )
+            ),
             gap=10,
         )
     )

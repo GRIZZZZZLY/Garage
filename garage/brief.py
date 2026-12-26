@@ -1,4 +1,4 @@
-"""Отчёт и ответы по единственной выбранной проверке. Нет доступа к устройствам."""
+"""Отчёт по единственной выбранной проверке. Нет доступа к устройствам."""
 
 from html import escape
 import re
@@ -22,107 +22,21 @@ def source(record):
     )
 
 
-def answer(record, question, previous=None, *, concise=False):
-    q = question.strip().casefold()
-    if record.result and q in [s.casefold() for s in review.QUESTIONS]:
-        return review.analyse(record, before=previous).text(
-            question=next(s for s in review.QUESTIONS if s.casefold() == q)
-        )
-    result = record.result
-    if not result:
-        return "В этой записи нет ответов базовой диагностики."
-    requested = dict.fromkeys(re.findall(r"\b[PCBU][0-3][0-9A-F]{3}\b", q.upper()))
-    issues = [x for x in result.issues if not requested or x.code in requested]
-    lines = [record.display_date + " · " + source(record)]
-    if (
-        result.status != "ok"
-        or not result.blocks
-        or any(
-            b.get(k).status not in ("ok", "empty") for b in result.blocks for k in CODES
-        )
-    ):
-        lines.append("Чтение неполное. Выводы ограничены полученными ответами.")
-    book = catalog()
-    if book.warning and (requested or issues):
-        lines.append(book.warning)
-    for code in requested:
-        if not any(i.code == code for i in issues):
-            lines.append(result.absent(code))
-            definition = book.resolve(code)
-            lines.append("Справка · " + code + " · " + definition.summary)
-            if not concise:
-                lines.append(definition.checks)
-    if requested and not issues:
-        if record.codes:
-            lines.append("Другие найденные коды — " + ", ".join(record.codes) + ".")
-        return "\n".join(lines)
-    if requested or any(
-        s in q
-        for s in (
-            "ошиб",
-            "код",
-            "итог",
-            "сервис",
-            "провер",
-            "показ",
-            "данн",
-            "кадр",
-            "измен",
-            "причин",
-            "сравн",
-        )
-    ):
-        if result.clean:
-            lines.append(
-                "Три группы прочитаны без кодов. Другие системы не оценивались."
-            )
-        if issues and not concise:
-            lines.append("Обнаружено в этой проверке")
-        for i in issues:
-            lines.append(f"{i.code} · {i.title} · {i.group} · {i.address}.")
-            if i.reference and not concise:
-                lines.append("Текущая справка · " + i.reference)
-            if concise:
-                continue
-            lines.append(
-                "Стоп-кадр · "
-                + (i.freeze or "для этого кода нет подтверждённых данных.")
-            )
-            if record.origin == "journal":
-                lines.append(i.provenance)
-            entry = i.definition
-            lines.append(entry.advice or entry.checks)
-        for b in result.blocks:
-            absent = [
-                name
-                for k, name in CODES.items()
-                if b.get(k).status not in ("ok", "empty")
+def code_details(record):
+    """Технические сведения только по зарегистрированным кодам."""
+    lines = [source(record)]
+    if catalog().warning:
+        lines.append(catalog().warning)
+    for issue in record.result.issues:
+        lines.extend(
+            [
+                f"{issue.code} · {issue.title} · {issue.status}",
+                issue.reference,
+                issue.provenance,
+                issue.freeze,
             ]
-            if absent:
-                lines.append(
-                    b.address + " · не прочитаны группы — " + ", ".join(absent) + "."
-                )
-            if "показ" in q or "данн" in q:
-                lines.append("Показания блока " + b.address)
-                lines.extend(
-                    n + " · " + b.get(f"01{pid:02X}").text
-                    for n, pid in zip(NAMES, PIDS)
-                    if f"01{pid:02X}" in b.fields
-                )
-            if not concise and compatible(previous, record, b.address):
-                lines.append(
-                    "Для оценки изменений укажите прогрев и режим обеих записей в разборе проверки."
-                )
-        if not concise:
-            lines.append(
-                "Один код не определяет неисправную деталь. Связь между кодами не установлена."
-            )
-    else:
-        lines.append(
-            "Могу объяснить полученные коды, показания и стоп-кадр. Для этого вопроса недостаточно данных."
         )
-    text = "\n".join(lines)
-    return text.replace("\u00a0", " ") if concise else text
+    return "\n".join(filter(None, lines))
 
 
 def safe(value):

@@ -59,8 +59,13 @@ def owner_page(win):
 
         from .review import toolbar
 
-        body.addLayout(toolbar(win, ctx.sid if ctx.kind == "monitor" else None))
+        if win.expert or ctx.kind == "monitor":
+            body.addLayout(toolbar(win, ctx.sid if ctx.kind == "monitor" else None))
         body.addWidget(lookup_button(win))
+        if not win.expert:
+            from .owner import purpose
+
+            body.insertLayout(0, purpose(win))
         if win.last:
             body.addWidget(
                 Button(
@@ -90,6 +95,15 @@ def owner_page(win):
             )
             from .review import toolbar
 
+            from .log_preview import button
+            from garage.history import check_from_row
+
+            body.addWidget(
+                paragraph(
+                    "В записи есть показания датчиков. Коды ошибок не запрашивались."
+                )
+            )
+            body.addWidget(button(win, lambda: check_from_row(ctx.record)))
             body.addLayout(toolbar(win, ctx.sid))
             overview(body, win.theme, ctx.record, metadata(ctx.record))
         else:

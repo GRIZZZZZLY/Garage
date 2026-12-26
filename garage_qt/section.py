@@ -6,7 +6,7 @@ from garage.usb import UsbError
 from garage.json_file import check_local
 from .design import row, column, label
 from .dialogs import fields_style, paragraph, Dialog, frame
-from .overview import Panel
+from .overview import Hero, Panel
 from .widgets import Ink, widget
 
 
@@ -34,6 +34,11 @@ def tabs(win, *items):
 
 
 class Page(W.QWidget):
+    body: W.QVBoxLayout
+    hero: Hero
+    session_id: int | str | None
+    modern: bool
+
     def __init__(self, win):
         super().__init__()
         self.owner = win

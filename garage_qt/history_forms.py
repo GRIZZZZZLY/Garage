@@ -262,6 +262,7 @@ def assign(win, record, cards):
     fresh = record.binding == "fresh"
     dlg = Dialog(win, "Новый автомобиль" if fresh else "Привязка проверки")
     fields, values = inputs(default=f"Автомобиль № {len(cards) + 1}" if fresh else "")
+    choice = None
     if fresh:
         body = column(
             notice(
@@ -310,7 +311,7 @@ def assign(win, record, cards):
         )
 
     def save():
-        key = "new" if fresh else choice.currentData()
+        key = "new" if choice is None else choice.currentData()
         if key == "new":
             data = values()
             return lambda: target.bind(sid, new=data)
@@ -327,7 +328,7 @@ def assign(win, record, cards):
     )
 
 
-def memo(win, record, cards, draft=None, *, concise=False):
+def memo(win, record, cards):
     if win.sheet:
         return
     sid = record.session_id
@@ -336,7 +337,7 @@ def memo(win, record, cards, draft=None, *, concise=False):
     field.setTabChangesFocus(True)
     field.setObjectName("memo")
     field.setAccessibleName("Наблюдения, до 800 знаков")
-    field.setPlainText(record.memo if draft is None else draft)
+    field.setPlainText(record.memo)
     field.setFixedHeight(129)
     field.setPlaceholderText("Например, вибрация на холостом ходу")
     t = win.theme
@@ -350,12 +351,6 @@ def memo(win, record, cards, draft=None, *, concise=False):
         column(Ink("Наблюдения", 13, 20, bold=True), field, counter, gap=7),
         gap=17,
     )
-    if concise:
-        body.addWidget(
-            paragraph(
-                "Добавлена краткая версия. Для точной цитаты выделите текст в переписке."
-            )
-        )
     if record.binding not in ("private", "vin"):
         body.addWidget(
             dlg.action(
@@ -378,8 +373,7 @@ def memo(win, record, cards, draft=None, *, concise=False):
         body,
         save,
         sid=sid,
-        height=(432 if record.binding in ("private", "vin") else 493)
-        + (54 if concise else 0),
+        height=(432 if record.binding in ("private", "vin") else 493),
     )
 
     def count():

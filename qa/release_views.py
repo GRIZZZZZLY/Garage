@@ -30,7 +30,7 @@ def scene(win, key):
         win.sheet.reject()
     win.change_theme(THEMES[0])
     win.shop = False
-    win.chats.clear()
+    win.set_mode(True)
     if key == "unplugged":
         win.leave_demo()
         win.navigate("home")
@@ -85,9 +85,6 @@ def scene(win, key):
                         click(win, "config:journal")
         elif key == "firmware":
             win.navigate("fw")
-        elif key in ("assistant", "answer"):
-            win.pending_question = "P0301" if key == "answer" else ""
-            win.navigate("assistant")
         else:
             raise ValueError(key)
     flush()

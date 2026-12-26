@@ -85,6 +85,7 @@ def monitor(win):
     root.body = content.body
     root.session_id = sid
     view = root.chart_view = W.QScrollArea()
+    view.setAccessibleName("Графики и параметры поездки")
     view.setFrameShape(W.QFrame.NoFrame)
     view.setSizePolicy(W.QSizePolicy.Ignored, W.QSizePolicy.Ignored)
     view.setWidgetResizable(True)
@@ -219,6 +220,7 @@ def monitor(win):
             compact=compact and not win.chart_only,
             smooth=win.smooth,
         )
+        chart.seek_limit = tl.limit
         chart.setObjectName("plot" if not charts else "overlay")
         chart.setAccessibleName(
             METRICS[metric_id][0]
@@ -656,6 +658,27 @@ def monitor(win):
             "importSeries", "Открыть серию JSON", "folder", lambda: import_series(win)
         )
     )
+
+    def share():
+        from .log_preview import open_log
+
+        if tl.live or tl.start is not None:
+            win.notify("Завершите запись и откройте сохранённые данные.")
+            return
+        from garage.diagnostic_log import Entry
+
+        open_log(
+            win,
+            entry=Entry(
+                win.lab.check(sid), markers=tuple(clip.at for clip in tl.clips)
+            ),
+            doc=series.series_doc(rows, limit=tl.limit),
+            interval=(*(tl.selection or (0, tl.limit)), tl.position),
+        )
+
+    from garage.diagnostic_log import LABEL
+
+    root.body.addWidget(Button("aiLog", LABEL, "file", share))
     root.body.addStretch()
     from .telemetry import example
 
@@ -698,7 +721,7 @@ def import_series(win):
             return
         series.validate(doc)
         values = {i: [(p[0], p[i + 1]) for p in doc["points"]] for i in range(8)}
-        view_points(win, {"Учебный файл": values}, doc["note"])
+        view_points(win, {"Учебный файл": values}, doc["note"], doc)
     except (UsbError, ValueError, OSError, TypeError, KeyError):
         win.notify("Не удалось открыть серию. Проверьте тип и содержимое файла.")
 
@@ -709,18 +732,18 @@ def trace(win, record):
         doc = series.trace_document(
             record["protocol"], data["trace"], data.get("marks", [])
         )
-        view_trace(win, doc, "Запись USB · № " + str(record["id"]))
+        view_trace(win, doc, "Запись USB · № " + str(record["id"]), record)
     except (ValueError, TypeError, KeyError, UsbError):
         win.notify("Не удалось проверить показания записи.")
 
 
-def view_trace(win, doc, caption):
+def view_trace(win, doc, caption, record=None):
     from .telemetry import view
 
-    view(win, doc, caption)
+    view(win, doc, caption, record)
 
 
-def view_points(win, groups, caption):
+def view_points(win, groups, caption, doc=None):
     dlg = Dialog(win, "Сохранённые показания", wide=True)
     keys = {
         (a, i): points
@@ -761,4 +784,9 @@ def view_points(win, groups, caption):
     choice.currentIndexChanged.connect(show)
     show()
     stack = column(paragraph(caption), choice, plot, summary)
+    if doc:
+        from .log_preview import open_log
+        from garage.diagnostic_log import LABEL
+
+        stack.addWidget(Button("aiLog", LABEL, "file", lambda: open_log(win, doc=doc)))
     dlg.present(stack, 540)

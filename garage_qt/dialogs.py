@@ -135,7 +135,7 @@ class Dialog(W.QDialog):
         self.area.setHorizontalScrollBarPolicy(C.Qt.ScrollBarAlwaysOff)
         self.area.setFrameShape(W.QFrame.NoFrame)
         self.area.viewport().setAutoFillBackground(False)
-        layout = column(header, separator(), (self.area, 1), gap=0)
+        layout = self.dialog_layout = column(header, separator(), (self.area, 1), gap=0)
         layout.setContentsMargins(1, 1, 1, 1)
         self.setLayout(layout)
         self.finished.connect(self.restore)
@@ -150,8 +150,8 @@ class Dialog(W.QDialog):
         self.area.setWidget(content)
         # После полей формы в порядке перехода по Tab.
         if hasattr(self, "footer_layout"):
-            self.layout().addWidget(separator())
-            self.layout().addLayout(self.footer_layout)
+            self.dialog_layout.addWidget(separator())
+            self.dialog_layout.addLayout(self.footer_layout)
         content.setAutoFillBackground(False)
         self.resize(self.width_px, min(height, round(self.win.height() * 0.90)))
         self.move(
@@ -264,3 +264,29 @@ class Dialog(W.QDialog):
         ):
             self.previous.setFocus()
         self.deleteLater()
+
+
+def open_child(parent, launch):
+    """Вернуть прежнюю форму, включая её несохранённые поля и прокрутку."""
+    old = parent.focusWidget()
+    win = parent.win
+    parent.hide()
+    parent.shade.hide()
+    win.sheet = None
+
+    def restore():
+        win.sheet = parent
+        parent.shade.show()
+        parent.shade.raise_()
+        parent.show()
+        parent.raise_()
+        if old is not None and isValid(old):
+            old.setFocus()
+
+    try:
+        launch()
+    finally:
+        if win.sheet:
+            win.sheet.finished.connect(restore)
+        else:
+            restore()

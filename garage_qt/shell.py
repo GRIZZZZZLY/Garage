@@ -11,15 +11,14 @@ PAGES = {
     "history": ("История", "clock"),
     "care": ("Обслуживание", "tool"),
     "reports": ("Отчёты", "file"),
-    "tune": ("Конфигурация", "sliders"),
+    "tune": ("Возможности", "sliders"),
     "fw": ("Блоки и версии ПО", "chip"),
-    "assistant": ("Помощник", "spark"),
     "settings": ("Настройки", "settings"),
 }
 GROUPS = (
     ("АВТОМОБИЛЬ", ("home", "diag", "monitor")),
     ("ЖУРНАЛ", ("history", "care", "reports")),
-    ("ИНСТРУМЕНТЫ", ("tune", "fw", "assistant")),
+    ("ИНСТРУМЕНТЫ", ("tune", "fw")),
 )
 
 
@@ -152,6 +151,12 @@ class Tool(Action):
             )
         elif name == "connection":
             title, tone = source(win)
+            if m.phone:
+                title = {
+                    "Нет подключения": "Нет связи",
+                    "Демо · Симулятор": "Демо",
+                    "Локальный журнал": "Журнал",
+                }.get(title, title)
             color = getattr(t, tone)
             box(p, self.rect(), 10, tint(color, 0.13 if self.underMouse() else 0.075))
             mark(
@@ -162,7 +167,8 @@ class Tool(Action):
                 y,
                 16,
             )
-            text(p, 32, y, title, color, 12 if m.mobile else 13, True, limit=w - 55)
+            if w > 104:
+                text(p, 32, y, title, color, 12 if m.mobile else 13, True, limit=w - 55)
             mark(p, "down", color, w - 19, y, 13)
         elif name == "demo":
             box(p, self.rect(), 18, tint(t.sky, 0.09), tint(t.sky, 0.22))
@@ -281,6 +287,10 @@ class Shell:
             0, 0, W.QSizePolicy.Expanding, W.QSizePolicy.Minimum
         )
         bar.addItem(self.trailing)
+        from .owner import mode_box
+
+        self.mode = mode_box(win, "viewMode")
+        bar.addWidget(self.mode)
         bar.addWidget(self.scenarios)
         self.separator = widget(row(self.divider))
         self.separator.layout().setContentsMargins(5, 0, 5, 0)
@@ -321,6 +331,14 @@ class Shell:
         self.connection.setFixedWidth(
             min(268, m.inner - 150) if m.phone else 252 if m.mobile else 320
         )
+        self.mode.setFixedWidth(128 if m.phone else 156)
+        if m.phone:
+            self.connection.setFixedWidth(max(36, min(196, m.inner - 248)))
+        elif m.mobile:
+            self.connection.setFixedWidth(max(65, min(246, m.inner - 449)))
+        else:
+            self.connection.setFixedWidth(max(100, min(320, m.inner - 477)))
+        self.bell.setVisible(not m.phone)
         self.bell.setFixedWidth(31 if m.phone else 37)
         for item in (self.separator, self.help):
             item.setVisible(not m.mobile)
@@ -331,6 +349,11 @@ class Shell:
 
     def refresh(self):
         win = self.win
+        with C.QSignalBlocker(self.mode):
+            self.mode.setCurrentIndex(int(win.expert))
+        for key in ("fw", "tune", "reports"):
+            self.tabs[key].setVisible(win.expert)
+        self.groups[-1].setVisible(win.expert)
         self.rule.setStyleSheet(f"background:{win.theme.rule}")
         self.divider.setStyleSheet(f"background:{win.theme.stroke}")
         title, _ = source(win)
@@ -346,12 +369,9 @@ class Shell:
             if win.in_demo
             else "Открыть демо Renault Logan II"
         )
+        active_page = "diag" if win.page == "reports" and not win.expert else win.page
         for group in (self.tabs, self.mobile):
             for key, item in group.items():
-                if key == "tune":
-                    title = "Конфигурация" if win.in_demo else "Возможности"
-                    item.setText(title)
-                    item.setAccessibleName(title)
                 if key == "diag":
                     title = PAGES[key][0]
                     if win.demo:
@@ -361,7 +381,7 @@ class Shell:
                     item.setAccessibleName(title)
                     item.setToolTip(title)
                 item.setChecked(
-                    win.page == key or (key == "more" and win.page not in group)
+                    active_page == key or (key == "more" and active_page not in group)
                 )
         for parent in (self.rail, self.top, self.bottom):
             parent.update()

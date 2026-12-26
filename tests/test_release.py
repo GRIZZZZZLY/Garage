@@ -384,4 +384,4 @@ class Offline(Base):
             self.assertNotIn("TESTCAR", doc)
             self.assertNotIn("<script>", doc)
             self.assertNotIn("текст", brief.report(r, shop))
-        self.assertIn("недостаточно", brief.answer(r, "что на луне"))
+        self.assertFalse(hasattr(brief, "answer"))

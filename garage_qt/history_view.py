@@ -233,6 +233,8 @@ class History(W.QWidget):
             return
         self.placeholder.hide()
         self.cards, self.records = values
+        # Индекс относится только к текущей загрузке журнала.
+        self.pair_index = list(history.comparable(self.records, self.records))
         self.search_index = {r.session_id: history.search_text(r) for r in self.records}
         w = self.win
         m = w.metrics
@@ -283,6 +285,11 @@ class History(W.QWidget):
                 "codes": "С кодами",
                 "clean": "Кодов нет",
                 "partial": "Неполное чтение",
+                "cancelled": "Отменённые",
+                "interrupted": "Прерванные",
+                "error": "С ошибкой чтения",
+                "monitor": "Записи датчиков",
+                "supported": "Списки параметров",
             },
             status,
             "Результат проверки",
@@ -428,17 +435,19 @@ class History(W.QWidget):
                     and r.result.clean
                 )
                 or (
-                    status == "partial"
-                    and (
-                        r.status != "ok"
-                        or not r.result
-                        or not (r.codes or r.result.clean)
-                    )
+                    status in {"partial", "cancelled", "interrupted", "error"}
+                    and r.status == status
                 )
+                or (status in {"monitor", "supported"} and r.kind == status)
             )
         ]
         self.results = results
-        self.available_pairs = list(history.comparable(self.records, results))
+        visible_ids = {r.session_id for r in results}
+        self.available_pairs = [
+            (r, address)
+            for r, address in self.pair_index
+            if r.session_id in visible_ids
+        ]
         self.compare.setEnabled(bool(self.available_pairs))
         self.pair_hint.setVisible(bool(results))
         if self.available_pairs:

@@ -85,6 +85,17 @@ def check(path):
         name.startswith("api-ms-win-") for name in names
     )
     modules = archive.open_embedded_archive("PYZ.pyz").toc
+    assert "garage_qt.advice" not in modules
+    assert {
+        "garage_qt.owner",
+        "garage.diagnostic_log",
+        "garage_qt.log_preview",
+        "garage_qt.dashboard",
+        "garage.experience",
+        "garage_qt.experience",
+        "garage_qt.phone",
+    } <= modules.keys()
+    assert not any("garage-4.6/" in name or "CASES.json" in name for name in names)
     assert not any(Path(n).stem.startswith(("sedan", "hatch")) for n in names)
     from windows.resources import TERMS, REFERENCE
 

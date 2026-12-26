@@ -96,6 +96,16 @@ class Diagnosis(W.QWidget):
         self.body = column(gap=m.gap)
         self.body.setContentsMargins(m.gutter, 20 if m.compact else 24, m.gutter, 38)
         self.setLayout(self.body)
+        if win.details_only:
+            self.body.addWidget(
+                Button(
+                    "backSimple",
+                    "К простому результату",
+                    "list",
+                    lambda: win.show_details(False),
+                    mode="link",
+                )
+            )
         self.header()
         if self.result.status != "ok" and self.study.origin != "journal":
             message = STATES[self.result.status]
@@ -243,6 +253,9 @@ class Diagnosis(W.QWidget):
         from .review import toolbar
 
         self.body.addLayout(toolbar(win, self.session_id, self.study))
+        from .log_preview import button, item_for
+
+        self.body.addLayout(row(button(win, lambda: item_for(win, self.study)), None))
         if self.study.origin == "journal":
             self.summary()
 

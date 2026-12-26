@@ -90,22 +90,23 @@ class Audit(unittest.TestCase):
         self.assertTrue(expected)
         self.assertEqual(list(history.comparable(records[::-1], results)), expected)
 
-    def test_specific_question_and_incomplete_reading(self):
+    def test_lookup_and_incomplete_reading(self):
         r = check(1)
-        text = brief.answer(r, "Есть ли ошибка p0420?")
-        self.assertIn("P0420 в полученных ответах не найден", text)
-        self.assertIn("P0301", text)
-        self.assertNotIn("компрессия", text)
-        partial = brief.answer(check(2, "partial"), "P0420 и P0301")
-        self.assertIn("неполное", partial)
-        self.assertIn("P0420", partial)
-        self.assertIn("P0301", partial)
-        self.assertNotIn("без кодов", partial)
-        self.assertIn("U0123", brief.answer(check(3, "ok"), "код U0123"))
+        self.assertIn("P0420 в полученных ответах не найден", r.result.absent("P0420"))
+        self.assertIn("P0301", brief.code_details(r))
+        self.assertNotIn("компрессия", r.result.absent("P0420"))
+        partial = check(2, "partial")
+        text = partial.result.absent("P0420")
+        self.assertIn("неполная", text)
+        self.assertIn("P0420", text)
+        self.assertIn("P0301", partial.codes)
+        self.assertNotIn("без кодов", text)
+        self.assertIn("U0123", check(3, "ok").result.absent("U0123"))
 
-    def test_short_answer_keeps_source_codes_and_units(self):
-        text = brief.answer(check(1), "Показания", concise=True)
-        self.assertLessEqual(len(text), 800)
-        for key in ("Учебные", "P0133", "P0301", "7E8", "7E9", "км/ч", "об/мин"):
+    def test_log_keeps_source_codes_and_units(self):
+        from garage.diagnostic_log import render, Entry
+
+        text = render([Entry(check(1))]).text
+        for key in ("УЧЕБНЫЕ", "P0133", "P0301", "7E8", "7E9", "км/ч", "об/мин"):
             self.assertIn(key, text)
-        self.assertEqual(history.clean(text, 800, multiline=True), text)
+        self.assertGreater(len(text), 800)

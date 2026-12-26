@@ -374,6 +374,7 @@ class Reports(W.QWidget):
         self.options = []
         self.selectors = []
         self.report = None
+        active = -1
         for trip in w.car.trips():
             name = SCENES[trip["scenario"]]
             if trip["id"] == w.trip.id:

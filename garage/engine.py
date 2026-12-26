@@ -520,7 +520,9 @@ def _run(
                 and exc.status in ("nodata", "unable")
             ):
                 reason = "Ответил адаптер. Автомобиль не ответил.\n" + reason
-            raise UsbError(reason, status=getattr(exc, "status", "error")) from None
+            error = UsbError(reason, status=getattr(exc, "status", "error"))
+            error.attempt = session
+            raise error from None
     if session.match and session.match.vehicle:
         from .identity import attach
 

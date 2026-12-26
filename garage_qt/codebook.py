@@ -28,6 +28,10 @@ class Codebook(Dialog):
         self.query.setObjectName("codeQuery")
         self.query.setMaxLength(150)
         self.query.setClearButtonEnabled(True)
+        clear = self.query.findChild(W.QToolButton)
+        if clear:
+            clear.setMinimumSize(24, 24)
+            clear.setAccessibleName("Очистить поиск")
         self.query.setAccessibleName("Код или часть описания")
         self.query.setPlaceholderText("Код или текст, например P0301 или пропуски")
         self.query.setMinimumWidth(0)

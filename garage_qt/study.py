@@ -104,10 +104,9 @@ class Study:
                 "schema_version" not in self.record.keys()
                 or self.record["schema_version"] == 2
             )
-            if modern:
-                current = check_from_row(self.record)
+            current = check_from_row(self.record) if modern else None
             for row in self.rows:
-                if modern:
+                if current is not None:
                     if not compatible(check_from_row(row), current, issue.address):
                         continue
                 elif (

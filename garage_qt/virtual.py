@@ -124,7 +124,7 @@ def configuration(win):
     key = win.config_profile or (win.demo.profile if win.demo else None)
     root = page(
         win,
-        "Конфигурация" if win.metrics.inner < 423 else "Конфигурация · Симулятор",
+        "Возможности" if win.metrics.inner < 423 else "Возможности · Симулятор",
         "Симулятор · Изменение реальных настроек исключено",
     )
     from .catalog import launch

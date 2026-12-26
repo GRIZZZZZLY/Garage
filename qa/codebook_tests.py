@@ -64,7 +64,7 @@ class CodebookTests(WizardCase):
         self.load.assert_not_called()
         self.assertEqual(self.dev.sent, [])
 
-    def test_D03_card_history_assistant_and_pdf(self):
+    def test_D03_card_history_log_and_pdf(self):
         self.dev.responses["03"] = b"7E8 04 43 01 07 00\r7E9 02 43 00"
         self.dev.responses["020200"] = b"7E8 05 42 02 00 07 00\r7E9 05 42 02 00 00 00"
         item = self.poll()
@@ -84,11 +84,15 @@ class CodebookTests(WizardCase):
             "совпадает",
         ):
             self.assertIn(word, texts(self.w.sheet))
-        self.click("ask:P0700")
+        self.w.sheet.findChild(W.QAbstractButton, "aiLog").click()
         self.settle()
-        answer = self.w.active.findChild(W.QPlainTextEdit, "dialogue").toPlainText()
-        self.assertIn(title, answer)
-        self.assertIn("OBDScanner", answer)
+        text = self.w.sheet.preview.toPlainText()
+        self.assertIn(title, text)
+        self.assertIn("OBDScanner", text)
+        self.w.sheet.reject()
+        flush()
+        self.w.sheet.reject()
+        flush()
         self.w.navigate("history")
         self.settle()
         self.w.active.history.search.setText("управления КПП")
@@ -140,22 +144,9 @@ class CodebookTests(WizardCase):
         self.capture("missing")
         dlg.reject()
         flush()
-        self.w.navigate("assistant")
-        self.settle()
-        field = self.w.active.findChild(W.QLineEdit, "chat")
-        field.setText("Что означает P0301?")
-        QTest.keyClick(field, C.Qt.Key_Return)
-        flush()
-        reply = self.w.active.findChild(W.QPlainTextEdit, "dialogue").toPlainText()
-        for word in (
-            "Чтение неполное",
-            "не получен в прочитанных группах",
-            "Справка",
-            "P0420",
-            codes.MEANINGS["P0301"],
-        ):
-            self.assertIn(word, reply)
-        self.assertNotIn("Кодов нет", reply)
+        self.assertIn(codes.MEANINGS["P0301"], missing)
+        self.assertIn("P0420", brief.code_details(item))
+        self.assertNotIn("Кодов нет", missing)
         self.assertEqual(self.log.read_bytes(), before)
         self.assertEqual(history.catalog()[1][0].codes, ("P0420",))
         for shop in (True, False):

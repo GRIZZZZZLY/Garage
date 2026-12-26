@@ -97,11 +97,17 @@ class Window(W.QMainWindow):
         self.lib = library
         self.settings = C.QSettings(str(preferences), C.QSettings.IniFormat)
         # Старые display.ini могут содержать названия прежних палитр.
+        from .owner import preference
+
+        self.details_only = False
+        self.expert = preference(self.settings)
+        self.settings.setValue("viewMode", "expert" if self.expert else "owner")
+        self.deferred_mode = None
+        self.review_symptom = ""
+        self.return_details = None
         self.theme = THEMES[0]
         self.dense = self.settings.value("dense", False, type=bool)
         self.initial_scale = str(self.settings.value("uiScale", "100"))
-        self.questions = {}
-        self.cleared_chats = {}
         self.report_options = {}
         self.demo_reviews = {}
         self.review_goal = "quick"
@@ -115,7 +121,6 @@ class Window(W.QMainWindow):
         self.owner_reminders = []
         self.lab = Simulation()
         self.pairs = {}
-        self.chats = {}
         self.category = "Все"
         self.shop = False
         self.selection = Selection()
@@ -124,7 +129,6 @@ class Window(W.QMainWindow):
         self.workspace = None
         self.target_car = None
         self.target_sid = None
-        self.pending_question = ""
         self.config_tab = "functions"
         self.training_config = {}
         self.config_profile = None
@@ -178,6 +182,15 @@ class Window(W.QMainWindow):
     def eventFilter(self, obj, event):
         kind = event.type()
         if (
+            kind == C.QEvent.KeyPress
+            and event.key() == C.Qt.Key_M
+            and event.modifiers() == C.Qt.ControlModifier
+            and isinstance(obj, W.QWidget)
+            and obj.window() in (self, self.sheet, self.adapter)
+        ):
+            self.set_mode(not self.expert)
+            return True
+        if (
             kind in (C.QEvent.KeyPress, C.QEvent.MouseButtonPress)
             and isinstance(obj, W.QWidget)
             and obj.window() == self
@@ -227,6 +240,44 @@ class Window(W.QMainWindow):
                 for line in content.findChildren(W.QBoxLayout):
                     if line.property("breakpoint"):
                         reflow(line, self.metrics.inner)
+
+    def set_mode(self, expert):
+        if self.adapter:
+            self.deferred_mode = expert
+            self.adapter.note.setText(
+                "Представление изменится после закрытия окна подключения. Остановка доступна."
+            )
+            self.shell.refresh()
+            return
+        if self.expert == expert:
+            return
+        self.details_only = False
+        self.expert = expert
+        self.settings.setValue("viewMode", "expert" if expert else "owner")
+        self.settings.sync()
+        self.shell.refresh()
+        if self.sheet:
+            if hasattr(self.sheet, "mode_changed"):
+                self.sheet.mode_changed()
+            self.sheet.finished.connect(self.refresh_mode)
+        else:
+            self.refresh_mode()
+
+    def refresh_mode(self, *_):
+        if self.sheet:
+            return
+        if self.page in ("home", "diag", "settings") and not self.library_page:
+            self.redraw(preserve=True)
+        elif self.page in ("fw", "tune", "reports") and not self.expert:
+            self.return_details = (self.page, self.target_sid, self.target_car)
+            if (
+                self.target_sid
+                and not self.in_demo
+                and self.target_sid != self.selection.sid
+            ):
+                self.open_session(self.target_sid)
+            else:
+                self.navigate("diag")
 
     def set_density(self, dense):
         self.settings.setValue("dense", dense)
@@ -335,10 +386,14 @@ class Window(W.QMainWindow):
         self.navigate(page, workspace=True)
 
     def navigate(self, page, *, workspace=False, library=False):
+        if page == "assistant":
+            page = "diag" if self.demo or self.selection.sid else "home"
+            workspace = library = False
         if page not in PAGES:
             raise ValueError("Раздел не найден")
         self.stop()
         self.selection.new_request()
+        self.details_only = False
         self.library_page = library
         if not workspace:
             self.target_sid = self.target_car = None
@@ -348,9 +403,7 @@ class Window(W.QMainWindow):
                 self.target_sid = self.selection.sid
                 self.target_car = self.selection.vehicle
         self.workspace = (
-            page
-            if not library and page in ("reports", "assistant", "care", "fw", "tune")
-            else None
+            page if not library and page in ("reports", "care", "fw", "tune") else None
         )
         self.page = page
         self.diagnosis = None
@@ -475,7 +528,18 @@ class Window(W.QMainWindow):
             if home or detail or history
             else C.Qt.ScrollBarAsNeeded
         )
-        if self.page == "settings":
+        if (
+            not self.expert
+            and not self.library_page
+            and (home or (detail and not self.details_only))
+        ):
+            from .owner import overview
+
+            area.setVerticalScrollBarPolicy(C.Qt.ScrollBarAsNeeded)
+            if home and not self.in_demo and not preserve:
+                self.load_latest()
+            content = self.active = overview(self)
+        elif self.page == "settings":
             content = self.active = settings(self)
         elif self.page == "monitor" and self.demo:
             from .monitor import monitor
@@ -492,7 +556,7 @@ class Window(W.QMainWindow):
             if self.page == "diag" and not preserve:
                 self.load_latest()
             content = self.active = owner_page(self)
-        elif self.page in ("reports", "assistant", "care", "fw", "tune") and (
+        elif self.page in ("reports", "care", "fw", "tune") and (
             self.workspace == self.page or self.in_demo
         ):
             from .workspace import section
@@ -563,10 +627,11 @@ class Window(W.QMainWindow):
         actions = [
             (
                 k,
-                "Возможности" if k == "tune" and not self.in_demo else PAGES[k][0],
+                PAGES[k][0],
                 lambda page=k: self.navigate(page),
             )
             for k in tuple(PAGES)[4:]
+            if self.expert or k in ("care", "settings")
         ]
         self.show_sheet(
             "Ещё", "Разделы Garage", *actions, ("help", "Справка", self.help_page)
@@ -611,6 +676,8 @@ class Window(W.QMainWindow):
     def start_demo(self):
         if not self.in_demo:
             self.stop()
+            self.pre_demo_goal = (self.review_goal, self.review_symptom)
+            self.return_details = None
             self.previous = (
                 self.page,
                 self.active,
@@ -642,12 +709,7 @@ class Window(W.QMainWindow):
         self.demo_reviews.clear()
         self.review_goal = "quick"
         self.lab.reset()
-        for cache in (
-            self.questions,
-            self.cleared_chats,
-            self.report_options,
-            self.chats,
-        ):
+        for cache in (self.report_options,):
             for key in list(cache):
                 if not isinstance(key, int):
                     del cache[key]
@@ -683,6 +745,8 @@ class Window(W.QMainWindow):
         self.show_result(sid)
 
     def show_result(self, sid, *, archive=False):
+        if self.demo and self.demo.vehicle_id != self.lab.record(sid).vehicle_id:
+            self.review_goal, self.review_symptom = "quick", ""
         self.target_car = self.target_sid = None
         self.demo_report = sid
         self.shop = False
@@ -690,7 +754,7 @@ class Window(W.QMainWindow):
         self.demo = self.lab.record(sid)
         self.archive = archive or sid != self.lab.live
         self.demo_metric = 0
-        self.navigate("home")
+        self.navigate("home" if self.expert else "diag")
         if not archive and self.demo.binding == "fresh":
             identify(self)
 
@@ -702,8 +766,11 @@ class Window(W.QMainWindow):
             if self.sheet:
                 return
         self.stop()
+        self.details_only = False
         self.lab.close()
         self.review_goal = "quick"
+        self.review_symptom = ""
+        self.return_details = None
         self.demo = None
         self.archive = False
         self.scroll = self.normal
@@ -720,6 +787,7 @@ class Window(W.QMainWindow):
             self.target_car,
         ) = self.previous
         self.previous = None
+        self.review_goal, self.review_symptom = self.pre_demo_goal
         old = self.training.takeWidget()
         old.deleteLater()
         if not page and (
@@ -756,6 +824,8 @@ class Window(W.QMainWindow):
         if self.in_demo != (study.origin == "demo"):
             return
         self.stop()
+        if not self.diagnosis or self.diagnosis[0].session != study.session:
+            self.details_only = False
         self.library_page = study.origin == "trip"
         if study.origin in ("file", "journal"):
             self.selection.choose(study, study.record)
@@ -764,6 +834,15 @@ class Window(W.QMainWindow):
         self.page = "diag"
         self.diagnosis = (study, tab, address or study.result.blocks[0].address)
         self.redraw()
+
+    def show_details(self, enabled):
+        """Смена глубины одного результата не меняет предпочтение владельца."""
+        self.details_only = enabled
+        self.redraw()
+        name = "backSimple" if enabled else "technical"
+        button = self.active.findChild(W.QAbstractButton, name) if self.active else None
+        if button:
+            button.setFocus(C.Qt.FocusReason.TabFocusReason)
 
     def return_to_record(self):
         study = self.diagnosis[0]
@@ -837,6 +916,9 @@ class Window(W.QMainWindow):
         self.adapter = None
         dlg.deleteLater()
         self.selection.stage = "idle"
+        if self.deferred_mode is not None:
+            value, self.deferred_mode = self.deferred_mode, None
+            self.set_mode(value)
         if self.closing_usb and self.selection.link != "uncertain":
             self.closing_usb = False
             C.QTimer.singleShot(0, self.close)

@@ -43,6 +43,16 @@ def reports(win, cards, records, book, target):
         Button("importSession", "Открыть JSON", "folder", lambda: open_session(win)),
         Button("saveReport", "Сохранить HTML", "save", lambda: html(), mode="prime"),
     )
+    if not win.expert:
+        root.body.addWidget(
+            Button(
+                "backToCheck",
+                "Вернуться к результату",
+                "diag",
+                lambda: win.navigate("diag"),
+                mode="link",
+            )
+        )
     if not choices or (target is not None and target not in choices):
         root.body.addWidget(
             paragraph("Нет проверок с полученными показаниями или кодами.")
@@ -235,6 +245,11 @@ def reports(win, cards, records, book, target):
         buttons(win, tabs(win, owner, service), None, notes, care, cost, limit=800)
     )
     controls.addWidget(choice)
+    from .log_preview import button as log_button
+
+    controls.addWidget(
+        log_button(win, lambda: choices[choice.currentData()], records=records)
+    )
     controls.addWidget(context)
     warning.setMinimumHeight(20)
     root.body.addWidget(warning)

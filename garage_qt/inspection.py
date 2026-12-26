@@ -156,9 +156,18 @@ class Inspections(W.QWidget):
         line.addStretch()
         tools = responsive(w)
         tools.addWidget(self.analyse)
+        from .log_preview import button
+        from garage.history import check_from_row
+
+        self.log_button = button(
+            w,
+            lambda: (
+                check_from_row(self.selected) if self.selected is not None else None
+            ),
+        )
+        tools.addWidget(self.log_button)
         for key, title in (
             ("reports", "Отчёты"),
-            ("assistant", "Помощник"),
             ("care", "Обслуживание"),
             ("fw", "Сведения о ПО"),
         ):
@@ -320,6 +329,7 @@ class Inspections(W.QWidget):
                 )
             except (ValueError, TypeError, AttributeError, RecursionError):
                 pass
+        self.log_button.setEnabled(record is not None)
         self.analyse.setVisible(basic or not self.trace.isHidden())
         if basic:
             try:

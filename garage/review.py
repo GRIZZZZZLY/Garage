@@ -64,7 +64,7 @@ MODE = {
     "moving": "В движении",
     "off": "Двигатель выключен",
 }
-QUESTIONS = ("Что изменилось?", "Каких данных не хватает?", "Что сообщить сервису?")
+
 GROUP = {"03": "сохранённым", "07": "ожидающим", "0A": "постоянным"}
 NEED_CONDITIONS = "Уточните прогрев и режим двигателя в обеих записях"
 DIFFERENT_CONDITIONS = "Условия отличаются. Сверьте прогрев и режим двигателя"
@@ -319,29 +319,13 @@ class Review:
             return "Выбрать сопоставимую запись"
         return self.step
 
-    def text(self, shop=False, question="", extra=()):
+    def text(self, shop=False, extra=()):
         lines = [self.heading, self.source, self.title, self.owner]
-        if question == QUESTIONS[0]:
-            lines.extend(
-                self.changes
-                or [
-                    self.reason
-                    or "Выберите более раннюю проверку той же машины и укажите условия обеих записей."
-                ]
-            )
-        elif question == QUESTIONS[1]:
-            lines.extend(
-                self.gaps + self.limits
-                or ["Пробелов в проверенных группах не обнаружено."]
-            )
-        else:
-            lines += (
-                self.gaps + self.facts + self.limits + self.changes + self.reference
-            )
-            if self.previous:
-                lines += ["Изменения с выбранной проверки", self.previous, self.current]
-            if shop or question == QUESTIONS[2]:
-                lines += [self.previous, self.current, *self.technical]
+        lines += self.gaps + self.facts + self.limits + self.changes + self.reference
+        if self.previous:
+            lines += ["Изменения с выбранной проверки", self.previous, self.current]
+        if shop:
+            lines += [self.previous, self.current, *self.technical]
         lines.extend([self.reason, self.action, self.step, *extra])
         return private("\n".join(dict.fromkeys(x for x in lines if x)))
 
@@ -409,6 +393,7 @@ def signals(out, r, c, sym, doc, caption):
         out.limits.append(
             "Нет выбранного участка мониторинга. Доступны только отдельные ответы."
         )
+    points = []
     if doc is not None:
         series.check_trace(doc)
         if (

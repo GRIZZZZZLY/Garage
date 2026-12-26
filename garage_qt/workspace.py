@@ -49,10 +49,6 @@ def make(win, section, cards, records, book):
         return service(win, cards, records, book, car)
     if section == "reports":
         return reports(win, cards, records, book, sid)
-    if section == "assistant":
-        from .advice import assistant
-
-        return assistant(win, cards, records, sid)
     from .systems import firmware
 
     return firmware(win, records, sid)
@@ -89,16 +85,15 @@ def section(win):
             child = make(win, key, *data)
             root.session_id = win.target_sid
             layout.addWidget(child)
-            if key != "assistant":
-                layout.addWidget(
-                    Button(
-                        "library",
-                        "Учебная библиотека",
-                        "folder",
-                        lambda: win.library(key),
-                        mode="link",
-                    )
+            layout.addWidget(
+                Button(
+                    "library",
+                    "Учебная библиотека",
+                    "folder",
+                    lambda: win.library(key),
+                    mode="link",
                 )
+            )
 
         background(root, load_owner, ready)
     root.modern = True
@@ -155,10 +150,6 @@ def choose_session(win, key, records, sid):
         body.addWidget(
             Button("importSession", "Открыть JSON", "folder", lambda: open_session(win))
         )
-    if key == "assistant":
-        from .codebook import lookup_button
-
-        body.addWidget(lookup_button(win))
     root.body.addStretch()
     return root
 

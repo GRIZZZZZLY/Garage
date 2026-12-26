@@ -102,8 +102,12 @@ class Profile:
     confirmed: bool = False
 
 
+def code_token(text):
+    return re.sub(r"(?<!\w)[Рр](?=[0-3][a-fA-F0-9]{3}(?!\w))", "P", text)
+
+
 def normalize(text):
-    return " ".join(text.casefold().replace("ё", "е").split())
+    return " ".join(code_token(text).casefold().replace("ё", "е").split())
 
 
 def _builtin(code, alternate=""):
@@ -129,7 +133,7 @@ class Catalog:
     warning: str = ""
 
     def resolve(self, code, *, profile=None, rules=None):
-        code = code.strip().upper()
+        code = code_token(code.strip()).upper()
         # Марочные описания передаются только при доказанном совпадении всей версии.
         if (
             rules

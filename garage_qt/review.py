@@ -11,7 +11,7 @@ from .widgets import Button, widget
 from .section import save_file, session_title
 
 
-def toolbar(win, sid, study=None):
+def toolbar(win, sid, study=None, narrow=False):
     goal = select("purpose", m.GOALS, win.review_goal, "Цель диагностики")
 
     if win.metrics.inner >= 545:
@@ -46,7 +46,7 @@ def toolbar(win, sid, study=None):
             ),
         ),
         None,
-        limit=545,
+        limit=99999 if narrow else 545,
     )
 
 
@@ -123,6 +123,13 @@ def show_review(win, sid, goal=None, study=None, *, previous=None):
             dlg = ReviewDialog(win, r, records, book, c)
             if goal:
                 dlg.goal.setCurrentIndex(dlg.goal.findData(goal))
+            if (
+                not win.expert
+                and win.review_symptom
+                and dlg.goal.currentData() == "symptom"
+                and not c.recorded
+            ):
+                dlg.symptom.setCurrentIndex(dlg.symptom.findData(win.review_symptom))
             if previous in dlg.records:
                 dlg.prior.setCurrentIndex(dlg.prior.findData(previous))
                 dlg.section("compare")
@@ -240,8 +247,36 @@ class ReviewDialog(Dialog):
         self.help = Button("reviewNext", "", "list", self.jump)
         self.help.setMaximumWidth(self.inner - 22)
         self.help.setMinimumWidth(min(306, self.inner - 20))
+        from .log_preview import open_log
+        from garage.diagnostic_log import LABEL
+
+        self.share_log = Button(
+            "aiLog",
+            LABEL,
+            "file",
+            lambda: open_log(
+                win,
+                self.item,
+                context=self.inputs(),
+                doc=self.doc,
+                records=[*self.records.values(), *self.linked.values()],
+                interval=(self.inputs().left, self.inputs().right) if self.doc else (),
+            ),
+        )
+        self.mode_button = Button(
+            "reviewMode", "", "", lambda: win.set_mode(not win.expert), mode="link"
+        )
         self.sections["result"] = widget(
-            column(self.top, self.source, self.info, self.next_step, self.help, gap=11)
+            column(
+                self.top,
+                self.source,
+                self.info,
+                self.next_step,
+                self.help,
+                self.share_log,
+                self.mode_button,
+                gap=11,
+            )
         )
         self.symptom = select(
             "symptom",
@@ -320,6 +355,9 @@ class ReviewDialog(Dialog):
                     "edit",
                     lambda: self.section("inputs"),
                 ),
+                Button(
+                    "personalHistory", "Личная история и осмотры", "list", self.personal
+                ),
                 self.compare_box,
                 gap=10,
             )
@@ -362,6 +400,7 @@ class ReviewDialog(Dialog):
         self.pdf = Button("reviewPdf", "PDF A4", "file", self.export)
         share.addLayout(self.line(self.copy, self.pdf))
         share.addWidget(frame(column(self.preview)))
+        share.addWidget(Button("reportLog", LABEL, "file", self.share_log.click))
         self.sections["share"] = widget(share)
         for part in self.sections.values():
             body.addWidget(part)
@@ -597,6 +636,9 @@ class ReviewDialog(Dialog):
             m.event_stamp(self.jobs.get(v(self.work))) if goal == "repair" else "",
         )
 
+    def mode_changed(self):
+        self.refresh()
+
     def refresh(self):
         if self.busy:
             return
@@ -697,12 +739,35 @@ class ReviewDialog(Dialog):
                 if x and x != out.heading
             )
         )
+        self.mode_button.setText(
+            "Обычный режим" if self.win.expert else "Экспертный режим"
+        )
+        self.mode_button.setAccessibleName(self.mode_button.text())
+        if not self.win.expert:
+            from .owner import owner_result
+
+            heading, rows = owner_result(item, out)
+            self.top.setText(heading)
+            self.top.setAccessibleName(heading)
+            self.info.setText("\n".join(rows))
         self.next_step.setText(out.step)
         self.help.setText(
             out.action if out.reason or out.gaps else "Показать исходные ответы"
         )
         self.help.setAccessibleName(self.help.text())
-        self.rows.setText("\n".join([out.current, *out.reference, *out.technical]))
+        self.rows.setText(
+            "\n".join(
+                [
+                    out.current,
+                    "Что не удалось проверить",
+                    *(out.gaps or ["Нет пропусков в запрошенных группах"]),
+                    *out.reference,
+                    "Для сервиса",
+                    brief.code_details(item),
+                    *out.technical,
+                ]
+            )
+        )
         event = self.jobs.get(c.event)
         works = [event] if event else []
         extra = []
@@ -737,6 +802,7 @@ class ReviewDialog(Dialog):
         )
 
     def set_valid(self, value):
+        self.share_log.setEnabled(value)
         for button in (self.save, self.copy, self.pdf, self.help):
             button.setEnabled(value)
 
@@ -803,23 +869,15 @@ class ReviewDialog(Dialog):
 
         self.child_view(lambda: Codebook(self.win, self.item.result))
 
-    def child_view(self, open_child):
-        old = self.focusWidget()
-        self.hide()
-        self.shade.hide()
-        self.win.sheet = None
-        open_child()
+    def personal(self):
+        from .experience import Personal
 
-        def restore():
-            self.win.sheet = self
-            self.shade.show()
-            self.shade.raise_()
-            self.show()
-            self.raise_()
-            if old:
-                old.setFocus()
+        self.child_view(lambda: Personal(self))
 
-        self.win.sheet.finished.connect(restore)
+    def child_view(self, open_child_fn):
+        from .dialogs import open_child
+
+        open_child(self, open_child_fn)
 
     def copy_text(self):
         W.QApplication.clipboard().setText(self.preview.text())

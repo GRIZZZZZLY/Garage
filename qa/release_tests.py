@@ -226,30 +226,16 @@ class Release(WindowCase):
             "Не проверено",
         )
 
-    def test_assistant(self):
+    def test_code_and_report_isolation(self):
         w = self.w
         scene(w, "freeze")
-        click(w, "ask:P0301")
-        sid = w.demo.session
-        entry = w.active.findChild(W.QLineEdit, "chat")
-        self.assertIn("компрессия", w.chats[sid][-1][1])
-        entry.setText("P0133")
-        QTest.keyClick(entry, C.Qt.Key_Return)
-        self.assertIn("кислорода", w.chats[sid][-1][1])
-        click(w, "prompt")
-        self.assertEqual(len(w.chats[sid]), 2)
-        old = w.lab.check(sid).memo
-        click(w, "noteChat")
-        QTest.keyClick(w.sheet, C.Qt.Key_Escape)
-        flush()
-        self.assertEqual(w.lab.check(sid).memo, old)
-        click(w, "clearChat")
-        self.assertFalse(w.chats[sid])
+        self.assertTrue(w.sheet.findChild(W.QAbstractButton, "aiLog"))
+        w.sheet.reject()
         w.example("ok")
         w.navigate("assistant")
-        self.assertNotIn(
-            "P0301", w.active.findChild(W.QPlainTextEdit, "dialogue").toPlainText()
-        )
+        self.assertEqual(w.page, "diag")
+        self.assertFalse(w.active.result.issues)
+        w.navigate("reports")
         click(w, "report:shop")
         self.assertNotIn("P0301", w.active.html)
         self.load.assert_not_called()

@@ -64,6 +64,7 @@ class WindowCase(Base):
 
     def open(self):
         w = Window(self.lib, self.ini)
+        w.set_mode(True)
         w.setAttribute(C.Qt.WA_DontShowOnScreen)
         w.show()
         w.activateWindow()

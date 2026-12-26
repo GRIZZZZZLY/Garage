@@ -396,6 +396,7 @@ def service(win, cards, records, book, vehicle):
     if not selected:
         budget.addWidget(paragraph("Нет расходов по этому фильтру."))
     due = panel(win, right, "Напоминания")
+    due.addWidget(paragraph("По всем работам автомобиля, независимо от периода."))
     jobs = book.scheduled(vehicle, car.km)
     group = None
     for k, j in jobs:

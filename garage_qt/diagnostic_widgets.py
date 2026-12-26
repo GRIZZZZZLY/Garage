@@ -6,7 +6,7 @@ from garage.obd import FROZEN, LIVE
 from .design import column, label, row
 from .dialogs import Dialog, notice, paragraph, separator
 from .overview_data import METRICS
-from .widgets import Ink
+from .widgets import Ink, Button
 
 
 def table(
@@ -177,16 +177,12 @@ def issue_dialog(win, study, a):
             body.addWidget(paragraph("●    " + value, 13, "text", 35))
     if study.origin in ("file", "trip") or (win.demo and not win.demo.linked):
         body.addWidget(paragraph("Сопоставимая история недоступна."))
-    question_button = None
-    if study.origin in ("demo", "journal"):
+    from .log_preview import open_log
+    from garage.diagnostic_log import LABEL
 
-        def ask():
-            win.pending_question = a.code
-            win.extra("assistant", sid=study.session)
-
-        question_button = dlg.action(
-            "ask:" + a.code, "Спросить о " + a.code, "spark", ask, full=False
-        )
+    body.addWidget(
+        Button("aiLog", LABEL, "file", lambda: open_log(win, study=study, focus=a.code))
+    )
     dlg.footer(
         body,
         "diag",
@@ -196,7 +192,6 @@ def issue_dialog(win, study, a):
         180,
         back=lambda: win.diagnose(study, "log", a.address),
         cancel="Журнал блока",
-        extra=question_button,
     )
     height = 850 if a.freeze else 678
     dlg.present(body, height)

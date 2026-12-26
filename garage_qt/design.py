@@ -161,7 +161,11 @@ def btn(text, fn=None, primary=False):
 
 
 class CheckBox(W.QCheckBox):
-    """Контрастная отметка на светлом и тёмном фоне."""
+    """Контрастная отметка с областью нажатия по всей строке."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.setMinimumHeight(24)
 
     def hitButton(self, pos):
         return self.rect().contains(pos)

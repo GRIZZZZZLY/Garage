@@ -140,6 +140,13 @@ class Capture:
         self.lock = Lock()
         self.start = None
         self.marks = []
+        self.points = []
+
+    def snapshot(self):
+        """Срез готовых ответов. После добавления точка больше не изменяется."""
+        with self.lock:
+            now = monotonic() - self.start if self.start is not None else None
+            return tuple(self.points), tuple(self.marks), now
 
     def mark(self):
         with self.lock:
@@ -153,6 +160,7 @@ def acquire(device, session, cancel):
     capture = session.capture or Capture()
     with capture.lock:
         capture.marks.clear()
+        capture.points.clear()
         start = capture.start = monotonic()
     try:
         _acquire(device, session, cancel, start)
@@ -183,7 +191,11 @@ def _acquire(device, session, cancel, start):
                 return
             item = sample(device, session.protocol, cancel, pid, addresses)
             at = round(monotonic() - start, 6)
-            session.trace.append(dict(t=at, **item))
+            point = dict(t=at, **item)
+            session.trace.append(point)
+            if session.capture is not None:
+                with session.capture.lock:
+                    session.capture.points.append(point)
             i = PIDS.index(pid)
             lines = []
             for addr, value in item["values"].items():

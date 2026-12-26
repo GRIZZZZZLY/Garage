@@ -66,7 +66,7 @@ def main():
                 issue = item.result.issues[0]
                 assert issue.code == "P0700" and issue.saved
                 for text in (
-                    brief.answer(item, issue.code),
+                    brief.code_details(item),
                     brief.report(item),
                     brief.report(item, True),
                 ):

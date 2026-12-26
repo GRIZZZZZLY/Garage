@@ -123,7 +123,7 @@ class WizardCase(WindowCase):
 
 class First(WizardCase):
     def test_G01(self):
-        """Десять разделов, нет имён машин, значений или обращений к портам."""
+        """Девять разделов, нет имён машин, значений или обращений к портам."""
         self.shot("start")
         for key in PAGES:
             self.w.navigate(key)
@@ -224,7 +224,7 @@ class First(WizardCase):
         self.settle()
         self.assertIn("Доступность настроек неизвестна", texts(w.active))
         self.shot("features")
-        for key in ("reports", "assistant", "monitor", "history", "diag"):
+        for key in ("reports", "monitor", "history", "diag"):
             w.navigate(key)
             self.settle()
             self.assertEqual(w.selection.sid, item.session_id)
@@ -452,7 +452,7 @@ class First(WizardCase):
         root.deleteLater()
 
     def test_G19(self):
-        """В обоих отчётах и ответах помощника совпадают описания трёх кодов. Для P1337 нет догадки."""
+        """В обоих отчётах и подробностях кодов совпадают описания трёх кодов. Для P1337 нет догадки."""
         for code in ("P0301", "P0133", "P0420", "P1337"):
             self.dev.responses["03"] = (
                 f"7E8 04 43 01 {code[1:3]} {code[3:]}\r7E9 02 43 00".encode()
@@ -463,7 +463,7 @@ class First(WizardCase):
             self.assertEqual(bool(issue.reference), code != "P1337")
             self.assertEqual("Нет проверенной" in issue.title, code == "P1337")
             for doc in (
-                brief.answer(item, code),
+                brief.code_details(item),
                 brief.report(item),
                 brief.report(item, True),
             ):

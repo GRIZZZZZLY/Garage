@@ -303,17 +303,16 @@ def _changes(row, proof, reviews):
     )
     if modern and row["vehicle_id"] is None:
         return "Предыдущей сопоставимой сверки нет."
-    if modern:
-        from .history import check_from_row, compatible
+    from .history import check_from_row, compatible
 
-        after = check_from_row(row)
+    after = check_from_row(row) if modern else None
     rows = (
         session_rows(row["profile"]) if row["profile"] is not None else all_sessions()
     )
     for old in rows:
         if old["id"] >= row["id"] or old["id"] not in reviews:
             continue
-        if modern and not compatible(check_from_row(old), after, address):
+        if after is not None and not compatible(check_from_row(old), after, address):
             continue
         past, matched, _ = _saved(old, reviews[old["id"]])
         if (

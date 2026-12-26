@@ -50,6 +50,10 @@ def _exercise(tmp, info):
     previous.sync()
     with closing(Library(path)) as db:
         w = Window(db, prefs)
+        assert not w.expert
+        w.set_mode(True)
+        assert w.expert and len(PAGES) == 9
+        info["views"] = 2
         assert w.windowTitle().startswith(f"Garage {__version__} ")
         w.setAttribute(C.Qt.WA_DontShowOnScreen)
         w.resize(1240, 800)
@@ -196,8 +200,31 @@ def _exercise(tmp, info):
             and w.sheet.findChild(W.QComboBox, "secondChannel").currentData() == 1
         )
         assert any("Пропусков 3" in x.text() for x in w.sheet.findChildren(W.QLabel))
+        from garage_qt.dashboard import Panel
+
+        graphs = w.sheet
+        graphs.findChild(W.QAbstractButton, "panel").click()
+        app.processEvents()
+        panel = w.sheet.findChild(Panel)
+        assert panel and len(panel.points) == 48 and panel.marks == (17.5,)
+        w.sheet.reject()
+        app.processEvents()
+        assert w.sheet is graphs
+        info["dashboard"] = True
         w.sheet.reject()
         info["telemetry"] = True
+        from garage_qt.phone import Preview
+
+        phone = Preview(w)
+        phone.begin()
+        phone.pin.setText(phone.code)
+        phone.unlock()
+        assert "7E9" in phone.title.text()
+        phone.revoke()
+        assert not phone.result.text() and not phone.timer.isActive()
+        phone.reject()
+        app.processEvents()
+        info["phone_demo"] = True
         assert w.findChild(W.QAbstractButton, "themeQuick") is None
         click("includeZero")
         assert 0 in w.active.chart.ticks
@@ -236,12 +263,14 @@ def _exercise(tmp, info):
         assert units(w, w.lab.check(w.demo.session))["SRS"]["status"] == "Нет ответа"
         w.navigate("fw")
         assert w.active.findChild(W.QComboBox, "fwSelect")
-        w.navigate("assistant")
-        click("ask:P0301")
-        click("clearChat")
-        assert not w.chats[w.demo.session]
-        click("undoChat")
-        assert "компрессия" in w.chats[w.demo.session][0][1]
+        w.navigate("diag")
+        click("aiLog")
+        assert C.QThreadPool.globalInstance().waitForDone(5000)
+        app.processEvents()
+        assert "P0301" in w.sheet.payload.text and w.sheet.copy_all.isEnabled()
+        w.sheet.reject()
+        app.processEvents()
+        info["log_preview"] = True
         w.navigate("tune")
         click("setting:comfort")
         click("preview")

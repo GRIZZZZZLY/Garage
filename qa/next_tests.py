@@ -106,32 +106,20 @@ class Garage24(WindowCase):
                 self.assertEqual(w.active.km.text(), "84620")
         self.load.assert_not_called()
 
-    def test_draft_and_undo_by_session(self):
+    def test_no_conversation_state(self):
         w = self.w
-        scene(w, "answer")
-        sid = w.demo.session
-        field = self.control(W.QLineEdit, "chat")
-        field.setText("Почему изменились обороты?")
-        self.size(911, 512)
-        self.assertEqual(
-            self.control(W.QLineEdit, "chat").text(), "Почему изменились обороты?"
-        )
-        click(w, "clearChat")
-        self.assertFalse(w.chats[sid])
-        self.size(390, 844)
-        click(w, "undoChat")
-        self.assertIn("P0301", self.control(W.QPlainTextEdit, "dialogue").toPlainText())
-        ctx = self.control(W.QComboBox, "context")
-        other = next(
-            ctx.itemData(i) for i in range(ctx.count()) if ctx.itemData(i) != sid
-        )
-        self.choose("context", other)
-        self.assertFalse(self.control(W.QLineEdit, "chat").text())
-        self.choose("context", sid)
-        self.assertTrue(self.control(W.QLineEdit, "chat").text())
+        scene(w, "owner")
+        for size in [(911, 512), (390, 844)]:
+            self.size(*size)
+            self.assertIsNone(w.active.findChild(W.QLineEdit, "chat"))
+            self.assertNotIn("assistant", w.tabs)
         w.reset_demo()
-        self.assertNotIn(sid, w.questions)
-        self.assertFalse(w.chats)
+        self.assertFalse(
+            any(
+                hasattr(w, k)
+                for k in ("questions", "chats", "cleared_chats", "pending_question")
+            )
+        )
 
     def test_reports_private_by_default(self):
         w = self.w

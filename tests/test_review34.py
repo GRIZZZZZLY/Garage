@@ -16,8 +16,8 @@ class TestReview(unittest.TestCase):
         self.assertIn("При повторном чтении P0420 не получен", out.text())
         self.assertNotIn("P0301 не получен", out.text())
         self.assertIn("ПО неизвестно", out.text(True))
-        for q in m.QUESTIONS:
-            self.assertTrue(out.text(question=q).startswith(out.heading))
+        for shop in (True, False):
+            self.assertTrue(out.text(shop).startswith(out.heading))
         self.assertNotIn(
             "не ответил по ожидающим", m.analyse(demo.sample("complete"), c).text()
         )

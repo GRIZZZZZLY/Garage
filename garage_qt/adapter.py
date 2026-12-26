@@ -22,6 +22,7 @@ from garage.usb import BAUDS, check_adapter, CloseError, UsbError
 from garage.usb_report import export_last
 from .dialogs import Dialog, frame, notice, pairs, paragraph, select, symbol
 from .widgets import Ink, Button
+from . import connection_help as guide
 from .simulation import CASES, METHODS, PORTS, RATES
 from .overview_data import number
 from .design import (
@@ -65,6 +66,10 @@ class Adapter(W.QDialog):
             min(830, parent.width(), screen.width() - 30),
             min(610, parent.height(), screen.height() - 60),
         )
+        self.owner_mode = not parent.expert
+        self.prior_ports = None
+        self.scanned = False
+        self.auto_rate = False
         self.context = parent.selection
         self.ticket = self.context.ticket
         self.context.stage = "choose"
@@ -96,14 +101,15 @@ class Adapter(W.QDialog):
         self.old.toggled.connect(self.legacy)
         self.profile.hide()
         self.port.currentIndexChanged.connect(self.changed)
+        self.port.currentIndexChanged.connect(lambda: guide.suggest(self))
         self.baud.currentIndexChanged.connect(self.changed)
         self.profile.currentIndexChanged.connect(self.controls)
-        self.scan_button = btn("Найти адаптер", self.scan)
+        self.scan_button = btn("Найти адаптер", self.scan, self.owner_mode)
         self.probe_button = btn("Проверить адаптер", self.probe, True)
         self.maps = btn("Список параметров", self.poll)
         self.basic = btn("Считать данные", lambda: self.poll(basic=True), True)
         self.bookmark = btn("Заметил проблему", self.mark)
-        self.recording = None
+        self.recording = self.live_panel = None
         self.capture = btn("Запись 60 с", self.record)
         self.duration = W.QSpinBox()
         self.duration.setObjectName("seconds")
@@ -116,6 +122,8 @@ class Adapter(W.QDialog):
             lambda n: self.capture.setText(f"Запись {n} с")
         )
         self.tests = CheckBox("Лампа и самотесты · 0101")
+        if self.owner_mode:
+            self.tests.setText("Проверить индикатор двигателя и самотесты")
         self.tests.setToolTip(
             "Один раз при чтении или записи, если блок заявил поддержку."
         )
@@ -147,6 +155,23 @@ class Adapter(W.QDialog):
         self.result.setPlainText(
             "Порты не запрашивались. Для просмотра результатов откройте «История»."
         )
+        self.failure_entry = None
+        from garage.diagnostic_log import LABEL
+
+        self.log_button = btn(LABEL, self.share_failure)
+        self.log_button.setObjectName("aiLog")
+        self.log_button.hide()
+        self.manual = btn("Настроить вручную")
+        self.manual.setCheckable(True)
+        self.manual.setChecked(not self.owner_mode)
+        self.manual.toggled.connect(self.adjust)
+        self.manual.setVisible(self.owner_mode)
+        self.preset = select(
+            "observation", {k: k for k in guide.SETS}, "Общий набор", "Набор наблюдений"
+        )
+        self.preset.currentIndexChanged.connect(self.choose_set)
+        self.record_hint = label("", "muted", True)
+        self.choose_set()
         self.stop_button = btn("Отменить", self.stop)
         self.close_button = btn("Закрыть", self.reject)
         frame = W.QVBoxLayout(self)
@@ -163,58 +188,106 @@ class Adapter(W.QDialog):
             self.lines.append(layout)
             return layout
 
+        self.steps = label(
+            "1   Подключить адаптер       2   Считать данные       3   Посмотреть результат",
+            "heading",
+            True,
+        )
+        self.steps.setVisible(self.owner_mode)
+        self.step_hint = label(
+            "Если автомобиль поддерживает, эта опция покажет состояние лампы и готовность самопроверок. Без неё эти данные останутся неизвестными.",
+            "muted",
+            True,
+        )
+        if parent.review_symptom == "lamp":
+            self.step_hint.setText("Горит Check Engine? " + self.step_hint.text())
+            self.step_hint.setStyleSheet("color:" + parent.theme.amber)
+        self.step_hint.setVisible(self.owner_mode)
+        self.speed_hint = label("", "muted", True)
+        self.speed_hint.hide()
+        self.more_sensors = btn("Записать показания датчиков")
+        self.more_sensors.setCheckable(True)
+        self.more_sensors.setChecked(not self.owner_mode or parent.page == "monitor")
+        self.more_sensors.setVisible(self.owner_mode)
+        self.more_sensors.toggled.connect(self.adjust)
+        self.duration_title = label("Длительность")
+        self.available_hint = label(
+            "В запись попадут только заявленные датчики каждого блока. Лампа и самотесты читаются один раз, если отмечены.",
+            "muted",
+            True,
+        )
+        self.read_step = card(
+            label(
+                "Что проверить" if self.owner_mode else "2    Чтение с автомобиля",
+                "heading",
+                True,
+            ),
+            label(
+                "Разовая проверка · обороты, температура, скорость, три группы кодов и стоп-кадр № 0. Список параметров и запись от 1 до 600 секунд запускаются отдельно.",
+                "muted",
+                True,
+            ),
+            self.step_hint,
+            line(self.remember, self.tests, None, self.basic),
+            label(
+                "Приватный режим. VIN не запрашивается. Измерения останутся в журнале."
+                if parent.private
+                else "Измерения сохраняются в журнале. При распознавании сохраняются паспорт и локальный признак без самого VIN.",
+                "muted",
+                True,
+            ),
+            self.more_sensors,
+            self.preset,
+            self.record_hint,
+            line(
+                self.maps,
+                None,
+                self.sensors,
+                self.duration_title,
+                self.duration,
+                self.capture,
+            ),
+            self.options,
+            self.available_hint,
+        )
         arrange(
             lay,
+            self.steps,
             card(
-                label("1    Проверка адаптера", "heading"),
+                label(
+                    "Выберите USB-адаптер"
+                    if self.owner_mode
+                    else "1    Проверка адаптера",
+                    "heading",
+                ),
+                self.manual,
+                self.speed_hint,
                 line(
                     self.scan_button, (self.port, 1), (self.baud, 1), self.probe_button
                 ),
                 label(
-                    "Сверьте порт и скорость по инструкции. Проверка отправляет только ATI и закрывает порт.",
+                    "Найдите адаптер. При нескольких устройствах сравните список до и после подключения. Поиск не открывает порты."
+                    if self.owner_mode
+                    else "Сверьте порт и скорость по инструкции. Проверка отправляет только ATI и закрывает порт.",
                     "muted",
                     True,
                 ),
             ),
-            card(
-                label("2    Чтение с автомобиля", "heading", True),
-                label(
-                    "Разовая проверка · обороты, температура, скорость, три группы кодов и стоп-кадр № 0. Список параметров и запись от 1 до 600 секунд запускаются отдельно.",
-                    "muted",
-                    True,
-                ),
-                line(self.remember, self.tests, None, self.basic),
-                label(
-                    "Приватный режим. VIN не запрашивается. Измерения останутся в журнале."
-                    if parent.private
-                    else "Измерения сохраняются в журнале. При распознавании сохраняются паспорт и локальный признак без самого VIN.",
-                    "muted",
-                    True,
-                ),
-                line(
-                    self.maps,
-                    None,
-                    self.sensors,
-                    label("Длительность"),
-                    self.duration,
-                    self.capture,
-                ),
-                self.options,
-                label(
-                    "В запись попадут только заявленные датчики каждого блока. Лампа и самотесты читаются один раз, если отмечены.",
-                    "muted",
-                    True,
-                ),
-                self.note,
-            ),
+            self.read_step,
+            self.note,
             line(self.old, (self.profile, 1), None, self.history, self.export),
             (self.result, 1),
+            self.log_button,
             line(self.modify, self.retry),
         )
         scroll.setWidget(pane)
+        self.setup_scroll = scroll
         frame.addWidget(scroll, 1)
         frame.addLayout(line(self.bookmark, None, self.stop_button, self.close_button))
         self.legacy(False)
+        self.adjust()
+        if self.owner_mode:
+            self.old.hide()
         for b in self.findChildren(W.QPushButton):
             b.setAutoDefault(False)
         self.scan_button.setFocus()
@@ -249,6 +322,37 @@ class Adapter(W.QDialog):
         i, j = self.port.currentIndex(), self.baud.currentIndex()
         if 0 <= i < len(self.ports) and 0 <= j < len(BAUDS):
             return self.ports[i], BAUDS[j]
+
+    def adjust(self):
+        manual = self.manual.isChecked() or not self.owner_mode
+        self.port.setVisible(manual)
+        self.probe_button.setVisible(bool(self.ports) or manual)
+        self.baud.setVisible(manual)
+        self.maps.setVisible(manual)
+        show = self.more_sensors.isChecked()
+        for w in (self.preset, self.record_hint, self.capture, self.available_hint):
+            w.setVisible(show)
+        for w in (self.duration, self.duration_title, self.sensors):
+            w.setVisible(manual and show)
+        self.options.setVisible(manual and show and self.sensors.isChecked())
+
+    def choose_set(self):
+        choices = guide.SETS[self.preset.currentText()]
+        for pid, field in self.params.items():
+            field.setChecked(pid in choices)
+        self.record_hint.setText(
+            " · ".join(series.NAMES[series.PIDS.index(pid)] for pid in choices)
+            + ". Доступность проверяется перед записью. Графики откроются после сохранения."
+        )
+
+    def share_failure(self):
+        if self.busy or self.failure_entry is None:
+            return
+        from .log_preview import open_log
+
+        self.hide()
+        dlg = open_log(self.parent(), entry=self.failure_entry)
+        dlg.finished.connect(self.show)
 
     def sensor_count(self):
         self.sensors.setText(
@@ -297,8 +401,31 @@ class Adapter(W.QDialog):
         elif self.ports:
             note = "Выберите порт и скорость по инструкции к адаптеру."
         else:
-            note = "Нажмите «Найти адаптер». Поиск не открывает порт."
+            note = (
+                "Повторите поиск после подключения адаптера."
+                if self.scanned
+                else "Нажмите «Найти адаптер». Поиск не открывает порт."
+            )
         self.note.setText(note)
+        if self.owner_mode:
+            self.scan_button.setObjectName(
+                "" if self.selection() or self.verified else "primary"
+            )
+            self.scan_button.style().polish(self.scan_button)
+            self.probe_button.setVisible(bool(self.ports) or self.manual.isChecked())
+            self.read_step.setVisible(
+                self.verified is not None
+                or self.busy
+                and self.kind not in ("scan", "probe")
+            )
+            self.scan_button.setText(
+                "Повторить поиск"
+                if self.scanned and not self.ports
+                else "Найти адаптер"
+            )
+        self.more_sensors.setEnabled(free)
+        self.manual.setEnabled(free)
+        self.preset.setEnabled(free and not self.old.isChecked())
 
     def retry_step(self):
         if self.selection():
@@ -307,6 +434,19 @@ class Adapter(W.QDialog):
             self.scan()
 
     def changed(self):
+        if self.sender() is self.baud:
+            self.auto_rate = False
+        if (
+            self.owner_mode
+            and self.scanned
+            and not self.busy
+            and self.speed_hint.isVisible()
+        ):
+            self.speed_hint.setText(
+                "Сверьте порт и скорость перед проверкой."
+                if self.selection()
+                else "Выберите порт и скорость по инструкции."
+            )
         self.verified = None
         self.remember.setChecked(False)
         if not self.busy:
@@ -318,8 +458,10 @@ class Adapter(W.QDialog):
         if self.busy:
             return
         self.verified = None
+        self.prior_ports = self.ports if self.scanned else None
         self.ports = ()
         self.port.clear()
+        self.baud.setCurrentIndex(-1)
         self.start(
             "scan", lambda: discover("usb"), "Получаем список портов без открытия…"
         )
@@ -332,7 +474,7 @@ class Adapter(W.QDialog):
         port, baud = selection
         if not confirm(
             self,
-            "Проверить адаптер?",
+            "Проверить связь с выбранным USB-адаптером? Данные автомобиля пока не запрашиваются.",
             f"{port.name} · {baud} бит/с\n\nЭто порт USB ELM327? Открыть его, один раз запросить версию командой ATI и закрыть?",
         ):
             return
@@ -353,6 +495,11 @@ class Adapter(W.QDialog):
                 if ok
                 else "Сейчас нельзя поставить метку. Дождитесь начала записи показаний."
             )
+
+            self.live_panel.notice.setText(self.note.text())
+            self.live_panel.notice.setVisible(not ok)
+            if ok:
+                self.live_panel.update_points(*self.recording.snapshot())
 
     def record(self):
         if (
@@ -389,6 +536,15 @@ class Adapter(W.QDialog):
 
         self.tests.setChecked(False)
         self.sensors.setChecked(False)
+        from .dashboard import Panel
+
+        if self.live_panel is not None:
+            self.layout().removeWidget(self.live_panel)
+            self.live_panel.deleteLater()
+        self.live_panel = Panel(self.parent(), live=True)
+        self.layout().insertWidget(0, self.live_panel, 1)
+        self.setup_scroll.hide()
+        self.bookmark.setEnabled(True)
         self.recording = Capture()
         self.stop_button.setText("Остановить")
         self.start(
@@ -436,6 +592,13 @@ class Adapter(W.QDialog):
         tests = basic and key is None and self.tests.isChecked()
         if tests:
             plan += ", лампу и самотесты (0101) при заявленной поддержке"
+        if vin and not confirm(
+            self,
+            "Узнать автомобиль по VIN?",
+            "Распознавание добровольное. Без VIN доступны обычные показания и коды. Разрешить отдельные запросы распознавания?",
+        ):
+            self.remember.setChecked(False)
+            vin = False
         if vin:
             plan += ", поддержку VIN (0900) и при наличии VIN (0902) для локального распознавания"
         if not confirm(
@@ -515,6 +678,8 @@ class Adapter(W.QDialog):
             return
         self.retry.hide()
         self.modify.hide()
+        self.failure_entry = None
+        self.log_button.hide()
         if kind == "read":
             self.attempted = True
             self.context.choose()
@@ -528,25 +693,42 @@ class Adapter(W.QDialog):
         self.cancel = cancel
         self.controls()
         self.result.setPlainText(caption)
+        if kind == "read":
+            self.steps.setText("2   Ждём ответ автомобиля")
+        if kind == "probe":
+            self.steps.setText("1   Проверяем адаптер")
         if kind in ("read", "probe"):
-            self.findChild(W.QScrollArea).ensureWidgetVisible(self.result)
+            self.setup_scroll.ensureWidgetVisible(self.result)
         try:
             Thread(target=_work, args=(self.out, task), daemon=False).start()
         except RuntimeError:
             self.out.put((False, UsbError("Не удалось запустить операцию.")))
         self.timer.start(30)
+        if self.recording is not None:
+            self.stop_button.setFocus()
 
     def finish(self):
+        if self.recording is not None and self.live_panel.ready():
+            self.live_panel.update_points(*self.recording.snapshot())
         while not self.updates.empty():
             line = self.updates.get_nowait()
             if self.cancel and not self.cancel.is_set():
                 self.result.setPlainText(line)
+                if self.kind == "read":
+                    if "закрываем порт" in line:
+                        self.steps.setText("3   Сохраняем результат")
+                    elif "Читаем" in line or "Запись" in line:
+                        self.steps.setText("2   Считываем данные")
         try:
             ok, result = self.out.get_nowait()
         except Empty:
             return
         self.timer.stop()
         self.stop_button.setText("Отменить")
+        if self.recording is not None:
+            self.live_panel.update_points(*self.recording.snapshot())
+            self.live_panel.hide()
+            self.setup_scroll.show()
         self.recording = None
         self.busy = False
         cancelled = self.cancel and self.cancel.is_set()
@@ -575,20 +757,29 @@ class Adapter(W.QDialog):
             if not isinstance(result, CloseError):
                 result = "Операция отменена. Активного подключения нет."
         elif ok and self.kind == "scan":
-            self.ports = result
-            self.port.addItems([p.name for p in result])
-            self.port.setCurrentIndex(0 if len(result) == 1 else -1)
-            result = (
-                "Найден один порт. Сверьте его и укажите скорость."
-                if len(result) == 1
-                else "Выберите порт и скорость вручную."
-                if result
-                else "Доступных портов нет."
-            )
+            self.scanned = True
+            result = guide.found(self, result)
+            self.speed_hint.setText(result)
+            self.speed_hint.setVisible(self.owner_mode and bool(self.ports))
+            if self.owner_mode:
+                self.manual.setChecked(
+                    bool(self.ports) and (len(self.ports) != 1 or not self.selection())
+                )
+                if self.selection():
+                    self.speed_hint.setText(
+                        self.port.currentText()
+                        + " · "
+                        + self.baud.currentText()
+                        + " бит/с. "
+                        + result
+                    )
         elif ok and self.kind == "probe" and self.probing == self.selection():
             self.verified = self.probing
+            guide.remember(self)
+            self.steps.setText("2   Считать данные · адаптер ответил")
             self.context.stage = "consent"
-            self.findChild(W.QScrollArea).ensureWidgetVisible(self.basic)
+            self.read_step.show()
+            self.setup_scroll.ensureWidgetVisible(self.basic)
         elif ok and isinstance(result, Session):
             self.session = result
             match = result.match
@@ -617,7 +808,17 @@ class Adapter(W.QDialog):
             self.complete()
             return
         elif not ok:
+            self.failure_entry = guide.attempt(result)
+            self.log_button.setVisible(self.failure_entry is not None)
+            self.steps.setText("Проверка не завершена")
+            if self.owner_mode and not isinstance(result, CloseError):
+                result = guide.failure(result)
             if not isinstance(result, CloseError):
+                self.retry.setText(
+                    "Повторить поиск"
+                    if self.kind == "scan"
+                    else "Повторить проверку адаптера"
+                )
                 self.retry.show()
                 self.modify.show()
         self.result.setPlainText(str(result))
@@ -625,7 +826,7 @@ class Adapter(W.QDialog):
         if self.verified:
             self.basic.setFocus()
         if not ok:
-            self.findChild(W.QScrollArea).ensureWidgetVisible(self.result)
+            self.setup_scroll.ensureWidgetVisible(self.result)
         if isinstance(result, CloseError):
             for item in (self.probe_button, self.scan_button, self.port, self.baud):
                 item.setEnabled(False)
@@ -714,6 +915,11 @@ class Adapter(W.QDialog):
             self.cancel.set()
             self.stop_button.setEnabled(False)
             self.result.setPlainText("Останавливаем чтение и ждём закрытия порта…")
+            if self.recording is not None:
+                self.bookmark.setEnabled(False)
+                self.live_panel.notice.setText(self.result.toPlainText())
+                self.live_panel.notice.show()
+                self.live_panel.ensureWidgetVisible(self.live_panel.notice)
 
     def reject(self):
         if self.context.stage == "identity":

@@ -108,6 +108,7 @@ class Desktop(previous.Base):
         self.addCleanup(self.db.close)
         self.ini = self.dir / "display.ini"
         self.w = Window(self.db, self.ini)
+        self.w.set_mode(True)
         self.w.setAttribute(C.Qt.WA_DontShowOnScreen)
         self.w.resize(1280, 820)
         self.w.show()
@@ -124,7 +125,7 @@ class Desktop(previous.Base):
         w = self.w
         self.assertEqual(len(ACTIVE_THEMES), 1)
         self.assertEqual(len(THEMES), 3)
-        self.assertEqual(len(PAGES), 10)
+        self.assertEqual(len(PAGES), 9)
         w.navigate("history")
         for key in ("logan", "kalina"):
             w.switch(key)

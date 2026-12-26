@@ -1,5 +1,6 @@
 """Обзор. Геометрия формируется компоновщиками Qt, рисунки остаются отдельными слоями."""
 
+from datetime import date
 from functools import lru_cache
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from .widgets import Action, Button, Ink, box, lines, mark, measure, text, tint, widget
@@ -29,7 +30,13 @@ class Hero(W.QWidget):
         self.setObjectName("hero")
         d = self.demo = win.demo
         self.m = m
-        title = d.name if d else "Проверка автомобиля"
+        title = (
+            d.name
+            if d
+            else "Проверка автомобиля"
+            if win.expert
+            else "Проверьте автомобиль"
+        )
         self.setAccessibleName(title)
         layout = column(gap=0)
         self.setLayout(layout)
@@ -49,7 +56,7 @@ class Hero(W.QWidget):
             layout.addStretch()
         size = m.title_size
         limit = m.inner - 2 * pad - 2 if m.phone else round(m.inner * 0.46) - pad
-        if d:
+        if d or m.phone:
             while (
                 measure(title, size, True, -1 if m.phone else -1.55) > limit
                 and size > 20
@@ -59,7 +66,9 @@ class Hero(W.QWidget):
         self.title = Ink(
             title, size, title_h, "#f3f6fa", True, -1 if m.phone else -1.55
         )
-        if d and measure(title, size, True, -1 if m.phone else -1.55) > limit:
+        if (d or m.phone) and measure(
+            title, size, True, -1 if m.phone else -1.55
+        ) > limit:
             self.title = label(title, "", True)
             self.title.setStyleSheet("font-size:20px; font-weight:700;color:#f3f6fa")
             self.title.setFixedWidth(limit)
@@ -149,7 +158,9 @@ class Hero(W.QWidget):
             words = lines(
                 "Выберите виртуальный адаптер ELM327. Garage проверит его и запросит согласие на учебное чтение."
                 if win.in_demo
-                else "Подключите адаптер ELM327 к машине и ноутбуку. Garage сначала проверит сам адаптер.",
+                else "Подключите адаптер ELM327 к машине и ноутбуку. Garage сначала проверит сам адаптер."
+                if win.expert
+                else "Подключите USB-адаптер к машине и ноутбуку. Сначала проверим связь с адаптером.",
                 max_width,
                 px,
             )
@@ -493,7 +504,15 @@ class Reminder(Action):
             "План · "
             + (
                 " или ".join(
-                    filter(None, [f"{number(j.due)} км" if j.due else "", j.next_day])
+                    filter(
+                        None,
+                        [
+                            f"{number(j.due)} км" if j.due else "",
+                            date.fromisoformat(j.next_day).strftime("%d.%m.%Y")
+                            if j.next_day
+                            else "",
+                        ],
+                    )
                 )
             ),
             t.sub,
@@ -505,8 +524,6 @@ class Reminder(Action):
             min(1, max(0, ((self.km or 0) - j.km) / j.interval)) if j.interval else 0
         )
         if j.next_day:
-            from datetime import date
-
             start = date.fromisoformat(j.day)
             ratio = max(
                 ratio,
@@ -584,7 +601,7 @@ def codes(win, m, width):
                     "right",
                     win.systems,
                     mode="link",
-                    height=17,
+                    height=24,
                 ),
                 None,
             )
@@ -605,18 +622,13 @@ def codes(win, m, width):
         "right",
         lambda: win.navigate("diag"),
         mode="link",
-        height=17,
+        height=24,
     )
-    ask = Button(
-        "ask",
-        "Спросить помощника",
-        "spark",
-        lambda: win.navigate("assistant"),
-        mode="link",
-        height=17,
-    )
+    from .codebook import lookup_button
+
+    lookup = lookup_button(win, win.lab.check(win.demo.session).result)
     body.addLayout(
-        row(results, None, ask, gap=0) if width >= 300 else column(results, ask)
+        row(results, None, lookup) if width >= 350 else column(results, lookup)
     )
     return panel
 

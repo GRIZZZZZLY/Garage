@@ -135,7 +135,7 @@ class Reference(Base):
             self.assertEqual(entry["language"], "ru")
             self.assertEqual(entry["source"], "OBDScanner")
         for text in (
-            brief.answer(item, "P0700"),
+            brief.code_details(item),
             brief.report(item),
             brief.report(item, True),
         ):
@@ -171,7 +171,7 @@ class Reference(Base):
                     for text in (
                         brief.report(item),
                         brief.report(item, True),
-                        brief.answer(item, "Коды"),
+                        brief.code_details(item),
                     ):
                         self.assertIn("Справочник недоступен", text)
                         self.assertIn("P0700", text)

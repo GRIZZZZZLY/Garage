@@ -85,8 +85,8 @@ class Reports:
             moment.pack(side="right", padx=(8, 0))
             choice.pack(side="left", fill="x", expand=True)
             self.selectors.append((choice, moment))
-        choice.set("Выберите поездку или снимок")
-        moment.configure(state="disabled")
+        self.selectors[1][0].set("Выберите поездку или снимок")
+        self.selectors[1][1].configure(state="disabled")
         swap.configure(state="disabled")
         self.swap_button = swap
         bar = row(parent, pady=(12, 10))

@@ -17,7 +17,7 @@ from .usb import UsbError
 PACKAGE = Path(__file__).with_name("reference") / "model-catalog.json"
 DIGEST = "3b8af43bb79daecc7357b7607c38e8edb9a541d0eea03067adcfeb3407d6e424"
 # В 4.5 формат и содержимое уже установленных описаний 4.0 не менялись.
-BUNDLE_TARGET = {"4.0": "4.0", "4.5": "4.0"}
+BUNDLE_TARGET = {"4.0": "4.0", "4.5": "4.0", "4.6": "4.0", "5.5": "4.0", "6.0": "4.0"}
 BASE = "А"
 CURRENT = "Б"
 LABEL = "Снимок прочитанных значений"
@@ -256,6 +256,16 @@ class Card:
     evidence: str
     readable: bool = False
     key: str = ""
+
+    @property
+    def availability(self):
+        if not self.key:
+            return "Неизвестно"
+        if self.state == STATES[4]:
+            return "Нужен другой интерфейс"
+        if not self.readable:
+            return "Есть описание"
+        return "Прочитано" if self.state == STATES[0] else "Можно проверить"
 
 
 def cards(package, unit, link=Link(), snapshot=None):
@@ -516,7 +526,11 @@ class Library:
         if not count:
             return ""
         size = "1 функция" if count == 1 else f"функций · {count}"
-        return "В каталоге появилась " + size + ". Для проверки нужно новое чтение"
+        return (
+            "Появилась новая проверка. В каталоге появилась "
+            + size
+            + ". Для проверки нужно новое чтение"
+        )
 
     def save(self, snapshot, *others):
         with self.db() as db:

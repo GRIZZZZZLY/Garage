@@ -154,6 +154,7 @@ class Chart(pg.PlotWidget):
         super().__init__(background=theme.panel)
         self.theme = theme
         self.step = step
+        self.seek_limit = (len(values) - 1) * step
         self.samples = values
         # Обзор в прежнем десятисекундном разрешении остаётся доступен.
         self.values = values[::10] if step == 1 else values
@@ -174,6 +175,9 @@ class Chart(pg.PlotWidget):
         self.setSizePolicy(W.QSizePolicy.Expanding, W.QSizePolicy.Expanding)
         self.setRenderHint(G.QPainter.Antialiasing, True)
         self.setRenderHint(G.QPainter.TextAntialiasing, True)
+        self.setFocusPolicy(
+            C.Qt.FocusPolicy.NoFocus if small else C.Qt.FocusPolicy.StrongFocus
+        )
         self.setMouseTracking(True)
         self.viewport().setCursor(
             C.Qt.PointingHandCursor if small else C.Qt.CrossCursor
@@ -341,8 +345,8 @@ class Chart(pg.PlotWidget):
         self.time_labels()
         self.zoomed.emit(span)
 
-    def resizeEvent(self, event):
-        super().resizeEvent(event)
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
         if hasattr(self, "time_line"):
             self.time_labels()
 
@@ -403,6 +407,39 @@ class Chart(pg.PlotWidget):
             [] if value is None else [sec], [] if value is None else [value]
         )
 
+        if not self.small:
+            shown = (
+                f"{_measurement(value)} {self.unit}"
+                if value is not None
+                else "Нет данных"
+            )
+            self.setAccessibleDescription(
+                f"{clock(sec)} · {shown}. Стрелки влево и вправо меняют время."
+            )
+
+    def paintEvent(self, ev):
+        super().paintEvent(ev)
+        if self.hasFocus() and not self.small:
+            with G.QPainter(self.viewport()) as painter:
+                painter.setPen(G.QPen(G.QColor(self.theme.sky), 2))
+                painter.drawRoundedRect(
+                    self.viewport().rect().adjusted(1, 1, -1, -1), 6, 6
+                )
+
+    def keyPressEvent(self, ev):
+        last = self.seek_limit
+        keys = {
+            C.Qt.Key.Key_Left: self.selected - self.step,
+            C.Qt.Key.Key_Right: self.selected + self.step,
+            C.Qt.Key.Key_Home: 0,
+            C.Qt.Key.Key_End: last,
+        }
+        if not self.small and ev.key() in keys and not ev.modifiers():
+            self.seek.emit(max(0, min(last, keys[ev.key()])))
+            ev.accept()
+            return
+        super().keyPressEvent(ev)
+
     def nearest(self, pos):
         point = self.mapToScene(pos.toPoint())
         rect = self.vb.sceneBoundingRect()
@@ -433,8 +470,8 @@ class Chart(pg.PlotWidget):
             if limits:
                 self.region.setRegion(limits)
 
-    def mouseMoveEvent(self, e):
-        sec = self.nearest(e.position())
+    def mouseMoveEvent(self, ev):
+        sec = self.nearest(ev.position())
         if sec is None:
             self.hide_hover()
             self.hovered.emit(-1)
@@ -463,36 +500,39 @@ class Chart(pg.PlotWidget):
         self.hair.show()
         self.hint.show()
 
-    def mousePressEvent(self, e):
-        if e.button() == C.Qt.LeftButton:
-            sec = self.nearest(e.position())
+    def mousePressEvent(self, ev):
+        if ev.button() == C.Qt.MouseButton.LeftButton:
+            sec = self.nearest(ev.position())
             if sec is not None:
-                if self.step == 1 and e.modifiers() & C.Qt.ShiftModifier:
+                if (
+                    self.step == 1
+                    and ev.modifiers() & C.Qt.KeyboardModifier.ShiftModifier
+                ):
                     self.range_start = sec
                     self.interval.emit(sec, sec)
                 else:
                     self.dragging = not self.small
                     self.seek.emit(sec)
-            e.accept()
+            ev.accept()
 
-    def mouseReleaseEvent(self, e):
+    def mouseReleaseEvent(self, ev):
         if self.range_start is not None:
-            sec = self.nearest(e.position())
+            sec = self.nearest(ev.position())
             if sec is not None:
                 self.interval.emit(self.range_start, sec)
             self.range_start = None
         self.dragging = False
-        e.accept()
+        ev.accept()
 
-    def leaveEvent(self, e):
+    def leaveEvent(self, ev):
         self.hide_hover()
         self.hovered.emit(-1)
-        super().leaveEvent(e)
+        super().leaveEvent(ev)
 
-    def wheelEvent(self, e):
-        pos = self.nearest(e.position())
+    def wheelEvent(self, ev):
+        pos = self.nearest(ev.position())
         if self.small or self.step == 1 or pos is None:
-            e.ignore()
+            ev.ignore()
             return
-        self.zoom(0.67 if e.angleDelta().y() > 0 else 1.5, pos)
-        e.accept()
+        self.zoom(0.67 if ev.angleDelta().y() > 0 else 1.5, pos)
+        ev.accept()

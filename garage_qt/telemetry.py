@@ -213,7 +213,9 @@ class TracePlot(pg.PlotWidget):
             super().keyPressEvent(event)
 
 
-def view(win, doc, caption):
+def view(win, doc, caption, record=None):
+    from . import dashboard
+
     groups = channels(doc)
     dlg = Dialog(win, "Графики записи", wide=True)
     t = win.theme
@@ -252,6 +254,12 @@ def view(win, doc, caption):
     )
     stack = column(
         paragraph(caption),
+        Button(
+            "panel",
+            "Приборная панель",
+            "chart",
+            lambda: dashboard.show(win, doc, caption, dlg),
+        ),
         (column if dlg.narrow else row)(ranges, target),
         paragraph(
             "Перетащите указатель по графику или задайте границы ниже. Стрелки ← → перебирают отсчёты. Время каждого датчика указано отдельно."
@@ -480,6 +488,24 @@ def view(win, doc, caption):
             ]
         )
     )
+    from .log_preview import open_log
+    from garage.diagnostic_log import LABEL
+    from garage.history import check_from_row
+
+    dlg.footer_layout = row(
+        Button(
+            "aiLog",
+            LABEL,
+            "file",
+            lambda: open_log(
+                win,
+                check_from_row(record) if record is not None else None,
+                doc=doc,
+                interval=(*current(), position) if position is not None else current(),
+            ),
+        )
+    )
+    dlg.footer_layout.setContentsMargins(12, 6, 12, 10)
     for control in (*channel_list, ranges, target):
         control.currentIndexChanged.connect(show)
     for pair in bounds:

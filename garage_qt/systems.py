@@ -210,10 +210,17 @@ def firmware(win, records, sid):
                 bottom=9,
             )
         )
-    body = panel(win, root, "Сравнение с предыдущим сеансом")
     from .reports import pair
 
     prior, _ = pair(win, item, records)
+    body = panel(win, root, "Сравнение версий ПО")
+    body.addWidget(
+        paragraph(
+            f"Текущая проверка · {item.display_date}\nСравнение с {prior.display_date}"
+            if prior
+            else "Нет предыдущей сопоставимой проверки."
+        )
+    )
     old = units(win, prior) if prior else {}
     rows = []
     for key, v in data.items():
@@ -238,6 +245,7 @@ def firmware(win, records, sid):
                 v["status"],
                 v.get("identifier", "—"),
                 v.get("hardware", "—"),
+                prev or "—",
                 sw or "—",
                 state,
             )
@@ -245,17 +253,18 @@ def firmware(win, records, sid):
     body.addLayout(
         table(
             win.theme,
-            ("Блок", "Статус", "Идентификатор", "Ревизия", "ПО", "Сравнение"),
+            (
+                "Блок",
+                "Статус",
+                "Идентификатор",
+                "Ревизия",
+                "Прежнее ПО",
+                "Текущее ПО",
+                "Сравнение",
+            ),
             rows,
-            (10, 22, 22, 14, 12, 20),
+            (9, 17, 18, 11, 12, 13, 20),
             narrow=win.metrics.inner < 810,
-        )
-    )
-    body.addWidget(
-        paragraph(
-            "Сравнение с " + prior.display_date
-            if prior
-            else "Нет предыдущей сопоставимой проверки."
         )
     )
     body = panel(win, root, "Границы проверки")

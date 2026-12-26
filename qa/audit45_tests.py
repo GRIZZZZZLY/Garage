@@ -31,7 +31,6 @@ class Audit45(WizardCase):
         sent = self.dev.sent.copy()
         for page, key in (
             ("reports", "reportSelect"),
-            ("assistant", "context"),
             ("fw", "fwSelect"),
         ):
             root = self.go(page)
@@ -242,11 +241,10 @@ class Audit45(WizardCase):
         self.assertIn("Обмен с блоком", shop)
         self.assertIn("Проверка неполная", owner)
         self.assertIn("Проверка неполная", shop)
-        self.go("assistant")
-        self.click("ask:Каких данных не хватает?")
-        self.assertIn(
-            "7E9", self.w.active.findChild(W.QPlainTextEdit, "dialogue").toPlainText()
-        )
+        self.click("analyse")
+        self.settle()
+        self.assertIn("7E9", self.w.sheet.rows.text())
+        self.assertIn("Что не удалось проверить", self.w.sheet.rows.text())
 
     def test_explicit_pair_replaces_earlier_conditions_only(self):
         from garage_qt.review import pair_context

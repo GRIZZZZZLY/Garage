@@ -63,7 +63,7 @@ def owner_info(win, root, item, records):
             version = private(dict(item.versions).get(address, "")) or "не получена"
             win.show_sheet(
                 f"Ответ {address}",
-                f"Адрес ответа · {address}\nАппаратная ревизия · неизвестна\nВерсия ПО · {version}",
+                f"Адрес ответа · {address}\nАппаратная ревизия · неизвестна\nВерсия ПО · {version}\nМарочные функции · неизвестно. Для этой машины нет подтверждённого описания.",
             )
 
         body.addWidget(
@@ -208,6 +208,22 @@ class CatalogDialog(Dialog):
                 paragraph(f"{adapter} · {channel} · {protocol}", 14, "text")
             )
             matrix.addWidget(paragraph(f"{action} · {result}\n{evidence}"))
+        matrix.addWidget(separator())
+        matrix.addWidget(
+            paragraph("Проверки на машинах · 0 подтверждённых сочетаний", 15, "text")
+        )
+        matrix.addWidget(
+            paragraph(
+                "Для каждого варианта ещё нужны исполнение USB ELM327, драйвер, версия Windows, двигатель и номер ПО блока. Показания, коды, стоп-кадр и самотесты требуют сверки с независимым прибором."
+            )
+        )
+        for name in ("Renault Logan II", "Lada Kalina I и II", "Третья марка"):
+            matrix.addWidget(
+                paragraph(
+                    name
+                    + " · CAN и K-Line по отдельности · не проверено. Линия и исполнение пока неизвестны."
+                )
+            )
         self.matrix = frame(matrix)
         body.addWidget(self.matrix)
         self.model = select(
@@ -420,6 +436,8 @@ class CatalogDialog(Dialog):
                     + " "
                     + card.system
                     + " "
+                    + card.availability
+                    + " "
                     + card.result
                 ).casefold()
             ):
@@ -428,7 +446,7 @@ class CatalogDialog(Dialog):
             box = frame(
                 column(
                     paragraph(card.system + " · " + card.title, 15, "text"),
-                    paragraph(card.result, 15, "sky"),
+                    paragraph(card.availability + " · " + card.result, 15, "sky"),
                     paragraph(card.evidence),
                 ),
                 pad=12,

@@ -211,14 +211,14 @@ class AuditWindow(WindowCase):
         click(w, "report")
         self.assertEqual(w.active.session_id, sid)
 
-    def test_assistant_to_saved_note(self):
+    def test_previous_saved_note(self):
+        from garage_qt.history_forms import memo
+
         w = self.w
-        scene(w, "assistant")
+        scene(w, "owner")
         sid = w.demo.session
-        w.lab.memo(sid, "Старая заметка")
-        w.navigate("assistant")
-        click(w, "ask:Показания")
-        click(w, "noteChat")
+        w.lab.memo(sid, "Старая заметка · 7E9")
+        memo(w, w.lab.check(sid), w.lab.cards)
         note = self.control("memo")
         draft = note.toPlainText()
         self.assertTrue(draft.startswith("Старая заметка"))
@@ -233,14 +233,12 @@ class AuditWindow(WindowCase):
 
     def test_selected_text_and_cancel(self):
         w = self.w
-        scene(w, "answer")
+        from garage_qt.history_forms import memo
+
+        scene(w, "owner")
         item = w.lab.check(w.demo.session)
-        output = self.control("dialogue")
-        cursor = output.textCursor()
-        cursor.setPosition(0)
-        cursor.setPosition(5, G.QTextCursor.KeepAnchor)
-        output.setTextCursor(cursor)
-        click(w, "noteChat")
+        memo(w, item, w.lab.cards)
+        self.control("memo").setPlainText((item.memo + "\nP0301").strip())
         self.assertEqual(
             self.control("memo").toPlainText(), (item.memo + "\nP0301").strip()
         )

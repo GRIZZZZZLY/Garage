@@ -106,7 +106,11 @@ def _identify(device, cancel) -> str:
     # Проверка адаптера ограничена ATI. Согласие на неё не разрешает опрос ЭБУ.
     if device.write(b"ATI\r") != 4:
         raise UsbError("Запрос передан не полностью. Повтор отключён.")
-    return _parse(_response(device, cancel, TIMEOUT, MAX_BYTES))
+    try:
+        return _parse(_response(device, cancel, TIMEOUT, MAX_BYTES))
+    except UsbError as exc:
+        exc.probe_sent = True
+        raise
 
 
 def _response(device, cancel, timeout, limit) -> bytes:
