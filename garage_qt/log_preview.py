@@ -1,16 +1,21 @@
 """Предпросмотр из снимка текущей проверки, без доступа к устройствам."""
 
 from dataclasses import replace
-from threading import Event
 from pathlib import Path
-from PySide6 import QtCore as C, QtWidgets as W
+from threading import Event
+
+from PySide6 import QtCore as C
+from PySide6 import QtWidgets as W
 from shiboken6 import isValid
-from garage import diagnostic_log as log, history, review_store, review
+
+from garage import diagnostic_log as log
+from garage import history, review, review_store
 from garage.json_file import check_local
-from .design import column, row, CheckBox
-from .dialogs import Dialog, paragraph, select, expand
-from .widgets import Button
+
+from .design import CheckBox, column, row
+from .dialogs import Dialog, expand, paragraph, select
 from .history_view import background
+from .widgets import Button
 
 
 def clipboard(text):
@@ -367,6 +372,8 @@ class LogPreview(Dialog):
             "journal": "USB",
             "attempt": "Попытка",
         }[self.item.origin]
+        if self.entry and self.entry.adapter and self.entry.adapter.source == "model":
+            prefix = "Программная модель · синтетические данные"
         self.source.setText(
             prefix
             + " · выбрано "

@@ -1,9 +1,9 @@
 """Подсказки по списку ОС. Выбор и разрешение остаются у пользователя."""
 
 from hashlib import sha256
-from garage.usb import BAUDS
+
 from garage import diagnostic_log, history, results
-from garage.usb import UsbError
+from garage.usb import BAUDS, UsbError
 
 SETS = {
     "Обороты и прогрев": (12, 5, 31),
@@ -83,7 +83,7 @@ def found(d, ports):
         msg += "Скорость указана в инструкции к адаптеру. Укажите её вручную."
     else:
         msg += "Предложена ранее проверенная скорость этого устройства. Сверьте выбор."
-    return msg
+    return "Windows видит устройство. Связь пока не проверена. " + msg
 
 
 def attempt(exc):
@@ -110,9 +110,10 @@ def attempt(exc):
         kind="attempt",
     )
     if session and session.snapshot:
-        from dataclasses import replace
-        from garage import usb_report
         import json
+        from dataclasses import replace
+
+        from garage import usb_report
 
         try:
             doc = usb_report.session_data(

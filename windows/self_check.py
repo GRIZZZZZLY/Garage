@@ -64,6 +64,17 @@ def _exercise(tmp, info):
             w.navigate(key)
             w.active.findChild(W.QAbstractButton, "primary").click()
             assert w.adapter and not w.adapter.selection() and not w.adapter.verified
+            info["step"] = "adapter-card"
+            w.adapter.card_button.click()
+            app.processEvents()
+            assert w.sheet and w.sheet.windowTitle() == "Мой адаптер"
+            assert not w.sheet.actions["inspectAdapter"].isEnabled()
+            assert not w.sheet.items
+            w.sheet.reject()
+            app.processEvents()
+            assert w.adapter.isVisible() and not engine_log.DATABASE.exists()
+            assert not engine_log.DATABASE.with_suffix(".adapters.sqlite3").exists()
+            info["adapterCard"] = True
             w.adapter.reject()
             assert w.page == key and not w.in_demo and w.selection.sid is None
         info["step"] = "codebook"

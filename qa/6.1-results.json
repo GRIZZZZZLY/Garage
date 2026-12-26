@@ -1,0 +1,175 @@
+{
+  "version": "6.1",
+  "base": "c8b1605fefab8b13d5c94465506bb0c67f2068b4",
+  "transport": "Программная модель USB",
+  "physical_verified": false,
+  "cases": [
+    {
+      "id": "G61-01",
+      "title": "Просмотр и отказ от согласия без открытия порта",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_01_no_consent",
+        "qa.adapter61_tests.Adapter61.test_G61_01_open_and_refuse"
+      ]
+    },
+    {
+      "id": "G61-02",
+      "title": "Один ATI с CR, эхо и закрытие",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_02_single_echo"
+      ]
+    },
+    {
+      "id": "G61-03",
+      "title": "Добровольные ATI, ATRV, ATDPN и отказы",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_03_optional",
+        "qa.adapter61_tests.Adapter61.test_G61_03_owner"
+      ]
+    },
+    {
+      "id": "G61-04",
+      "title": "Одинаковый ATI, отказ ATCAF1 до 0100",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_04_identical_ati",
+        "qa.adapter61_tests.Adapter61.test_G61_04_setup_failure"
+      ]
+    },
+    {
+      "id": "G61-05",
+      "title": "Семь вариантов протокола и 1500 об/мин",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_05_protocol_table"
+      ]
+    },
+    {
+      "id": "G61-06",
+      "title": "Повреждённые кадры, адрес, сумма и многокадровый ISO-TP",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_06_bad_frames",
+        "test_adapter61.Checks.test_G61_06_isotp"
+      ]
+    },
+    {
+      "id": "G61-07",
+      "title": "Пропуски по адресам при одном запросе",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_07_partial",
+        "test_adapter61.Checks.test_G61_09_buffer_and_addresses"
+      ]
+    },
+    {
+      "id": "G61-08",
+      "title": "Отмена, смена устройства, блокировка, закрытие, запись, тайм-аут и приглашение",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_08_exclusive",
+        "test_adapter61.Checks.test_G61_08_stop",
+        "test_adapter61.Checks.test_G61_08_wrong_echo_and_late_device"
+      ]
+    },
+    {
+      "id": "G61-09",
+      "title": "Раздельные часы, паузы, частота и буферизация драйвера",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_09_buffer_and_addresses",
+        "test_adapter61.Checks.test_G61_09_driver_config",
+        "test_adapter61.Checks.test_G61_09_independent_clocks",
+        "test_adapter61.Checks.test_G61_09_timeout_no_fake_rate"
+      ]
+    },
+    {
+      "id": "G61-10",
+      "title": "Снимки, перезапуск, приватность, восстановление 6.0 и удаление",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_10_history",
+        "test_adapter61.Checks.test_G61_10_restore_60",
+        "qa.adapter61_tests.Adapter61.test_G61_10_restart_delete_private"
+      ]
+    },
+    {
+      "id": "G61-11",
+      "title": "Сравнение с проверкой условий и привязки",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_11_compare",
+        "qa.adapter61_tests.Adapter61.test_G61_11_compare_bound"
+      ]
+    },
+    {
+      "id": "G61-12",
+      "title": "Обезличивание, предпросмотр, буфер и TXT",
+      "status": "passed",
+      "tests": [
+        "test_adapter61.Checks.test_G61_12_allowlist",
+        "qa.adapter61_tests.Adapter61.test_G61_12_preview_clipboard_file"
+      ]
+    },
+    {
+      "id": "G61-13",
+      "title": "Клавиатура, режимы, сохранение сеанса и масштаб",
+      "status": "passed",
+      "tests": [
+        "qa.adapter61_tests.Adapter61.test_G61_13_modes_and_scale"
+      ]
+    },
+    {
+      "id": "G61-14",
+      "title": "Демо и USB разделены",
+      "status": "passed",
+      "tests": [
+        "qa.adapter61_tests.Adapter61.test_G61_14_isolation"
+      ]
+    }
+  ],
+  "passed": 14,
+  "failed": 0,
+  "tests": {
+    "3.12.12": {
+      "core": {
+        "passed": 328,
+        "seconds": 39.704
+      },
+      "qt": {
+        "passed": 208,
+        "seconds": 147.849
+      }
+    },
+    "3.13.15": {
+      "core": {
+        "passed": 328,
+        "seconds": 42.283
+      },
+      "qt": {
+        "passed": 208,
+        "seconds": 148.8
+      }
+    }
+  },
+  "qt_scale_percent": [
+    100,
+    125,
+    150,
+    175,
+    200
+  ],
+  "windows_x64": {
+    "Garage-6.1-Windows-x64/Garage.exe": {
+      "bytes": 52282830,
+      "sha256": "9c4a405683d9515669c78611186a61c8f63beb08dcb7ad3b6cd2d818c1ce96e9"
+    },
+    "Garage-6.1-Windows-x64.zip": {
+      "bytes": 51786326,
+      "sha256": "69fff5c1c894f8355708f8060218a662d4fff191f82a9c2a391236e2befd0eef"
+    }
+  }
+}

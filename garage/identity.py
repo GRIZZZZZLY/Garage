@@ -1,14 +1,15 @@
 """Разовый разбор режима 09. В журнал не попадают ни VIN, ни кадры режима 09."""
 
-from collections import defaultdict
-from dataclasses import dataclass, field
 import hmac
 import re
 import secrets
+from collections import defaultdict
+from dataclasses import dataclass, field
+
 from . import engine_log, history
-from .usb import UsbError, _check_cancel, _response
-from .pids import lines
 from .obd import _frame, _isotp, _require
+from .pids import lines
+from .usb import UsbError, _check_cancel, _response
 
 
 @dataclass(frozen=True)
@@ -100,6 +101,9 @@ def identify(device, protocol, cancel):
         return Match("Неполный или некорректный VIN.")
     if not vin:
         return Match("Блоки сообщили разные VIN.")
+    from .adapter_check import assembled
+
+    assembled()
     try:
         return lookup(vin)
     except (OSError, UsbError):

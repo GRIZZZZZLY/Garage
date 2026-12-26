@@ -1,0 +1,1902 @@
+=== До изменений · 6.0 · Python 3.13.15 · core ===
+test_comparison_index_matches_full_search (test_audit.Audit.test_comparison_index_matches_full_search) ... ok
+test_elapsed_not_timer_count (test_audit.Audit.test_elapsed_not_timer_count) ... ok
+test_flow_has_no_future_samples (test_audit.Audit.test_flow_has_no_future_samples) ... ok
+test_log_keeps_source_codes_and_units (test_audit.Audit.test_log_keeps_source_codes_and_units) ... ok
+test_lookup_and_incomplete_reading (test_audit.Audit.test_lookup_and_incomplete_reading) ... ok
+test_speed_change_seek_and_end (test_audit.Audit.test_speed_change_seek_and_end) ... ok
+test_abort_during_read_closes_port (test_basic.BasicTest.test_abort_during_read_closes_port) ... ok
+test_bad_reply_stops_and_keeps_received_data (test_basic.BasicTest.test_bad_reply_stops_and_keeps_received_data) ... ok
+test_cli_full_read_and_saved_details (test_basic.BasicTest.test_cli_full_read_and_saved_details) ... ok
+test_cli_no_inherited_consent_or_extra_args (test_basic.BasicTest.test_cli_no_inherited_consent_or_extra_args) ... ok
+test_current_and_freeze_use_different_masks (test_basic.BasicTest.test_current_and_freeze_use_different_masks) ... ok
+test_error_export_does_not_invent_complete_scan (test_basic.BasicTest.test_error_export_does_not_invent_complete_scan) ... ok
+test_explicit_consent_before_any_io (test_basic.BasicTest.test_explicit_consent_before_any_io) ... ok
+test_failed_close_does_not_say_success (test_basic.BasicTest.test_failed_close_does_not_say_success) ... ok
+test_fixture_never_opens_driver_or_creates_db (test_basic.BasicTest.test_fixture_never_opens_driver_or_creates_db) ... ok
+test_guard_does_not_allow_earlier_or_extra_commands (test_basic.BasicTest.test_guard_does_not_allow_earlier_or_extra_commands) ... ok
+test_kline_full_read (test_basic.BasicTest.test_kline_full_read) ... ok
+test_loss_of_next_frame_stops_sequence (test_basic.BasicTest.test_loss_of_next_frame_stops_sequence) ... ok
+test_no_data_empty_and_rejected_are_distinct (test_basic.BasicTest.test_no_data_empty_and_rejected_are_distinct) ... ok
+test_no_export_for_other_profile_or_map_only (test_basic.BasicTest.test_no_export_for_other_profile_or_map_only) ... ok
+test_no_frame_no_more_queries (test_basic.BasicTest.test_no_frame_no_more_queries) ... ok
+test_offline_export_and_recalculation (test_basic.BasicTest.test_offline_export_and_recalculation) ... ok
+test_stop_on_missing_address_or_protocol (test_basic.BasicTest.test_stop_on_missing_address_or_protocol) ... ok
+test_untrusted_files_cannot_request_actions (test_basic.BasicTest.test_untrusted_files_cannot_request_actions) ... ok
+test_zero_mask_no_current_or_freeze (test_basic.BasicTest.test_zero_mask_no_current_or_freeze) ... ok
+test_decline_stops_after_ati (test_basic.BasicWindowTest.test_decline_stops_after_ati) ... ok
+test_single_use_and_export_without_second_connection (test_basic.BasicWindowTest.test_single_use_and_export_without_second_connection) ... ok
+test_contradiction_and_zero (test_capabilities.Rules.test_contradiction_and_zero) ... ok
+test_exact_partial_ambiguous (test_capabilities.Rules.test_exact_partial_ambiguous) ... ok
+test_dynamic (test_catalog40.Catalog.test_dynamic) ... ok
+test_g33 (test_catalog40.Catalog.test_g33) ... ok
+test_g34 (test_catalog40.Catalog.test_g34) ... ok
+test_g35 (test_catalog40.Catalog.test_g35) ... ok
+test_g36 (test_catalog40.Catalog.test_g36) ... ok
+test_g37 (test_catalog40.Catalog.test_g37) ... ok
+test_g38 (test_catalog40.Catalog.test_g38) ... ok
+test_g39 (test_catalog40.Catalog.test_g39) ... ok
+test_g40 (test_catalog40.Catalog.test_g40) ... ok
+test_g41 (test_catalog40.Catalog.test_g41) ... ok
+test_inventory (test_catalog40.Catalog.test_inventory) ... ok
+test_D01_search_cli_and_limits (test_codes.Reference.test_D01_search_cli_and_limits) ... ok
+test_D02_overlap_and_priority (test_codes.Reference.test_D02_overlap_and_priority) ... ok
+test_D06_addresses_status_and_frame (test_codes.Reference.test_D06_addresses_status_and_frame) ... ok
+test_D08_missing_corrupt_schema_and_export (test_codes.Reference.test_D08_missing_corrupt_schema_and_export) ... ok
+test_D09_old_record_revision_and_raw_export (test_codes.Reference.test_D09_old_record_revision_and_raw_export) ... ok
+test_G25_D05_confirmed_only (test_codes.Reference.test_G25_D05_confirmed_only) ... ok
+test_reserved_and_unknown (test_codes.Reference.test_reserved_and_unknown) ... ok
+test_diff_cli_and_files_unchanged (test_config.ConfigExamplesTest.test_diff_cli_and_files_unchanged) ... ok
+test_equal_configs (test_config.ConfigExamplesTest.test_equal_configs) ... ok
+test_five_changes_for_each_profile (test_config.ConfigExamplesTest.test_five_changes_for_each_profile) ... ok
+test_only_changed_parameter_shown (test_config.ConfigExamplesTest.test_only_changed_parameter_shown) ... ok
+test_reject_other_profile_even_for_equal_settings (test_config.ConfigExamplesTest.test_reject_other_profile_even_for_equal_settings) ... ok
+test_reject_trips_as_configs_and_configs_as_trips (test_config.ConfigExamplesTest.test_reject_trips_as_configs_and_configs_as_trips) ... ok
+test_reverse_direction (test_config.ConfigExamplesTest.test_reverse_direction) ... ok
+test_validate_four_files (test_config.ConfigExamplesTest.test_validate_four_files) ... ok
+test_all_permitted_numbers (test_config.ConfigValidationTest.test_all_permitted_numbers) ... ok
+test_bad_json (test_config.ConfigValidationTest.test_bad_json) ... ok
+test_both_failures_reported_without_diff (test_config.ConfigValidationTest.test_both_failures_reported_without_diff) ... ok
+test_duplicate_keys_at_both_levels (test_config.ConfigValidationTest.test_duplicate_keys_at_both_levels) ... ok
+test_exact_fields_at_both_levels (test_config.ConfigValidationTest.test_exact_fields_at_both_levels) ... ok
+test_no_partial_output_if_either_file_is_bad (test_config.ConfigValidationTest.test_no_partial_output_if_either_file_is_bad) ... ok
+test_size_boundary_in_bytes (test_config.ConfigValidationTest.test_size_boundary_in_bytes) ... ok
+test_small_trip_and_mixed_document (test_config.ConfigValidationTest.test_small_trip_and_mixed_document) ... ok
+test_strict_types_and_disallowed_values (test_config.ConfigValidationTest.test_strict_types_and_disallowed_values) ... ok
+test_unknown_format_source_or_profile (test_config.ConfigValidationTest.test_unknown_format_source_or_profile) ... ok
+test_app_command_with_separate_database (test_desktop.DesktopTest.test_app_command_with_separate_database) ... ok
+test_drafts_do_not_cross_profiles (test_desktop.DesktopTest.test_drafts_do_not_cross_profiles) ... ok
+test_import_seek_snapshot_and_elm (test_desktop.DesktopTest.test_import_seek_snapshot_and_elm) ... ok
+test_import_wrong_car_and_export_selected_time (test_desktop.DesktopTest.test_import_wrong_car_and_export_selected_time) ... ok
+test_preview_cancel_confirm_undo_and_restore (test_desktop.DesktopTest.test_preview_cancel_confirm_undo_and_restore) ... ok
+test_sections_and_restart (test_desktop.DesktopTest.test_sections_and_restart) ... ok
+test_bad_initialization_blocks_polling (test_elm.ElmClientTest.test_bad_initialization_blocks_polling) ... ok
+test_deadline_is_for_whole_reply (test_elm.ElmClientTest.test_deadline_is_for_whole_reply) ... ok
+test_fragmented_echo_crlf_and_prompt (test_elm.ElmClientTest.test_fragmented_echo_crlf_and_prompt) ... ok
+test_initialization_and_cr (test_elm.ElmClientTest.test_initialization_and_cr) ... ok
+test_interrupted_stream_does_not_yield_a_reading (test_elm.ElmClientTest.test_interrupted_stream_does_not_yield_a_reading) ... ok
+test_loss_stops_session_without_retries (test_elm.ElmClientTest.test_loss_stops_session_without_retries) ... ok
+test_no_data_and_broken_are_not_loss_of_connection (test_elm.ElmClientTest.test_no_data_and_broken_are_not_loss_of_connection) ... ok
+test_only_exact_read_commands_reach_link (test_elm.ElmClientTest.test_only_exact_read_commands_reach_link) ... ok
+test_timeout_during_initialization (test_elm.ElmClientTest.test_timeout_during_initialization) ... ok
+test_abort_while_reading_and_unplug (test_engine.EngineTest.test_abort_while_reading_and_unplug) ... ok
+test_adapter_permission_is_not_vehicle_permission (test_engine.EngineTest.test_adapter_permission_is_not_vehicle_permission) ... ok
+test_anonymous_single_reply_is_not_assigned_an_address (test_engine.EngineTest.test_anonymous_single_reply_is_not_assigned_an_address) ... ok
+test_bad_setup_or_adapter_report_prevents_vehicle_read (test_engine.EngineTest.test_bad_setup_or_adapter_report_prevents_vehicle_read) ... ok
+test_cli_mandatory_arguments_and_rejections (test_engine.EngineTest.test_cli_mandatory_arguments_and_rejections) ... ok
+test_close_failure_not_success (test_engine.EngineTest.test_close_failure_not_success) ... ok
+test_disjoint_profiles_and_offline_history (test_engine.EngineTest.test_disjoint_profiles_and_offline_history) ... ok
+test_foreign_db_not_modified_and_no_driver (test_engine.EngineTest.test_foreign_db_not_modified_and_no_driver) ... ok
+test_independent_blocks_and_conditional_continuations (test_engine.EngineTest.test_independent_blocks_and_conditional_continuations) ... ok
+test_invalid_selection_before_io (test_engine.EngineTest.test_invalid_selection_before_io) ... ok
+test_journal_distinguishes_failures (test_engine.EngineTest.test_journal_distinguishes_failures) ... ok
+test_maximum_eight_pages (test_engine.EngineTest.test_maximum_eight_pages) ... ok
+test_new_responder_does_not_inherit_results (test_engine.EngineTest.test_new_responder_does_not_inherit_results) ... ok
+test_no_response_no_retry_no_diagnosis (test_engine.EngineTest.test_no_response_no_retry_no_diagnosis) ... ok
+test_single_map_and_journal (test_engine.EngineTest.test_single_map_and_journal) ... ok
+test_unknown_or_wrong_protocol_stops_before_continuation (test_engine.EngineTest.test_unknown_or_wrong_protocol_stops_before_continuation) ... ok
+test_wire_guard_rejects_unscheduled_read_or_arbitrary_command (test_engine.EngineTest.test_wire_guard_rejects_unscheduled_read_or_arbitrary_command) ... ok
+test_changed_device_needs_new_check (test_engine.EngineWindowTest.test_changed_device_needs_new_check) ... ok
+test_consent_consumed_and_simulator_untouched (test_engine.EngineWindowTest.test_consent_consumed_and_simulator_untouched) ... ok
+test_history_does_not_load_driver (test_engine.EngineWindowTest.test_history_does_not_load_driver) ... ok
+test_no_second_consent_means_only_adapter_check (test_engine.EngineWindowTest.test_no_second_consent_means_only_adapter_check) ... ok
+test_refresh_invalidates_previous_approval (test_engine.EngineWindowTest.test_refresh_invalidates_previous_approval) ... ok
+test_comparison_guards_and_partial (test_history.History.test_comparison_guards_and_partial) ... ok
+test_limits (test_history.History.test_limits) ... ok
+test_search_notes_and_cli (test_history.History.test_search_notes_and_cli) ... ok
+test_two_same_models_assignment_history_and_mileage (test_history.History.test_two_same_models_assignment_history_and_mileage) ... ok
+test_unbound_in_tk_and_in_cli (test_history.History.test_unbound_in_tk_and_in_cli) ... ok
+test_unlabelled_export_and_v1_strictness (test_history.History.test_unlabelled_export_and_v1_strictness) ... ok
+test_unlabelled_review_and_reexport (test_history.History.test_unlabelled_review_and_reexport) ... ok
+test_backup_integrity_old_rows_and_restore (test_history.Migration.test_backup_integrity_old_rows_and_restore) ... ok
+test_committed_wal_pages_in_backup (test_history.Migration.test_committed_wal_pages_in_backup) ... ok
+test_failed_backup_and_concurrent_update (test_history.Migration.test_failed_backup_and_concurrent_update) ... ok
+test_locked_journal (test_history.Migration.test_locked_journal) ... ok
+test_no_profile_reservation_exists_before_io_without_lock (test_history.Migration.test_no_profile_reservation_exists_before_io_without_lock) ... ok
+test_recover_exclusive_local_only (test_history.Migration.test_recover_exclusive_local_only) ... ok
+test_rollback_after_replacing_tables (test_history.Migration.test_rollback_after_replacing_tables) ... ok
+test_wrong_version_wrong_application_and_damage (test_history.Migration.test_wrong_version_wrong_application_and_damage) ... ok
+test_a_b_a_and_new_port (test_identify.Identity.test_a_b_a_and_new_port) ... ok
+test_cancel_disconnect_and_close (test_identify.Identity.test_cancel_disconnect_and_close) ... ok
+test_frame_boundaries (test_identify.Identity.test_frame_boundaries) ... ok
+test_key_loss (test_identify.Identity.test_key_loss) ... ok
+test_kline (test_identify.Identity.test_kline) ... ok
+test_no_consent_or_private (test_identify.Identity.test_no_consent_or_private) ... ok
+test_all_settings_in_both_profiles_are_local (test_idle.IdleDesktopTest.test_all_settings_in_both_profiles_are_local) ... ok
+test_only_explicit_simulation_runs_one_cycle (test_idle.IdleDesktopTest.test_only_explicit_simulation_runs_one_cycle) ... ok
+test_start_navigation_import_check_and_restart_are_idle (test_idle.IdleDesktopTest.test_start_navigation_import_check_and_restart_are_idle) ... ok
+test_bad_card_is_not_written (test_inspection.InspectionTest.test_bad_card_is_not_written) ... ok
+test_blank_profiles_and_no_side_effects (test_inspection.InspectionTest.test_blank_profiles_and_no_side_effects) ... ok
+test_cancel_or_error_cannot_confirm (test_inspection.InspectionTest.test_cancel_or_error_cannot_confirm) ... ok
+test_cannot_confirm_without_codes_or_live_data (test_inspection.InspectionTest.test_cannot_confirm_without_codes_or_live_data) ... ok
+test_failed_export_does_not_confirm (test_inspection.InspectionTest.test_failed_export_does_not_confirm) ... ok
+test_map_only_cannot_confirm (test_inspection.InspectionTest.test_map_only_cannot_confirm) ... ok
+test_mismatch_and_explicit_tolerance (test_inspection.InspectionTest.test_mismatch_and_explicit_tolerance) ... ok
+test_no_assumption_from_unavailable_groups (test_inspection.InspectionTest.test_no_assumption_from_unavailable_groups) ... ok
+test_old_log_has_no_migration_on_open (test_inspection.InspectionTest.test_old_log_has_no_migration_on_open) ... ok
+test_older_record_remains_exportable (test_inspection.InspectionTest.test_older_record_remains_exportable) ... ok
+test_other_block_and_protocol_not_compared (test_inspection.InspectionTest.test_other_block_and_protocol_not_compared) ... ok
+test_profile_before_any_session (test_inspection.InspectionTest.test_profile_before_any_session) ... ok
+test_replay_boundaries (test_inspection.InspectionTest.test_replay_boundaries) ... ok
+test_requires_confirmation_valid_values_and_explicit_empty (test_inspection.InspectionTest.test_requires_confirmation_valid_values_and_explicit_empty) ... ok
+test_same_block_changes_by_group_only (test_inspection.InspectionTest.test_same_block_changes_by_group_only) ... ok
+test_two_independent_cars_and_roundtrip (test_inspection.InspectionTest.test_two_independent_cars_and_roundtrip) ... ok
+test_unsupported_requires_manual_documented_evidence (test_inspection.InspectionTest.test_unsupported_requires_manual_documented_evidence) ... ok
+test_vehicle_change_invalidates_badge_and_comparison (test_inspection.InspectionTest.test_vehicle_change_invalidates_badge_and_comparison) ... ok
+test_wrong_profile_and_address_refused (test_inspection.InspectionTest.test_wrong_profile_and_address_refused) ... ok
+test_form_clears_inputs_on_block_change (test_inspection.WindowTest.test_form_clears_inputs_on_block_change) ... ok
+test_window_idle_and_examples_do_not_touch_log (test_inspection.WindowTest.test_window_idle_and_examples_do_not_touch_log) ... ok
+test_window_record_cannot_verify_even_from_usb_file (test_inspection.WindowTest.test_window_record_cannot_verify_even_from_usb_file) ... ok
+test_window_review_export_and_reopen (test_inspection.WindowTest.test_window_review_export_and_reopen) ... ok
+test_gaps_and_summary (test_library.CalculationsTest.test_gaps_and_summary) ... ok
+test_instruments (test_library.CalculationsTest.test_instruments) ... ok
+test_backup_previous_events_and_modules (test_library.LibraryTest.test_backup_previous_events_and_modules) ... ok
+test_bad_imports_leave_position_and_history_unchanged (test_library.LibraryTest.test_bad_imports_leave_position_and_history_unchanged) ... ok
+test_event_failure_rolls_back_settings (test_library.LibraryTest.test_event_failure_rolls_back_settings) ... ok
+test_examples_are_validated_once_and_scoped (test_library.LibraryTest.test_examples_are_validated_once_and_scoped) ... ok
+test_export_whole_record_and_no_overwrite (test_library.LibraryTest.test_export_whole_record_and_no_overwrite) ... ok
+test_foreign_db_not_modified (test_library.LibraryTest.test_foreign_db_not_modified) ... ok
+test_import_survives_without_original_and_no_duplicate (test_library.LibraryTest.test_import_survives_without_original_and_no_duplicate) ... ok
+test_initialization_failure_can_retry (test_library.LibraryTest.test_initialization_failure_can_retry) ... ok
+test_invalid_work (test_library.LibraryTest.test_invalid_work) ... ok
+test_limits_and_stale_preview (test_library.LibraryTest.test_limits_and_stale_preview) ... ok
+test_snapshots_and_last_view_per_car (test_library.LibraryTest.test_snapshots_and_last_view_per_car) ... ok
+test_work_history_and_reminders_survive (test_library.LibraryTest.test_work_history_and_reminders_survive) ... ok
+test_G30 (test_monitor33.Decoders.test_G30) ... ok
+test_allowed (test_monitor33.Decoders.test_allowed) ... ok
+test_formulas_and_lengths (test_monitor33.Decoders.test_formulas_and_lengths) ... ok
+test_new_wire_restricted (test_monitor33.Decoders.test_new_wire_restricted) ... ok
+test_G29 (test_monitor33.Monitor.test_G29) ... ok
+test_all_new (test_monitor33.Monitor.test_all_new) ... ok
+test_disconnect (test_monitor33.Monitor.test_disconnect) ... ok
+test_no_read_before_consent (test_monitor33.Monitor.test_no_read_before_consent) ... ok
+test_readiness_and_history (test_monitor33.Monitor.test_readiness_and_history) ... ok
+test_boundaries_and_quarter_rpm (test_obd.ObdTest.test_boundaries_and_quarter_rpm) ... ok
+test_extended_address_and_padding (test_obd.ObdTest.test_extended_address_and_padding) ... ok
+test_interleaved_isotp (test_obd.ObdTest.test_interleaved_isotp) ... ok
+test_kline_bad_length_checksum_or_padding (test_obd.ObdTest.test_kline_bad_length_checksum_or_padding) ... ok
+test_kline_without_count_byte (test_obd.ObdTest.test_kline_without_count_byte) ... ok
+test_negative_response_not_empty (test_obd.ObdTest.test_negative_response_not_empty) ... ok
+test_only_real_zero_trigger_means_no_frame (test_obd.ObdTest.test_only_real_zero_trigger_means_no_frame) ... ok
+test_reject_incomplete_duplicate_or_reordered_frames (test_obd.ObdTest.test_reject_incomplete_duplicate_or_reordered_frames) ... ok
+test_reject_wrong_mode_pid_count_or_frame (test_obd.ObdTest.test_reject_wrong_mode_pid_count_or_frame) ... ok
+test_ambiguity (test_passport.Reference.test_ambiguity) ... ok
+test_catalogue (test_passport.Reference.test_catalogue) ... ok
+test_conflicting_responses (test_passport.Reference.test_conflicting_responses) ... ok
+test_logan (test_passport.Reference.test_logan) ... ok
+test_model_year (test_passport.Reference.test_model_year) ... ok
+test_vpic (test_passport.Reference.test_vpic) ... ok
+test_wmi_never_selects_model (test_passport.Reference.test_wmi_never_selects_model) ... ok
+test_missing_and_damaged (test_passport.Storage.test_missing_and_damaged) ... ok
+test_years_and_card (test_passport.Storage.test_years_and_card) ... ok
+test_all_bits_and_ranges (test_pids.MapsTest.test_all_bits_and_ranges) ... ok
+test_can_11_and_29_bit_with_fill_byte (test_pids.MapsTest.test_can_11_and_29_bit_with_fill_byte) ... ok
+test_echo_search_and_initialization (test_pids.MapsTest.test_echo_search_and_initialization) ... ok
+test_k_line_header_and_checksum (test_pids.MapsTest.test_k_line_header_and_checksum) ... ok
+test_known_mask_and_empty_set (test_pids.MapsTest.test_known_mask_and_empty_set) ... ok
+test_protocol_is_not_guessed (test_pids.MapsTest.test_protocol_is_not_guessed) ... ok
+test_reject_ambiguous_frames (test_pids.MapsTest.test_reject_ambiguous_frames) ... ok
+test_reject_unexpected_messages (test_pids.MapsTest.test_reject_unexpected_messages) ... ok
+test_application_uses_scheduled_client (test_plan.PlanTest.test_application_uses_scheduled_client) ... ok
+test_idle_until_initialize_and_finite_plan (test_plan.PlanTest.test_idle_until_initialize_and_finite_plan) ... ok
+test_no_retry_after_failure (test_plan.PlanTest.test_no_retry_after_failure) ... ok
+test_reentrant_read_blocked_until_reply (test_plan.PlanTest.test_reentrant_read_blocked_until_reply) ... ok
+test_repeated_or_skipped_request_ends_plan (test_plan.PlanTest.test_repeated_or_skipped_request_ends_plan) ... ok
+test_unplanned_stops_before_transmission (test_plan.PlanTest.test_unplanned_stops_before_transmission) ... ok
+test_wrong_source_and_invalid_second_frame_prevent_initialization (test_plan.PlanTest.test_wrong_source_and_invalid_second_frame_prevent_initialization) ... ok
+test_application_imports_only_standard_library (test_preflight.PreflightTest.test_application_imports_only_standard_library) ... ok
+test_check_only_uses_memory (test_preflight.PreflightTest.test_check_only_uses_memory) ... ok
+test_corrupt_or_swapped_examples_and_missing_files (test_preflight.PreflightTest.test_corrupt_or_swapped_examples_and_missing_files) ... ok
+test_files_and_reports_do_not_talk_to_adapter (test_preflight.PreflightTest.test_files_and_reports_do_not_talk_to_adapter) ... ok
+test_missing_sqlite_or_tk_has_clear_error (test_preflight.PreflightTest.test_missing_sqlite_or_tk_has_clear_error) ... ok
+test_no_port_options_or_free_commands (test_preflight.PreflightTest.test_no_port_options_or_free_commands) ... ok
+test_reject_device_names_before_file_io (test_preflight.PreflightTest.test_reject_device_names_before_file_io) ... ok
+test_actual_record_report (test_release.Offline.test_actual_record_report) ... ok
+test_archive_rollback (test_release.Offline.test_archive_rollback) ... ok
+test_clock_readback (test_release.Offline.test_clock_readback) ... ok
+test_discovery_separate (test_release.Offline.test_discovery_separate) ... ok
+test_eight_parameters (test_release.Offline.test_eight_parameters) ... ok
+test_intervals (test_release.Offline.test_intervals) ... ok
+test_job_validation (test_release.Offline.test_job_validation) ... ok
+test_jobs (test_release.Offline.test_jobs) ... ok
+test_secret_changed (test_release.Offline.test_secret_changed) ... ok
+test_stopped_monitor_retains_points (test_release.Offline.test_stopped_monitor_retains_points) ... ok
+test_timeout_and_reopen (test_release.Offline.test_timeout_and_reopen) ... ok
+test_transport_contract (test_release.Offline.test_transport_contract) ... ok
+test_version (test_release.Offline.test_version) ... ok
+test_virtual_roundtrip (test_release.Offline.test_virtual_roundtrip) ... ok
+test_code_families_and_empty_list (test_replay.DecoderTest.test_code_families_and_empty_list) ... ok
+test_malformed_replies_have_no_value (test_replay.DecoderTest.test_malformed_replies_have_no_value) ... ok
+test_raw_arithmetic (test_replay.DecoderTest.test_raw_arithmetic) ... ok
+test_all_exports_at_300 (test_replay.ExamplesTest.test_all_exports_at_300) ... ok
+test_display_distinguishes_missing_readings (test_replay.ExamplesTest.test_display_distinguishes_missing_readings) ... ok
+test_every_reading_matches_export (test_replay.ExamplesTest.test_every_reading_matches_export) ... ok
+test_same_measurements_separate_histories (test_replay.ExamplesTest.test_same_measurements_separate_histories) ... ok
+test_timeout_does_not_reuse_values (test_replay.ExamplesTest.test_timeout_does_not_reuse_values) ... ok
+test_changes_preserve_precision_and_zero (test_report.ComparisonTest.test_changes_preserve_precision_and_zero) ... ok
+test_deduplicate_across_three_groups (test_report.ComparisonTest.test_deduplicate_across_three_groups) ... ok
+test_incompatible_sessions (test_report.ComparisonTest.test_incompatible_sessions) ... ok
+test_nearest_with_tied_jobs (test_report.ComparisonTest.test_nearest_with_tied_jobs) ... ok
+test_new_and_no_longer_observed (test_report.ComparisonTest.test_new_and_no_longer_observed) ... ok
+test_partial_dtc_sets_are_inconclusive (test_report.ComparisonTest.test_partial_dtc_sets_are_inconclusive) ... ok
+test_repeated_code_changed_group (test_report.ComparisonTest.test_repeated_code_changed_group) ... ok
+test_repeated_code_same_group (test_report.ComparisonTest.test_repeated_code_same_group) ... ok
+test_times_and_timeout (test_report.ComparisonTest.test_times_and_timeout) ... ok
+test_unavailable_sensor_does_not_hide_codes (test_report.ComparisonTest.test_unavailable_sensor_does_not_hide_codes) ... ok
+test_command_comparison_at_different_times (test_report.ExportTest.test_command_comparison_at_different_times) ... ok
+test_command_no_file_for_errors (test_report.ExportTest.test_command_no_file_for_errors) ... ok
+test_db_readonly_reminder_for_selected_profile_only (test_report.ExportTest.test_db_readonly_reminder_for_selected_profile_only) ... ok
+test_invalid_export_and_overwrite_refused (test_report.ExportTest.test_invalid_export_and_overwrite_refused) ... ok
+test_no_personal_or_untrusted_fields_in_output (test_report.ExportTest.test_no_personal_or_untrusted_fields_in_output) ... ok
+test_two_audiences (test_report.ExportTest.test_two_audiences) ... ok
+test_select_swap_export (test_report.ReportWindowTest.test_select_swap_export) ... ok
+test_snapshot_identity_and_profile_switch (test_report.ReportWindowTest.test_snapshot_identity_and_profile_switch) ... ok
+test_all_legacy_frames_preserve_null_status_and_identity (test_results.AddressTests.test_all_legacy_frames_preserve_null_status_and_identity) ... ok
+test_interruption_stops_at_exact_request (test_results.AddressTests.test_interruption_stops_at_exact_request) ... ok
+test_missing_nodata_rejected_and_partial_frame (test_results.AddressTests.test_missing_nodata_rejected_and_partial_frame) ... ok
+test_no_invented_state_if_mask_absent (test_results.AddressTests.test_no_invented_state_if_mask_absent) ... ok
+test_originals_stay_identical_except_profile (test_results.AddressTests.test_originals_stay_identical_except_profile) ... ok
+test_repeated_code_never_borrows_a_frame (test_results.AddressTests.test_repeated_code_never_borrows_a_frame) ... ok
+test_unknown_kept_and_orphan_frame_preserved (test_results.AddressTests.test_unknown_kept_and_orphan_frame_preserved) ... ok
+test_boundaries (test_review34.TestReview.test_boundaries) ... ok
+test_private (test_review34.TestReview.test_private) ... ok
+test_scoped_missing (test_review34.TestReview.test_scoped_missing) ... ok
+test_states (test_review34.TestReview.test_states) ... ok
+test_symptoms (test_review34.TestReview.test_symptoms) ... ok
+test_transition (test_review34.TestReview.test_transition) ... ok
+test_cancel_before_open_before_write_and_during_read (test_usb.UsbTest.test_cancel_before_open_before_write_and_during_read) ... ok
+test_disappeared_or_replaced_device (test_usb.UsbTest.test_disappeared_or_replaced_device) ... ok
+test_echo_fragmentation_and_no_echo (test_usb.UsbTest.test_echo_fragmentation_and_no_echo) ... ok
+test_interruption_closes_and_bad_close_prevents_success (test_usb.UsbTest.test_interruption_closes_and_bad_close_prevents_success) ... ok
+test_invalid_or_private_responses_never_exported (test_usb.UsbTest.test_invalid_or_private_responses_never_exported) ... ok
+test_late_prompt_is_not_success (test_usb.UsbTest.test_late_prompt_is_not_success) ... ok
+test_listing_opens_nothing_and_hides_serial_numbers (test_usb.UsbTest.test_listing_opens_nothing_and_hides_serial_numbers) ... ok
+test_missing_dependency_is_optional (test_usb.UsbTest.test_missing_dependency_is_optional) ... ok
+test_no_ports_and_discovery_failure (test_usb.UsbTest.test_no_ports_and_discovery_failure) ... ok
+test_no_reply_incomplete_or_unbounded (test_usb.UsbTest.test_no_reply_incomplete_or_unbounded) ... ok
+test_one_selected_port_only_ati_and_close (test_usb.UsbTest.test_one_selected_port_only_ati_and_close) ... ok
+test_partial_write_and_disconnect_close_without_retry (test_usb.UsbTest.test_partial_write_and_disconnect_close_without_retry) ... ok
+test_port_busy_no_retry_or_fallback (test_usb.UsbTest.test_port_busy_no_retry_or_fallback) ... ok
+test_reject_ambiguous_or_unconfirmed_cli_before_driver_load (test_usb.UsbTest.test_reject_ambiguous_or_unconfirmed_cli_before_driver_load) ... ok
+test_reject_unconfirmed_and_unsafe_names_before_driver_load (test_usb.UsbTest.test_reject_unconfirmed_and_unsafe_names_before_driver_load) ... ok
+test_cancel_during_read_waits_for_close (test_usb_ui.UsbWindowTest.test_cancel_during_read_waits_for_close) ... ok
+test_close_failure_shown_instead_of_success (test_usb_ui.UsbWindowTest.test_close_failure_shown_instead_of_success) ... ok
+test_idle_actions_never_load_usb (test_usb_ui.UsbWindowTest.test_idle_actions_never_load_usb) ... ok
+test_list_does_not_select_refresh_clears_and_no_means_no (test_usb_ui.UsbWindowTest.test_list_does_not_select_refresh_clears_and_no_means_no) ... ok
+test_missing_module_shows_local_instructions (test_usb_ui.UsbWindowTest.test_missing_module_shows_local_instructions) ... ok
+test_shutdown_during_recheck_cancels_before_open (test_usb_ui.UsbWindowTest.test_shutdown_during_recheck_cancels_before_open) ... ok
+test_success_only_after_confirmation_and_not_saved (test_usb_ui.UsbWindowTest.test_success_only_after_confirmation_and_not_saved) ... ok
+test_virtual_settings_do_not_touch_usb (test_usb_ui.UsbWindowTest.test_virtual_settings_do_not_touch_usb) ... ok
+test_corruption_after_selected_time (test_validation.ValidationTest.test_corruption_after_selected_time) ... ok
+test_false_is_not_zero_and_missing_is_not_null (test_validation.ValidationTest.test_false_is_not_zero_and_missing_is_not_null) ... ok
+test_invalid_json_and_duplicate_fields (test_validation.ValidationTest.test_invalid_json_and_duplicate_fields) ... ok
+test_invalid_metadata_even_with_explicit_time (test_validation.ValidationTest.test_invalid_metadata_even_with_explicit_time) ... ok
+test_invalid_times (test_validation.ValidationTest.test_invalid_times) ... ok
+test_missing_and_duplicate_times (test_validation.ValidationTest.test_missing_and_duplicate_times) ... ok
+test_missing_file (test_validation.ValidationTest.test_missing_file) ... ok
+test_module_in_terminal (test_validation.ValidationTest.test_module_in_terminal) ... ok
+test_profile_and_time_come_from_export (test_validation.ValidationTest.test_profile_and_time_come_from_export) ... ok
+test_values_are_not_generated_from_scenario (test_validation.ValidationTest.test_values_are_not_generated_from_scenario) ... ok
+test_wrong_request_set (test_validation.ValidationTest.test_wrong_request_set) ... ok
+test_all_recordings_until_first_loss (test_virtual_elm.VirtualAdapterTest.test_all_recordings_until_first_loss) ... ok
+test_boundaries_and_selected_s (test_virtual_elm.VirtualAdapterTest.test_boundaries_and_selected_s) ... ok
+test_cli_stops_at_loss_and_does_not_repeat_values (test_virtual_elm.VirtualAdapterTest.test_cli_stops_at_loss_and_does_not_repeat_values) ... ok
+test_cli_trace_and_profile (test_virtual_elm.VirtualAdapterTest.test_cli_trace_and_profile) ... ok
+test_exact_bytes_and_echo_state (test_virtual_elm.VirtualAdapterTest.test_exact_bytes_and_echo_state) ... ok
+test_export_cannot_inject_commands_or_prompt (test_virtual_elm.VirtualAdapterTest.test_export_cannot_inject_commands_or_prompt) ... ok
+test_mid_frame_failure_keeps_only_completed_requests (test_virtual_elm.VirtualAdapterTest.test_mid_frame_failure_keeps_only_completed_requests) ... ok
+test_no_free_command_or_port_argument (test_virtual_elm.VirtualAdapterTest.test_no_free_command_or_port_argument) ... ok
+test_no_prompt_unable_and_slow_response (test_virtual_elm.VirtualAdapterTest.test_no_prompt_unable_and_slow_response) ... ok
+test_uses_bytes_and_not_ready_made_values (test_virtual_elm.VirtualAdapterTest.test_uses_bytes_and_not_ready_made_values) ... ok
+
+----------------------------------------------------------------------
+Ran 309 tests in 20.530s
+
+OK
+
+=== До изменений · 6.0 · Python 3.13.15 · qt ===
+test_exact_samples_monotone_no_overshoot (qa.qt_tests.Curves.test_exact_samples_monotone_no_overshoot) ... ok
+test_gaps_and_single_points (qa.qt_tests.Curves.test_gaps_and_single_points) ... ok
+test_ticks_negative_positive_constant_and_missing (qa.qt_tests.Curves.test_ticks_negative_positive_constant_and_missing) ... ok
+test_axes_hover_click_zoom_and_timer (qa.qt_tests.Desktop.test_axes_hover_click_zoom_and_timer) ... ok
+test_cancel_during_close_and_driver_error (qa.qt_tests.Desktop.test_cancel_during_close_and_driver_error) ... ok
+test_compact_size_and_gap_after_loss (qa.qt_tests.Desktop.test_compact_size_and_gap_after_loss) ... ok
+test_desktop_dispatch (qa.qt_tests.Desktop.test_desktop_dispatch) ... ok
+test_import_snapshot_export_and_virtual (qa.qt_tests.Desktop.test_import_snapshot_export_and_virtual) ... ok
+test_pages_themes_and_local_examples (qa.qt_tests.Desktop.test_pages_themes_and_local_examples) ... ok
+test_playback_all_frames_and_failures (qa.qt_tests.Desktop.test_playback_all_frames_and_failures) ... ok
+test_reports (qa.qt_tests.Desktop.test_reports) ... ok
+test_separate_permissions_and_identity (qa.qt_tests.Desktop.test_separate_permissions_and_identity) ... ok
+test_service_configuration_and_copies (qa.qt_tests.Desktop.test_service_configuration_and_copies) ... ok
+test_simulated_usb_review_and_export (qa.qt_tests.Desktop.test_simulated_usb_review_and_export) ... ok
+test_backup_integrity (qa.overview_tests.OverviewTests.test_backup_integrity) ... ok
+test_clean_and_usb_route (qa.overview_tests.OverviewTests.test_clean_and_usb_route) ... ok
+test_closed_screen_ignores_old_result (qa.overview_tests.OverviewTests.test_closed_screen_ignores_old_result) ... ok
+test_demo_codes_and_frame (qa.overview_tests.OverviewTests.test_demo_codes_and_frame) ... ok
+test_demo_return_and_archive (qa.overview_tests.OverviewTests.test_demo_return_and_archive) ... ok
+test_invalid_log (qa.overview_tests.OverviewTests.test_invalid_log) ... ok
+test_keyboard_scroll_and_focus (qa.overview_tests.OverviewTests.test_keyboard_scroll_and_focus) ... ok
+test_metrics_and_service (qa.overview_tests.OverviewTests.test_metrics_and_service) ... ok
+test_monochrome_vehicle_contours (qa.overview_tests.OverviewTests.test_monochrome_vehicle_contours) ... ok
+test_more_and_all_sections (qa.overview_tests.OverviewTests.test_more_and_all_sections) ... ok
+test_open_precise_session_after_restart (qa.overview_tests.OverviewTests.test_open_precise_session_after_restart) ... ok
+test_resources (qa.overview_tests.OverviewTests.test_resources) ... ok
+test_sizes_and_overflow (qa.overview_tests.OverviewTests.test_sizes_and_overflow) ... ok
+test_theme_keeps_graph (qa.overview_tests.OverviewTests.test_theme_keeps_graph) ... ok
+test_themes_geometry_and_edits (qa.overview_tests.OverviewTests.test_themes_geometry_and_edits) ... ok
+test_isolation (qa.overview_tests.Safety.test_isolation) ... ok
+test_only_checked_endpoint_and_one_shot (qa.connection_tests.VirtualChannel.test_only_checked_endpoint_and_one_shot) ... ok
+test_unknown_selection_and_ports (qa.connection_tests.VirtualChannel.test_unknown_selection_and_ports) ... ok
+test_all_nine_through_both_steps (qa.connection_tests.WizardTests.test_all_nine_through_both_steps) ... ok
+test_cancel_decline_close_and_late_results (qa.connection_tests.WizardTests.test_cancel_decline_close_and_late_results) ... ok
+test_device_labels_are_visible (qa.connection_tests.WizardTests.test_device_labels_are_visible) ... ok
+test_disconnect_is_not_empty_codes_or_a_freeze_frame (qa.connection_tests.WizardTests.test_disconnect_is_not_empty_codes_or_a_freeze_frame) ... ok
+test_help_reminders_and_environment (qa.connection_tests.WizardTests.test_help_reminders_and_environment) ... ok
+test_identification_only_for_exact_record (qa.connection_tests.WizardTests.test_identification_only_for_exact_record) ... ok
+test_keyboard_and_small_dialog (qa.connection_tests.WizardTests.test_keyboard_and_small_dialog) ... ok
+test_no_driver_and_no_hidden_switch (qa.connection_tests.WizardTests.test_no_driver_and_no_hidden_switch) ... ok
+test_privacy_is_separate_from_consent (qa.connection_tests.WizardTests.test_privacy_is_separate_from_consent) ... ok
+test_real_timer_and_double_click (qa.connection_tests.WizardTests.test_real_timer_and_double_click) ... ok
+test_repeat_archive_and_return (qa.connection_tests.WizardTests.test_repeat_archive_and_return) ... ok
+test_reset_does_not_touch_owner_or_files (qa.connection_tests.WizardTests.test_reset_does_not_touch_owner_or_files) ... ok
+test_base_examples_file_return_and_bad_file (qa.diagnosis_tests.DiagnosisTests.test_base_examples_file_return_and_bad_file) ... ok
+test_demo_measurements_graphs_and_restricted_requests (qa.diagnosis_tests.DiagnosisTests.test_demo_measurements_graphs_and_restricted_requests) ... ok
+test_history_selected_session_prior_only_and_no_private_link (qa.diagnosis_tests.DiagnosisTests.test_history_selected_session_prior_only_and_no_private_link) ... ok
+test_kalina_repair_and_partial_are_distinct (qa.diagnosis_tests.DiagnosisTests.test_kalina_repair_and_partial_are_distinct) ... ok
+test_keyboard_and_scroll_across_sizes (qa.diagnosis_tests.DiagnosisTests.test_keyboard_and_scroll_across_sizes) ... ok
+test_legacy_trip_current_time_and_back (qa.diagnosis_tests.DiagnosisTests.test_legacy_trip_current_time_and_back) ... ok
+test_same_code_at_two_addresses_opens_exact_card (qa.diagnosis_tests.DiagnosisTests.test_same_code_at_two_addresses_opens_exact_card) ... ok
+test_select_block_and_keep_on_theme_and_resize (qa.diagnosis_tests.DiagnosisTests.test_select_block_and_keep_on_theme_and_resize) ... ok
+test_selected_usb_session_survives_demo_and_returns_to_verification (qa.diagnosis_tests.DiagnosisTests.test_selected_usb_session_survives_demo_and_returns_to_verification) ... ok
+test_same_model_and_distinct_sessions (qa.history_tests.Owner.test_same_model_and_distinct_sessions) ... ok
+test_saved_note_and_binding_after_reopen (qa.history_tests.Owner.test_saved_note_and_binding_after_reopen) ... ok
+test_compare_prior_change_group_partial_and_repair (qa.history_tests.Training.test_compare_prior_change_group_partial_and_repair) ... ok
+test_edit_twice_does_not_change_archive (qa.history_tests.Training.test_edit_twice_does_not_change_archive) ... ok
+test_find_filter_reset_and_open_exact (qa.history_tests.Training.test_find_filter_reset_and_open_exact) ... ok
+test_manual_create_detach_and_next_session (qa.history_tests.Training.test_manual_create_detach_and_next_session) ... ok
+test_memo_cancel_limit_save_and_reset (qa.history_tests.Training.test_memo_cancel_limit_save_and_reset) ... ok
+test_recognize_decline_new_and_private (qa.history_tests.Training.test_recognize_decline_new_and_private) ... ok
+test_book (qa.release_tests.Release.test_book) ... ok
+test_card_selector (qa.release_tests.Release.test_card_selector) ... ok
+test_code_and_report_isolation (qa.release_tests.Release.test_code_and_report_isolation) ... ok
+test_config (qa.release_tests.Release.test_config) ... ok
+test_graph (qa.release_tests.Release.test_graph) ... ok
+test_mark_export_pause (qa.release_tests.Release.test_mark_export_pause) ... ok
+test_owner (qa.release_tests.Release.test_owner) ... ok
+test_reports (qa.release_tests.Release.test_reports) ... ok
+test_systems (qa.release_tests.Release.test_systems) ... ok
+test_trace_window (qa.release_tests.Release.test_trace_window) ... ok
+test_usb_route_without_profile (qa.release_tests.Release.test_usb_route_without_profile) ... ok
+test_calendar_and_footer (qa.next_tests.Garage24.test_calendar_and_footer) ... ok
+test_compact_chart_and_playback (qa.next_tests.Garage24.test_compact_chart_and_playback) ... ok
+test_configuration_preview (qa.next_tests.Garage24.test_configuration_preview) ... ok
+test_copy_only_selected_block (qa.next_tests.Garage24.test_copy_only_selected_block) ... ok
+test_history_filters_and_pair (qa.next_tests.Garage24.test_history_filters_and_pair) ... ok
+test_no_conversation_state (qa.next_tests.Garage24.test_no_conversation_state) ... ok
+test_reports_private_by_default (qa.next_tests.Garage24.test_reports_private_by_default) ... ok
+test_resizing_keeps_library_fields (qa.next_tests.Garage24.test_resizing_keeps_library_fields) ... ok
+test_scales (qa.next_tests.Garage24.test_scales) ... ok
+test_source_and_usb_without_probe (qa.next_tests.Garage24.test_source_and_usb_without_probe) ... ok
+test_theme_fallback_and_preferences (qa.next_tests.Garage24.test_theme_fallback_and_preferences) ... ok
+test_all_500_records_searchable (qa.audit_tests.AuditWindow.test_all_500_records_searchable) ... ok
+test_dock_and_statistics (qa.audit_tests.AuditWindow.test_dock_and_statistics) ... ok
+test_drag_hover_and_missing_samples (qa.audit_tests.AuditWindow.test_drag_hover_and_missing_samples) ... ok
+test_elapsed_and_delayed_gui (qa.audit_tests.AuditWindow.test_elapsed_and_delayed_gui) ... ok
+test_labels_on_record_and_clip_cancel (qa.audit_tests.AuditWindow.test_labels_on_record_and_clip_cancel) ... ok
+test_owner_legacy_responsive (qa.audit_tests.AuditWindow.test_owner_legacy_responsive) ... ok
+test_previous_saved_note (qa.audit_tests.AuditWindow.test_previous_saved_note) ... ok
+test_reminder_requires_explicit_date (qa.audit_tests.AuditWindow.test_reminder_requires_explicit_date) ... ok
+test_report_and_active_car (qa.audit_tests.AuditWindow.test_report_and_active_car) ... ok
+test_selected_address_keeps_keyboard (qa.audit_tests.AuditWindow.test_selected_address_keeps_keyboard) ... ok
+test_selected_text_and_cancel (qa.audit_tests.AuditWindow.test_selected_text_and_cancel) ... ok
+test_slider_units_focus_and_rounding (qa.audit_tests.AuditWindow.test_slider_units_focus_and_rounding) ... ok
+test_two_addresses_and_prior_summary (qa.audit_tests.AuditWindow.test_two_addresses_and_prior_summary) ... ok
+test_G01 (qa.first_tests.First.test_G01)
+Девять разделов, нет имён машин, значений или обращений к портам. ... ok
+test_G02 (qa.first_tests.First.test_G02)
+Обе основные кнопки открывают один мастер. Esc сохраняет исходную страницу. ... ok
+test_G03 (qa.first_tests.First.test_G03)
+При двух портах выбора нет. Смена и исчезновение снимают подтверждение. ... ok
+test_G04 (qa.first_tests.First.test_G04)
+Один ATI, один вызов закрытия, нет записи двигателя. ... ok
+test_G05 (qa.first_tests.First.test_G05)
+Адаптер доступен, на первую карту нет ответа автомобиля. Коды не заявлены. ... ok
+test_G06 (qa.first_tests.First.test_G06)
+Автоматически открыт частичный сеанс. P0420 и кадр у 7E8, пропуск 07 у 7E9. ... ok
+test_G07 (qa.first_tests.First.test_G07)
+Новый VIN, отказ от имени, результат доступен отдельно без подстановки модели. ... ok
+test_G08 (qa.first_tests.First.test_G08)
+Две одноимённые карточки. После смены порта повтор A открыт под первым номером. ... ok
+test_G09 (qa.first_tests.First.test_G09)
+Без поддержки нет 0902. При NO DATA идентификация не мешает чтению двигателя. ... ok
+test_G10 (qa.first_tests.First.test_G10)
+Разные VIN и неполные кадры различаются. Ни одна запись не связана автоматически. ... ok
+test_G11 (qa.first_tests.First.test_G11)
+Приватность исключает 09 и привязку. Токен, VIN и кадры не попали в журнал и отчёты. ... ok
+test_G12 (qa.first_tests.First.test_G12)
+Утрата и подмена ключа блокируют узнавание. Забывание сохраняет прежнюю историю. ... ok
+test_G13 (qa.first_tests.First.test_G13)
+Запоздалый ответ отменённого B не изменил открытый C. Все три записи на месте. ... ok
+test_G14 (qa.first_tests.First.test_G14)
+Демо без модели требует явного выбора панели. При выходе восстановлены возможности владельца. ... ok
+test_G15 (qa.first_tests.First.test_G15)
+Карты раздельны, продолжение неизвестно, неизвестный номер без выдуманного названия. ... ok
+test_G16 (qa.first_tests.First.test_G16)
+Ноль, пустая группа, NO DATA, пропуск и отрицательный ответ различимы. ... ok
+test_G17 (qa.first_tests.First.test_G17)
+Проверены точное, частичное и неоднозначное совпадения. Реальных правил ноль. ... ok
+test_G18 (qa.first_tests.First.test_G18)
+Восьмая строка отображена с доказательством и статусом. Лишнее поле копии отклонено. ... ok
+test_G19 (qa.first_tests.First.test_G19)
+В обоих отчётах и подробностях кодов совпадают описания трёх кодов. Для P1337 нет догадки. ... ok
+test_G20 (qa.first_tests.First.test_G20)
+Снимок, карта и ряд открыты по разным номерам. Данные не наследуются. ... ok
+test_G21 (qa.first_tests.First.test_G21)
+Журнал 2.9, возврат копии, 14 поездок и обе схемы. Сбой сохранения виден в мастере. ... ok
+test_G22 (qa.first_tests.First.test_G22)
+Проверены широкое, компактное и узкое окна, длинное имя, Tab, Enter и Esc. ... ok
+test_G23 (qa.first_tests.First.test_G23)
+Импорт, история, отчёт и смена описаний без опроса. Трасса USB совпала с разрешённым порядком. ... ok
+test_G24 (qa.first_tests.First.test_G24)
+Двойное подтверждение и отмена дали одно чтение, старые коды скрыты, число закрытий совпало. ... ok
+test_D01_clean_keyboard (qa.codebook_tests.CodebookTests.test_D01_clean_keyboard) ... ok
+test_D03_card_history_log_and_pdf (qa.codebook_tests.CodebookTests.test_D03_card_history_log_and_pdf) ... ok
+test_D08_unavailable (qa.codebook_tests.CodebookTests.test_D08_unavailable) ... ok
+test_D09_aba (qa.codebook_tests.CodebookTests.test_D09_aba) ... ok
+test_D10_narrow_and_pages (qa.codebook_tests.CodebookTests.test_D10_narrow_and_pages) ... ok
+test_G26_D04_D07_separate_facts (qa.codebook_tests.CodebookTests.test_G26_D04_D07_separate_facts) ... ok
+test_G27 (qa.passport_tests.Passport.test_G27) ... ok
+test_G28 (qa.passport_tests.Passport.test_G28) ... ok
+test_confirm (qa.passport_tests.Passport.test_confirm) ... ok
+test_preview (qa.passport_tests.Passport.test_preview) ... ok
+test_unknown (qa.passport_tests.Passport.test_unknown) ... ok
+test_graph (qa.monitor_tests.Monitor.test_graph) ... ok
+test_readiness (qa.monitor_tests.Monitor.test_readiness) ... ok
+test_selection (qa.monitor_tests.Monitor.test_selection) ... ok
+test_examples (qa.review_tests.Reviews.test_examples) ... ok
+test_g31 (qa.review_tests.Reviews.test_g31) ... ok
+test_g32 (qa.review_tests.Reviews.test_g32) ... ok
+test_narrow (qa.review_tests.Reviews.test_narrow) ... ok
+test_anonymous (qa.catalog_tests.CatalogScreen.test_anonymous) ... ok
+test_g38_39 (qa.catalog_tests.CatalogScreen.test_g38_39) ... ok
+test_g40_41 (qa.catalog_tests.CatalogScreen.test_g40_41) ... ok
+test_twenty (qa.catalog_tests.CatalogScreen.test_twenty) ... ok
+test_two_units (qa.catalog_tests.CatalogScreen.test_two_units) ... ok
+test_monitor (qa.review_history.ReviewHistory.test_monitor) ... ok
+test_origin (qa.review_history.ReviewHistory.test_origin) ... ok
+test_stop_with_mark (qa.monitor_stop.Stop.test_stop_with_mark) ... ok
+test_explicit_pair_replaces_earlier_conditions_only (qa.audit45_tests.Audit45.test_explicit_pair_replaces_earlier_conditions_only) ... ok
+test_filter_and_evidence (qa.audit45_tests.Audit45.test_filter_and_evidence) ... ok
+test_graph_keyboard_and_drag (qa.audit45_tests.Audit45.test_graph_keyboard_and_drag) ... ok
+test_no_pair_and_no_card (qa.audit45_tests.Audit45.test_no_pair_and_no_card) ... ok
+test_owner_and_service (qa.audit45_tests.Audit45.test_owner_and_service) ... ok
+test_pair_context (qa.audit45_tests.Audit45.test_pair_context) ... ok
+test_preview (qa.audit45_tests.Audit45.test_preview) ... ok
+test_read_only_examples_and_error_recovery (qa.audit45_tests.Audit45.test_read_only_examples_and_error_recovery) ... ok
+test_return_without_selection (qa.audit45_tests.Audit45.test_return_without_selection) ... ok
+test_save_edit_close_and_reopen (qa.audit45_tests.Audit45.test_save_edit_close_and_reopen) ... ok
+test_symptom_focus_and_small_window (qa.audit45_tests.Audit45.test_symptom_focus_and_small_window) ... ok
+test_V10 (qa.log_tests.Journal.test_V10) ... ok
+test_V12 (qa.log_tests.Journal.test_V12) ... ok
+test_V13 (qa.log_tests.Journal.test_V13) ... ok
+test_V15 (qa.log_tests.Journal.test_V15) ... ok
+test_V18 (qa.log_tests.Journal.test_V18) ... ok
+test_V21 (qa.log_tests.Journal.test_V21) ... ok
+test_V22 (qa.log_tests.Journal.test_V22) ... ok
+test_V23 (qa.log_tests.Journal.test_V23) ... ok
+test_V26_27 (qa.log_tests.Journal.test_V26_27) ... ok
+test_V28 (qa.log_tests.Journal.test_V28) ... ok
+test_V01_02 (qa.mode_tests.Views.test_V01_02) ... ok
+test_V03_04 (qa.mode_tests.Views.test_V03_04) ... ok
+test_V04_stop (qa.mode_tests.Views.test_V04_stop) ... ok
+test_V05_06_16 (qa.mode_tests.Views.test_V05_06_16) ... ok
+test_V07 (qa.mode_tests.Views.test_V07) ... ok
+test_V08 (qa.mode_tests.Views.test_V08) ... ok
+test_V09_20 (qa.mode_tests.Views.test_V09_20) ... ok
+test_V11_19 (qa.mode_tests.Views.test_V11_19) ... ok
+test_V14_19 (qa.mode_tests.Views.test_V14_19) ... ok
+test_V17_23 (qa.mode_tests.Views.test_V17_23) ... ok
+test_V22_24 (qa.mode_tests.Views.test_V22_24) ... ok
+test_V25_26_27_29 (qa.mode_tests.Views.test_V25_26_27_29) ... ok
+test_V28 (qa.mode_tests.Views.test_V28) ... ok
+test_V31 (qa.mode_tests.Views.test_V31) ... ok
+test_51 (qa.next55_tests.Logic.test_51) ... ok
+test_53_54 (qa.next55_tests.Logic.test_53_54) ... ok
+test_47 (qa.next55_tests.Screens.test_47) ... ok
+test_48_live_stop (qa.next55_tests.Screens.test_48_live_stop) ... ok
+test_48_slow (qa.next55_tests.Screens.test_48_slow) ... ok
+test_49 (qa.next55_tests.Screens.test_49) ... ok
+test_51 (qa.next55_tests.Screens.test_51) ... ok
+test_52 (qa.next55_tests.Screens.test_52) ... ok
+test_55 (qa.next55_tests.Screens.test_55) ... ok
+test_archive (qa.audit60_tests.Garage60.test_archive) ... ok
+test_arrows (qa.audit60_tests.Garage60.test_arrows) ... ok
+test_clipboard_hint (qa.audit60_tests.Garage60.test_clipboard_hint) ... ok
+test_draft_discard (qa.audit60_tests.Garage60.test_draft_discard) ... ok
+test_draft_save (qa.audit60_tests.Garage60.test_draft_save) ... ok
+test_filter_operation (qa.audit60_tests.Garage60.test_filter_operation) ... ok
+test_journal_return (qa.audit60_tests.Garage60.test_journal_return) ... ok
+test_no_ports (qa.audit60_tests.Garage60.test_no_ports) ... ok
+test_owner_return (qa.audit60_tests.Garage60.test_owner_return) ... ok
+test_pair_index (qa.audit60_tests.Garage60.test_pair_index) ... ok
+
+----------------------------------------------------------------------
+Ran 200 tests in 124.502s
+
+OK
+
+=== Garage 6.1 · Python 3.12.12 · core ===
+test_G61_01_no_consent (test_adapter61.Checks.test_G61_01_no_consent) ... ok
+test_G61_02_single_echo (test_adapter61.Checks.test_G61_02_single_echo) ... ok
+test_G61_03_optional (test_adapter61.Checks.test_G61_03_optional) ... ok
+test_G61_04_identical_ati (test_adapter61.Checks.test_G61_04_identical_ati) ... ok
+test_G61_05_protocol_table (test_adapter61.Checks.test_G61_05_protocol_table) ... ok
+test_G61_06_bad_frames (test_adapter61.Checks.test_G61_06_bad_frames) ... ok
+test_G61_06_isotp (test_adapter61.Checks.test_G61_06_isotp) ... ok
+test_G61_07_partial (test_adapter61.Checks.test_G61_07_partial) ... ok
+test_G61_08_exclusive (test_adapter61.Checks.test_G61_08_exclusive) ... ok
+test_G61_08_stop (test_adapter61.Checks.test_G61_08_stop) ... ok
+test_G61_08_wrong_echo_and_late_device (test_adapter61.Checks.test_G61_08_wrong_echo_and_late_device) ... ok
+test_G61_09_buffer_and_addresses (test_adapter61.Checks.test_G61_09_buffer_and_addresses) ... ok
+test_G61_09_driver_config (test_adapter61.Checks.test_G61_09_driver_config) ... ok
+test_G61_09_independent_clocks (test_adapter61.Checks.test_G61_09_independent_clocks) ... ok
+test_G61_09_timeout_no_fake_rate (test_adapter61.Checks.test_G61_09_timeout_no_fake_rate) ... ok
+test_G61_10_history (test_adapter61.Checks.test_G61_10_history) ... ok
+test_G61_10_restore_60 (test_adapter61.Checks.test_G61_10_restore_60) ... ok
+test_G61_11_compare (test_adapter61.Checks.test_G61_11_compare) ... ok
+test_G61_12_allowlist (test_adapter61.Checks.test_G61_12_allowlist) ... ok
+test_comparison_index_matches_full_search (test_audit.Audit.test_comparison_index_matches_full_search) ... ok
+test_elapsed_not_timer_count (test_audit.Audit.test_elapsed_not_timer_count) ... ok
+test_flow_has_no_future_samples (test_audit.Audit.test_flow_has_no_future_samples) ... ok
+test_log_keeps_source_codes_and_units (test_audit.Audit.test_log_keeps_source_codes_and_units) ... ok
+test_lookup_and_incomplete_reading (test_audit.Audit.test_lookup_and_incomplete_reading) ... ok
+test_speed_change_seek_and_end (test_audit.Audit.test_speed_change_seek_and_end) ... ok
+test_abort_during_read_closes_port (test_basic.BasicTest.test_abort_during_read_closes_port) ... ok
+test_bad_reply_stops_and_keeps_received_data (test_basic.BasicTest.test_bad_reply_stops_and_keeps_received_data) ... ok
+test_cli_full_read_and_saved_details (test_basic.BasicTest.test_cli_full_read_and_saved_details) ... ok
+test_cli_no_inherited_consent_or_extra_args (test_basic.BasicTest.test_cli_no_inherited_consent_or_extra_args) ... ok
+test_current_and_freeze_use_different_masks (test_basic.BasicTest.test_current_and_freeze_use_different_masks) ... ok
+test_error_export_does_not_invent_complete_scan (test_basic.BasicTest.test_error_export_does_not_invent_complete_scan) ... ok
+test_explicit_consent_before_any_io (test_basic.BasicTest.test_explicit_consent_before_any_io) ... ok
+test_failed_close_does_not_say_success (test_basic.BasicTest.test_failed_close_does_not_say_success) ... ok
+test_fixture_never_opens_driver_or_creates_db (test_basic.BasicTest.test_fixture_never_opens_driver_or_creates_db) ... ok
+test_guard_does_not_allow_earlier_or_extra_commands (test_basic.BasicTest.test_guard_does_not_allow_earlier_or_extra_commands) ... ok
+test_kline_full_read (test_basic.BasicTest.test_kline_full_read) ... ok
+test_loss_of_next_frame_stops_sequence (test_basic.BasicTest.test_loss_of_next_frame_stops_sequence) ... ok
+test_no_data_empty_and_rejected_are_distinct (test_basic.BasicTest.test_no_data_empty_and_rejected_are_distinct) ... ok
+test_no_export_for_other_profile_or_map_only (test_basic.BasicTest.test_no_export_for_other_profile_or_map_only) ... ok
+test_no_frame_no_more_queries (test_basic.BasicTest.test_no_frame_no_more_queries) ... ok
+test_offline_export_and_recalculation (test_basic.BasicTest.test_offline_export_and_recalculation) ... ok
+test_stop_on_missing_address_or_protocol (test_basic.BasicTest.test_stop_on_missing_address_or_protocol) ... ok
+test_untrusted_files_cannot_request_actions (test_basic.BasicTest.test_untrusted_files_cannot_request_actions) ... ok
+test_zero_mask_no_current_or_freeze (test_basic.BasicTest.test_zero_mask_no_current_or_freeze) ... ok
+test_decline_stops_after_ati (test_basic.BasicWindowTest.test_decline_stops_after_ati) ... ok
+test_single_use_and_export_without_second_connection (test_basic.BasicWindowTest.test_single_use_and_export_without_second_connection) ... ok
+test_contradiction_and_zero (test_capabilities.Rules.test_contradiction_and_zero) ... ok
+test_exact_partial_ambiguous (test_capabilities.Rules.test_exact_partial_ambiguous) ... ok
+test_dynamic (test_catalog40.Catalog.test_dynamic) ... ok
+test_g33 (test_catalog40.Catalog.test_g33) ... ok
+test_g34 (test_catalog40.Catalog.test_g34) ... ok
+test_g35 (test_catalog40.Catalog.test_g35) ... ok
+test_g36 (test_catalog40.Catalog.test_g36) ... ok
+test_g37 (test_catalog40.Catalog.test_g37) ... ok
+test_g38 (test_catalog40.Catalog.test_g38) ... ok
+test_g39 (test_catalog40.Catalog.test_g39) ... ok
+test_g40 (test_catalog40.Catalog.test_g40) ... ok
+test_g41 (test_catalog40.Catalog.test_g41) ... ok
+test_inventory (test_catalog40.Catalog.test_inventory) ... ok
+test_D01_search_cli_and_limits (test_codes.Reference.test_D01_search_cli_and_limits) ... ok
+test_D02_overlap_and_priority (test_codes.Reference.test_D02_overlap_and_priority) ... ok
+test_D06_addresses_status_and_frame (test_codes.Reference.test_D06_addresses_status_and_frame) ... ok
+test_D08_missing_corrupt_schema_and_export (test_codes.Reference.test_D08_missing_corrupt_schema_and_export) ... ok
+test_D09_old_record_revision_and_raw_export (test_codes.Reference.test_D09_old_record_revision_and_raw_export) ... ok
+test_G25_D05_confirmed_only (test_codes.Reference.test_G25_D05_confirmed_only) ... ok
+test_reserved_and_unknown (test_codes.Reference.test_reserved_and_unknown) ... ok
+test_diff_cli_and_files_unchanged (test_config.ConfigExamplesTest.test_diff_cli_and_files_unchanged) ... ok
+test_equal_configs (test_config.ConfigExamplesTest.test_equal_configs) ... ok
+test_five_changes_for_each_profile (test_config.ConfigExamplesTest.test_five_changes_for_each_profile) ... ok
+test_only_changed_parameter_shown (test_config.ConfigExamplesTest.test_only_changed_parameter_shown) ... ok
+test_reject_other_profile_even_for_equal_settings (test_config.ConfigExamplesTest.test_reject_other_profile_even_for_equal_settings) ... ok
+test_reject_trips_as_configs_and_configs_as_trips (test_config.ConfigExamplesTest.test_reject_trips_as_configs_and_configs_as_trips) ... ok
+test_reverse_direction (test_config.ConfigExamplesTest.test_reverse_direction) ... ok
+test_validate_four_files (test_config.ConfigExamplesTest.test_validate_four_files) ... ok
+test_all_permitted_numbers (test_config.ConfigValidationTest.test_all_permitted_numbers) ... ok
+test_bad_json (test_config.ConfigValidationTest.test_bad_json) ... ok
+test_both_failures_reported_without_diff (test_config.ConfigValidationTest.test_both_failures_reported_without_diff) ... ok
+test_duplicate_keys_at_both_levels (test_config.ConfigValidationTest.test_duplicate_keys_at_both_levels) ... ok
+test_exact_fields_at_both_levels (test_config.ConfigValidationTest.test_exact_fields_at_both_levels) ... ok
+test_no_partial_output_if_either_file_is_bad (test_config.ConfigValidationTest.test_no_partial_output_if_either_file_is_bad) ... ok
+test_size_boundary_in_bytes (test_config.ConfigValidationTest.test_size_boundary_in_bytes) ... ok
+test_small_trip_and_mixed_document (test_config.ConfigValidationTest.test_small_trip_and_mixed_document) ... ok
+test_strict_types_and_disallowed_values (test_config.ConfigValidationTest.test_strict_types_and_disallowed_values) ... ok
+test_unknown_format_source_or_profile (test_config.ConfigValidationTest.test_unknown_format_source_or_profile) ... ok
+test_app_command_with_separate_database (test_desktop.DesktopTest.test_app_command_with_separate_database) ... ok
+test_drafts_do_not_cross_profiles (test_desktop.DesktopTest.test_drafts_do_not_cross_profiles) ... ok
+test_import_seek_snapshot_and_elm (test_desktop.DesktopTest.test_import_seek_snapshot_and_elm) ... ok
+test_import_wrong_car_and_export_selected_time (test_desktop.DesktopTest.test_import_wrong_car_and_export_selected_time) ... ok
+test_preview_cancel_confirm_undo_and_restore (test_desktop.DesktopTest.test_preview_cancel_confirm_undo_and_restore) ... ok
+test_sections_and_restart (test_desktop.DesktopTest.test_sections_and_restart) ... ok
+test_bad_initialization_blocks_polling (test_elm.ElmClientTest.test_bad_initialization_blocks_polling) ... ok
+test_deadline_is_for_whole_reply (test_elm.ElmClientTest.test_deadline_is_for_whole_reply) ... ok
+test_fragmented_echo_crlf_and_prompt (test_elm.ElmClientTest.test_fragmented_echo_crlf_and_prompt) ... ok
+test_initialization_and_cr (test_elm.ElmClientTest.test_initialization_and_cr) ... ok
+test_interrupted_stream_does_not_yield_a_reading (test_elm.ElmClientTest.test_interrupted_stream_does_not_yield_a_reading) ... ok
+test_loss_stops_session_without_retries (test_elm.ElmClientTest.test_loss_stops_session_without_retries) ... ok
+test_no_data_and_broken_are_not_loss_of_connection (test_elm.ElmClientTest.test_no_data_and_broken_are_not_loss_of_connection) ... ok
+test_only_exact_read_commands_reach_link (test_elm.ElmClientTest.test_only_exact_read_commands_reach_link) ... ok
+test_timeout_during_initialization (test_elm.ElmClientTest.test_timeout_during_initialization) ... ok
+test_abort_while_reading_and_unplug (test_engine.EngineTest.test_abort_while_reading_and_unplug) ... ok
+test_adapter_permission_is_not_vehicle_permission (test_engine.EngineTest.test_adapter_permission_is_not_vehicle_permission) ... ok
+test_anonymous_single_reply_is_not_assigned_an_address (test_engine.EngineTest.test_anonymous_single_reply_is_not_assigned_an_address) ... ok
+test_bad_setup_or_adapter_report_prevents_vehicle_read (test_engine.EngineTest.test_bad_setup_or_adapter_report_prevents_vehicle_read) ... ok
+test_cli_mandatory_arguments_and_rejections (test_engine.EngineTest.test_cli_mandatory_arguments_and_rejections) ... ok
+test_close_failure_not_success (test_engine.EngineTest.test_close_failure_not_success) ... ok
+test_disjoint_profiles_and_offline_history (test_engine.EngineTest.test_disjoint_profiles_and_offline_history) ... ok
+test_foreign_db_not_modified_and_no_driver (test_engine.EngineTest.test_foreign_db_not_modified_and_no_driver) ... ok
+test_independent_blocks_and_conditional_continuations (test_engine.EngineTest.test_independent_blocks_and_conditional_continuations) ... ok
+test_invalid_selection_before_io (test_engine.EngineTest.test_invalid_selection_before_io) ... ok
+test_journal_distinguishes_failures (test_engine.EngineTest.test_journal_distinguishes_failures) ... ok
+test_maximum_eight_pages (test_engine.EngineTest.test_maximum_eight_pages) ... ok
+test_new_responder_does_not_inherit_results (test_engine.EngineTest.test_new_responder_does_not_inherit_results) ... ok
+test_no_response_no_retry_no_diagnosis (test_engine.EngineTest.test_no_response_no_retry_no_diagnosis) ... ok
+test_single_map_and_journal (test_engine.EngineTest.test_single_map_and_journal) ... ok
+test_unknown_or_wrong_protocol_stops_before_continuation (test_engine.EngineTest.test_unknown_or_wrong_protocol_stops_before_continuation) ... ok
+test_wire_guard_rejects_unscheduled_read_or_arbitrary_command (test_engine.EngineTest.test_wire_guard_rejects_unscheduled_read_or_arbitrary_command) ... ok
+test_changed_device_needs_new_check (test_engine.EngineWindowTest.test_changed_device_needs_new_check) ... ok
+test_consent_consumed_and_simulator_untouched (test_engine.EngineWindowTest.test_consent_consumed_and_simulator_untouched) ... ok
+test_history_does_not_load_driver (test_engine.EngineWindowTest.test_history_does_not_load_driver) ... ok
+test_no_second_consent_means_only_adapter_check (test_engine.EngineWindowTest.test_no_second_consent_means_only_adapter_check) ... ok
+test_refresh_invalidates_previous_approval (test_engine.EngineWindowTest.test_refresh_invalidates_previous_approval) ... ok
+test_comparison_guards_and_partial (test_history.History.test_comparison_guards_and_partial) ... ok
+test_limits (test_history.History.test_limits) ... ok
+test_search_notes_and_cli (test_history.History.test_search_notes_and_cli) ... ok
+test_two_same_models_assignment_history_and_mileage (test_history.History.test_two_same_models_assignment_history_and_mileage) ... ok
+test_unbound_in_tk_and_in_cli (test_history.History.test_unbound_in_tk_and_in_cli) ... ok
+test_unlabelled_export_and_v1_strictness (test_history.History.test_unlabelled_export_and_v1_strictness) ... ok
+test_unlabelled_review_and_reexport (test_history.History.test_unlabelled_review_and_reexport) ... ok
+test_backup_integrity_old_rows_and_restore (test_history.Migration.test_backup_integrity_old_rows_and_restore) ... ok
+test_committed_wal_pages_in_backup (test_history.Migration.test_committed_wal_pages_in_backup) ... ok
+test_failed_backup_and_concurrent_update (test_history.Migration.test_failed_backup_and_concurrent_update) ... ok
+test_locked_journal (test_history.Migration.test_locked_journal) ... ok
+test_no_profile_reservation_exists_before_io_without_lock (test_history.Migration.test_no_profile_reservation_exists_before_io_without_lock) ... ok
+test_recover_exclusive_local_only (test_history.Migration.test_recover_exclusive_local_only) ... ok
+test_rollback_after_replacing_tables (test_history.Migration.test_rollback_after_replacing_tables) ... ok
+test_wrong_version_wrong_application_and_damage (test_history.Migration.test_wrong_version_wrong_application_and_damage) ... ok
+test_a_b_a_and_new_port (test_identify.Identity.test_a_b_a_and_new_port) ... ok
+test_cancel_disconnect_and_close (test_identify.Identity.test_cancel_disconnect_and_close) ... ok
+test_frame_boundaries (test_identify.Identity.test_frame_boundaries) ... ok
+test_key_loss (test_identify.Identity.test_key_loss) ... ok
+test_kline (test_identify.Identity.test_kline) ... ok
+test_no_consent_or_private (test_identify.Identity.test_no_consent_or_private) ... ok
+test_all_settings_in_both_profiles_are_local (test_idle.IdleDesktopTest.test_all_settings_in_both_profiles_are_local) ... ok
+test_only_explicit_simulation_runs_one_cycle (test_idle.IdleDesktopTest.test_only_explicit_simulation_runs_one_cycle) ... ok
+test_start_navigation_import_check_and_restart_are_idle (test_idle.IdleDesktopTest.test_start_navigation_import_check_and_restart_are_idle) ... ok
+test_bad_card_is_not_written (test_inspection.InspectionTest.test_bad_card_is_not_written) ... ok
+test_blank_profiles_and_no_side_effects (test_inspection.InspectionTest.test_blank_profiles_and_no_side_effects) ... ok
+test_cancel_or_error_cannot_confirm (test_inspection.InspectionTest.test_cancel_or_error_cannot_confirm) ... ok
+test_cannot_confirm_without_codes_or_live_data (test_inspection.InspectionTest.test_cannot_confirm_without_codes_or_live_data) ... ok
+test_failed_export_does_not_confirm (test_inspection.InspectionTest.test_failed_export_does_not_confirm) ... ok
+test_map_only_cannot_confirm (test_inspection.InspectionTest.test_map_only_cannot_confirm) ... ok
+test_mismatch_and_explicit_tolerance (test_inspection.InspectionTest.test_mismatch_and_explicit_tolerance) ... ok
+test_no_assumption_from_unavailable_groups (test_inspection.InspectionTest.test_no_assumption_from_unavailable_groups) ... ok
+test_old_log_has_no_migration_on_open (test_inspection.InspectionTest.test_old_log_has_no_migration_on_open) ... ok
+test_older_record_remains_exportable (test_inspection.InspectionTest.test_older_record_remains_exportable) ... ok
+test_other_block_and_protocol_not_compared (test_inspection.InspectionTest.test_other_block_and_protocol_not_compared) ... ok
+test_profile_before_any_session (test_inspection.InspectionTest.test_profile_before_any_session) ... ok
+test_replay_boundaries (test_inspection.InspectionTest.test_replay_boundaries) ... ok
+test_requires_confirmation_valid_values_and_explicit_empty (test_inspection.InspectionTest.test_requires_confirmation_valid_values_and_explicit_empty) ... ok
+test_same_block_changes_by_group_only (test_inspection.InspectionTest.test_same_block_changes_by_group_only) ... ok
+test_two_independent_cars_and_roundtrip (test_inspection.InspectionTest.test_two_independent_cars_and_roundtrip) ... ok
+test_unsupported_requires_manual_documented_evidence (test_inspection.InspectionTest.test_unsupported_requires_manual_documented_evidence) ... ok
+test_vehicle_change_invalidates_badge_and_comparison (test_inspection.InspectionTest.test_vehicle_change_invalidates_badge_and_comparison) ... ok
+test_wrong_profile_and_address_refused (test_inspection.InspectionTest.test_wrong_profile_and_address_refused) ... ok
+test_form_clears_inputs_on_block_change (test_inspection.WindowTest.test_form_clears_inputs_on_block_change) ... ok
+test_window_idle_and_examples_do_not_touch_log (test_inspection.WindowTest.test_window_idle_and_examples_do_not_touch_log) ... ok
+test_window_record_cannot_verify_even_from_usb_file (test_inspection.WindowTest.test_window_record_cannot_verify_even_from_usb_file) ... ok
+test_window_review_export_and_reopen (test_inspection.WindowTest.test_window_review_export_and_reopen) ... ok
+test_gaps_and_summary (test_library.CalculationsTest.test_gaps_and_summary) ... ok
+test_instruments (test_library.CalculationsTest.test_instruments) ... ok
+test_backup_previous_events_and_modules (test_library.LibraryTest.test_backup_previous_events_and_modules) ... ok
+test_bad_imports_leave_position_and_history_unchanged (test_library.LibraryTest.test_bad_imports_leave_position_and_history_unchanged) ... ok
+test_event_failure_rolls_back_settings (test_library.LibraryTest.test_event_failure_rolls_back_settings) ... ok
+test_examples_are_validated_once_and_scoped (test_library.LibraryTest.test_examples_are_validated_once_and_scoped) ... ok
+test_export_whole_record_and_no_overwrite (test_library.LibraryTest.test_export_whole_record_and_no_overwrite) ... ok
+test_foreign_db_not_modified (test_library.LibraryTest.test_foreign_db_not_modified) ... ok
+test_import_survives_without_original_and_no_duplicate (test_library.LibraryTest.test_import_survives_without_original_and_no_duplicate) ... ok
+test_initialization_failure_can_retry (test_library.LibraryTest.test_initialization_failure_can_retry) ... ok
+test_invalid_work (test_library.LibraryTest.test_invalid_work) ... ok
+test_limits_and_stale_preview (test_library.LibraryTest.test_limits_and_stale_preview) ... ok
+test_snapshots_and_last_view_per_car (test_library.LibraryTest.test_snapshots_and_last_view_per_car) ... ok
+test_work_history_and_reminders_survive (test_library.LibraryTest.test_work_history_and_reminders_survive) ... ok
+test_G30 (test_monitor33.Decoders.test_G30) ... ok
+test_allowed (test_monitor33.Decoders.test_allowed) ... ok
+test_formulas_and_lengths (test_monitor33.Decoders.test_formulas_and_lengths) ... ok
+test_new_wire_restricted (test_monitor33.Decoders.test_new_wire_restricted) ... ok
+test_G29 (test_monitor33.Monitor.test_G29) ... ok
+test_all_new (test_monitor33.Monitor.test_all_new) ... ok
+test_disconnect (test_monitor33.Monitor.test_disconnect) ... ok
+test_no_read_before_consent (test_monitor33.Monitor.test_no_read_before_consent) ... ok
+test_readiness_and_history (test_monitor33.Monitor.test_readiness_and_history) ... ok
+test_boundaries_and_quarter_rpm (test_obd.ObdTest.test_boundaries_and_quarter_rpm) ... ok
+test_extended_address_and_padding (test_obd.ObdTest.test_extended_address_and_padding) ... ok
+test_interleaved_isotp (test_obd.ObdTest.test_interleaved_isotp) ... ok
+test_kline_bad_length_checksum_or_padding (test_obd.ObdTest.test_kline_bad_length_checksum_or_padding) ... ok
+test_kline_without_count_byte (test_obd.ObdTest.test_kline_without_count_byte) ... ok
+test_negative_response_not_empty (test_obd.ObdTest.test_negative_response_not_empty) ... ok
+test_only_real_zero_trigger_means_no_frame (test_obd.ObdTest.test_only_real_zero_trigger_means_no_frame) ... ok
+test_reject_incomplete_duplicate_or_reordered_frames (test_obd.ObdTest.test_reject_incomplete_duplicate_or_reordered_frames) ... ok
+test_reject_wrong_mode_pid_count_or_frame (test_obd.ObdTest.test_reject_wrong_mode_pid_count_or_frame) ... ok
+test_ambiguity (test_passport.Reference.test_ambiguity) ... ok
+test_catalogue (test_passport.Reference.test_catalogue) ... ok
+test_conflicting_responses (test_passport.Reference.test_conflicting_responses) ... ok
+test_logan (test_passport.Reference.test_logan) ... ok
+test_model_year (test_passport.Reference.test_model_year) ... ok
+test_vpic (test_passport.Reference.test_vpic) ... ok
+test_wmi_never_selects_model (test_passport.Reference.test_wmi_never_selects_model) ... ok
+test_missing_and_damaged (test_passport.Storage.test_missing_and_damaged) ... ok
+test_years_and_card (test_passport.Storage.test_years_and_card) ... ok
+test_all_bits_and_ranges (test_pids.MapsTest.test_all_bits_and_ranges) ... ok
+test_can_11_and_29_bit_with_fill_byte (test_pids.MapsTest.test_can_11_and_29_bit_with_fill_byte) ... ok
+test_echo_search_and_initialization (test_pids.MapsTest.test_echo_search_and_initialization) ... ok
+test_k_line_header_and_checksum (test_pids.MapsTest.test_k_line_header_and_checksum) ... ok
+test_known_mask_and_empty_set (test_pids.MapsTest.test_known_mask_and_empty_set) ... ok
+test_protocol_is_not_guessed (test_pids.MapsTest.test_protocol_is_not_guessed) ... ok
+test_reject_ambiguous_frames (test_pids.MapsTest.test_reject_ambiguous_frames) ... ok
+test_reject_unexpected_messages (test_pids.MapsTest.test_reject_unexpected_messages) ... ok
+test_application_uses_scheduled_client (test_plan.PlanTest.test_application_uses_scheduled_client) ... ok
+test_idle_until_initialize_and_finite_plan (test_plan.PlanTest.test_idle_until_initialize_and_finite_plan) ... ok
+test_no_retry_after_failure (test_plan.PlanTest.test_no_retry_after_failure) ... ok
+test_reentrant_read_blocked_until_reply (test_plan.PlanTest.test_reentrant_read_blocked_until_reply) ... ok
+test_repeated_or_skipped_request_ends_plan (test_plan.PlanTest.test_repeated_or_skipped_request_ends_plan) ... ok
+test_unplanned_stops_before_transmission (test_plan.PlanTest.test_unplanned_stops_before_transmission) ... ok
+test_wrong_source_and_invalid_second_frame_prevent_initialization (test_plan.PlanTest.test_wrong_source_and_invalid_second_frame_prevent_initialization) ... ok
+test_application_imports_only_standard_library (test_preflight.PreflightTest.test_application_imports_only_standard_library) ... ok
+test_check_only_uses_memory (test_preflight.PreflightTest.test_check_only_uses_memory) ... ok
+test_corrupt_or_swapped_examples_and_missing_files (test_preflight.PreflightTest.test_corrupt_or_swapped_examples_and_missing_files) ... ok
+test_files_and_reports_do_not_talk_to_adapter (test_preflight.PreflightTest.test_files_and_reports_do_not_talk_to_adapter) ... ok
+test_missing_sqlite_or_tk_has_clear_error (test_preflight.PreflightTest.test_missing_sqlite_or_tk_has_clear_error) ... ok
+test_no_port_options_or_free_commands (test_preflight.PreflightTest.test_no_port_options_or_free_commands) ... ok
+test_reject_device_names_before_file_io (test_preflight.PreflightTest.test_reject_device_names_before_file_io) ... ok
+test_actual_record_report (test_release.Offline.test_actual_record_report) ... ok
+test_archive_rollback (test_release.Offline.test_archive_rollback) ... ok
+test_clock_readback (test_release.Offline.test_clock_readback) ... ok
+test_discovery_separate (test_release.Offline.test_discovery_separate) ... ok
+test_eight_parameters (test_release.Offline.test_eight_parameters) ... ok
+test_intervals (test_release.Offline.test_intervals) ... ok
+test_job_validation (test_release.Offline.test_job_validation) ... ok
+test_jobs (test_release.Offline.test_jobs) ... ok
+test_secret_changed (test_release.Offline.test_secret_changed) ... ok
+test_stopped_monitor_retains_points (test_release.Offline.test_stopped_monitor_retains_points) ... ok
+test_timeout_and_reopen (test_release.Offline.test_timeout_and_reopen) ... ok
+test_transport_contract (test_release.Offline.test_transport_contract) ... ok
+test_version (test_release.Offline.test_version) ... ok
+test_virtual_roundtrip (test_release.Offline.test_virtual_roundtrip) ... ok
+test_code_families_and_empty_list (test_replay.DecoderTest.test_code_families_and_empty_list) ... ok
+test_malformed_replies_have_no_value (test_replay.DecoderTest.test_malformed_replies_have_no_value) ... ok
+test_raw_arithmetic (test_replay.DecoderTest.test_raw_arithmetic) ... ok
+test_all_exports_at_300 (test_replay.ExamplesTest.test_all_exports_at_300) ... ok
+test_display_distinguishes_missing_readings (test_replay.ExamplesTest.test_display_distinguishes_missing_readings) ... ok
+test_every_reading_matches_export (test_replay.ExamplesTest.test_every_reading_matches_export) ... ok
+test_same_measurements_separate_histories (test_replay.ExamplesTest.test_same_measurements_separate_histories) ... ok
+test_timeout_does_not_reuse_values (test_replay.ExamplesTest.test_timeout_does_not_reuse_values) ... ok
+test_changes_preserve_precision_and_zero (test_report.ComparisonTest.test_changes_preserve_precision_and_zero) ... ok
+test_deduplicate_across_three_groups (test_report.ComparisonTest.test_deduplicate_across_three_groups) ... ok
+test_incompatible_sessions (test_report.ComparisonTest.test_incompatible_sessions) ... ok
+test_nearest_with_tied_jobs (test_report.ComparisonTest.test_nearest_with_tied_jobs) ... ok
+test_new_and_no_longer_observed (test_report.ComparisonTest.test_new_and_no_longer_observed) ... ok
+test_partial_dtc_sets_are_inconclusive (test_report.ComparisonTest.test_partial_dtc_sets_are_inconclusive) ... ok
+test_repeated_code_changed_group (test_report.ComparisonTest.test_repeated_code_changed_group) ... ok
+test_repeated_code_same_group (test_report.ComparisonTest.test_repeated_code_same_group) ... ok
+test_times_and_timeout (test_report.ComparisonTest.test_times_and_timeout) ... ok
+test_unavailable_sensor_does_not_hide_codes (test_report.ComparisonTest.test_unavailable_sensor_does_not_hide_codes) ... ok
+test_command_comparison_at_different_times (test_report.ExportTest.test_command_comparison_at_different_times) ... ok
+test_command_no_file_for_errors (test_report.ExportTest.test_command_no_file_for_errors) ... ok
+test_db_readonly_reminder_for_selected_profile_only (test_report.ExportTest.test_db_readonly_reminder_for_selected_profile_only) ... ok
+test_invalid_export_and_overwrite_refused (test_report.ExportTest.test_invalid_export_and_overwrite_refused) ... ok
+test_no_personal_or_untrusted_fields_in_output (test_report.ExportTest.test_no_personal_or_untrusted_fields_in_output) ... ok
+test_two_audiences (test_report.ExportTest.test_two_audiences) ... ok
+test_select_swap_export (test_report.ReportWindowTest.test_select_swap_export) ... ok
+test_snapshot_identity_and_profile_switch (test_report.ReportWindowTest.test_snapshot_identity_and_profile_switch) ... ok
+test_all_legacy_frames_preserve_null_status_and_identity (test_results.AddressTests.test_all_legacy_frames_preserve_null_status_and_identity) ... ok
+test_interruption_stops_at_exact_request (test_results.AddressTests.test_interruption_stops_at_exact_request) ... ok
+test_missing_nodata_rejected_and_partial_frame (test_results.AddressTests.test_missing_nodata_rejected_and_partial_frame) ... ok
+test_no_invented_state_if_mask_absent (test_results.AddressTests.test_no_invented_state_if_mask_absent) ... ok
+test_originals_stay_identical_except_profile (test_results.AddressTests.test_originals_stay_identical_except_profile) ... ok
+test_repeated_code_never_borrows_a_frame (test_results.AddressTests.test_repeated_code_never_borrows_a_frame) ... ok
+test_unknown_kept_and_orphan_frame_preserved (test_results.AddressTests.test_unknown_kept_and_orphan_frame_preserved) ... ok
+test_boundaries (test_review34.TestReview.test_boundaries) ... ok
+test_private (test_review34.TestReview.test_private) ... ok
+test_scoped_missing (test_review34.TestReview.test_scoped_missing) ... ok
+test_states (test_review34.TestReview.test_states) ... ok
+test_symptoms (test_review34.TestReview.test_symptoms) ... ok
+test_transition (test_review34.TestReview.test_transition) ... ok
+test_cancel_before_open_before_write_and_during_read (test_usb.UsbTest.test_cancel_before_open_before_write_and_during_read) ... ok
+test_disappeared_or_replaced_device (test_usb.UsbTest.test_disappeared_or_replaced_device) ... ok
+test_echo_fragmentation_and_no_echo (test_usb.UsbTest.test_echo_fragmentation_and_no_echo) ... ok
+test_interruption_closes_and_bad_close_prevents_success (test_usb.UsbTest.test_interruption_closes_and_bad_close_prevents_success) ... ok
+test_invalid_or_private_responses_never_exported (test_usb.UsbTest.test_invalid_or_private_responses_never_exported) ... ok
+test_late_prompt_is_not_success (test_usb.UsbTest.test_late_prompt_is_not_success) ... ok
+test_listing_opens_nothing_and_hides_serial_numbers (test_usb.UsbTest.test_listing_opens_nothing_and_hides_serial_numbers) ... ok
+test_missing_dependency_is_optional (test_usb.UsbTest.test_missing_dependency_is_optional) ... ok
+test_no_ports_and_discovery_failure (test_usb.UsbTest.test_no_ports_and_discovery_failure) ... ok
+test_no_reply_incomplete_or_unbounded (test_usb.UsbTest.test_no_reply_incomplete_or_unbounded) ... ok
+test_one_selected_port_only_ati_and_close (test_usb.UsbTest.test_one_selected_port_only_ati_and_close) ... ok
+test_partial_write_and_disconnect_close_without_retry (test_usb.UsbTest.test_partial_write_and_disconnect_close_without_retry) ... ok
+test_port_busy_no_retry_or_fallback (test_usb.UsbTest.test_port_busy_no_retry_or_fallback) ... ok
+test_reject_ambiguous_or_unconfirmed_cli_before_driver_load (test_usb.UsbTest.test_reject_ambiguous_or_unconfirmed_cli_before_driver_load) ... ok
+test_reject_unconfirmed_and_unsafe_names_before_driver_load (test_usb.UsbTest.test_reject_unconfirmed_and_unsafe_names_before_driver_load) ... ok
+test_cancel_during_read_waits_for_close (test_usb_ui.UsbWindowTest.test_cancel_during_read_waits_for_close) ... ok
+test_close_failure_shown_instead_of_success (test_usb_ui.UsbWindowTest.test_close_failure_shown_instead_of_success) ... ok
+test_idle_actions_never_load_usb (test_usb_ui.UsbWindowTest.test_idle_actions_never_load_usb) ... ok
+test_list_does_not_select_refresh_clears_and_no_means_no (test_usb_ui.UsbWindowTest.test_list_does_not_select_refresh_clears_and_no_means_no) ... ok
+test_missing_module_shows_local_instructions (test_usb_ui.UsbWindowTest.test_missing_module_shows_local_instructions) ... ok
+test_shutdown_during_recheck_cancels_before_open (test_usb_ui.UsbWindowTest.test_shutdown_during_recheck_cancels_before_open) ... ok
+test_success_only_after_confirmation_and_not_saved (test_usb_ui.UsbWindowTest.test_success_only_after_confirmation_and_not_saved) ... ok
+test_virtual_settings_do_not_touch_usb (test_usb_ui.UsbWindowTest.test_virtual_settings_do_not_touch_usb) ... ok
+test_corruption_after_selected_time (test_validation.ValidationTest.test_corruption_after_selected_time) ... ok
+test_false_is_not_zero_and_missing_is_not_null (test_validation.ValidationTest.test_false_is_not_zero_and_missing_is_not_null) ... ok
+test_invalid_json_and_duplicate_fields (test_validation.ValidationTest.test_invalid_json_and_duplicate_fields) ... ok
+test_invalid_metadata_even_with_explicit_time (test_validation.ValidationTest.test_invalid_metadata_even_with_explicit_time) ... ok
+test_invalid_times (test_validation.ValidationTest.test_invalid_times) ... ok
+test_missing_and_duplicate_times (test_validation.ValidationTest.test_missing_and_duplicate_times) ... ok
+test_missing_file (test_validation.ValidationTest.test_missing_file) ... ok
+test_module_in_terminal (test_validation.ValidationTest.test_module_in_terminal) ... ok
+test_profile_and_time_come_from_export (test_validation.ValidationTest.test_profile_and_time_come_from_export) ... ok
+test_values_are_not_generated_from_scenario (test_validation.ValidationTest.test_values_are_not_generated_from_scenario) ... ok
+test_wrong_request_set (test_validation.ValidationTest.test_wrong_request_set) ... ok
+test_all_recordings_until_first_loss (test_virtual_elm.VirtualAdapterTest.test_all_recordings_until_first_loss) ... ok
+test_boundaries_and_selected_s (test_virtual_elm.VirtualAdapterTest.test_boundaries_and_selected_s) ... ok
+test_cli_stops_at_loss_and_does_not_repeat_values (test_virtual_elm.VirtualAdapterTest.test_cli_stops_at_loss_and_does_not_repeat_values) ... ok
+test_cli_trace_and_profile (test_virtual_elm.VirtualAdapterTest.test_cli_trace_and_profile) ... ok
+test_exact_bytes_and_echo_state (test_virtual_elm.VirtualAdapterTest.test_exact_bytes_and_echo_state) ... ok
+test_export_cannot_inject_commands_or_prompt (test_virtual_elm.VirtualAdapterTest.test_export_cannot_inject_commands_or_prompt) ... ok
+test_mid_frame_failure_keeps_only_completed_requests (test_virtual_elm.VirtualAdapterTest.test_mid_frame_failure_keeps_only_completed_requests) ... ok
+test_no_free_command_or_port_argument (test_virtual_elm.VirtualAdapterTest.test_no_free_command_or_port_argument) ... ok
+test_no_prompt_unable_and_slow_response (test_virtual_elm.VirtualAdapterTest.test_no_prompt_unable_and_slow_response) ... ok
+test_uses_bytes_and_not_ready_made_values (test_virtual_elm.VirtualAdapterTest.test_uses_bytes_and_not_ready_made_values) ... ok
+
+----------------------------------------------------------------------
+Ran 328 tests in 39.704s
+
+OK
+
+=== Garage 6.1 · Python 3.12.12 · qt ===
+test_exact_samples_monotone_no_overshoot (qa.qt_tests.Curves.test_exact_samples_monotone_no_overshoot) ... ok
+test_gaps_and_single_points (qa.qt_tests.Curves.test_gaps_and_single_points) ... ok
+test_ticks_negative_positive_constant_and_missing (qa.qt_tests.Curves.test_ticks_negative_positive_constant_and_missing) ... ok
+test_axes_hover_click_zoom_and_timer (qa.qt_tests.Desktop.test_axes_hover_click_zoom_and_timer) ... ok
+test_cancel_during_close_and_driver_error (qa.qt_tests.Desktop.test_cancel_during_close_and_driver_error) ... ok
+test_compact_size_and_gap_after_loss (qa.qt_tests.Desktop.test_compact_size_and_gap_after_loss) ... ok
+test_desktop_dispatch (qa.qt_tests.Desktop.test_desktop_dispatch) ... ok
+test_import_snapshot_export_and_virtual (qa.qt_tests.Desktop.test_import_snapshot_export_and_virtual) ... ok
+test_pages_themes_and_local_examples (qa.qt_tests.Desktop.test_pages_themes_and_local_examples) ... ok
+test_playback_all_frames_and_failures (qa.qt_tests.Desktop.test_playback_all_frames_and_failures) ... ok
+test_reports (qa.qt_tests.Desktop.test_reports) ... ok
+test_separate_permissions_and_identity (qa.qt_tests.Desktop.test_separate_permissions_and_identity) ... ok
+test_service_configuration_and_copies (qa.qt_tests.Desktop.test_service_configuration_and_copies) ... ok
+test_simulated_usb_review_and_export (qa.qt_tests.Desktop.test_simulated_usb_review_and_export) ... ok
+test_backup_integrity (qa.overview_tests.OverviewTests.test_backup_integrity) ... ok
+test_clean_and_usb_route (qa.overview_tests.OverviewTests.test_clean_and_usb_route) ... ok
+test_closed_screen_ignores_old_result (qa.overview_tests.OverviewTests.test_closed_screen_ignores_old_result) ... ok
+test_demo_codes_and_frame (qa.overview_tests.OverviewTests.test_demo_codes_and_frame) ... ok
+test_demo_return_and_archive (qa.overview_tests.OverviewTests.test_demo_return_and_archive) ... ok
+test_invalid_log (qa.overview_tests.OverviewTests.test_invalid_log) ... ok
+test_keyboard_scroll_and_focus (qa.overview_tests.OverviewTests.test_keyboard_scroll_and_focus) ... ok
+test_metrics_and_service (qa.overview_tests.OverviewTests.test_metrics_and_service) ... ok
+test_monochrome_vehicle_contours (qa.overview_tests.OverviewTests.test_monochrome_vehicle_contours) ... ok
+test_more_and_all_sections (qa.overview_tests.OverviewTests.test_more_and_all_sections) ... ok
+test_open_precise_session_after_restart (qa.overview_tests.OverviewTests.test_open_precise_session_after_restart) ... ok
+test_resources (qa.overview_tests.OverviewTests.test_resources) ... ok
+test_sizes_and_overflow (qa.overview_tests.OverviewTests.test_sizes_and_overflow) ... ok
+test_theme_keeps_graph (qa.overview_tests.OverviewTests.test_theme_keeps_graph) ... ok
+test_themes_geometry_and_edits (qa.overview_tests.OverviewTests.test_themes_geometry_and_edits) ... ok
+test_isolation (qa.overview_tests.Safety.test_isolation) ... ok
+test_only_checked_endpoint_and_one_shot (qa.connection_tests.VirtualChannel.test_only_checked_endpoint_and_one_shot) ... ok
+test_unknown_selection_and_ports (qa.connection_tests.VirtualChannel.test_unknown_selection_and_ports) ... ok
+test_all_nine_through_both_steps (qa.connection_tests.WizardTests.test_all_nine_through_both_steps) ... ok
+test_cancel_decline_close_and_late_results (qa.connection_tests.WizardTests.test_cancel_decline_close_and_late_results) ... ok
+test_device_labels_are_visible (qa.connection_tests.WizardTests.test_device_labels_are_visible) ... ok
+test_disconnect_is_not_empty_codes_or_a_freeze_frame (qa.connection_tests.WizardTests.test_disconnect_is_not_empty_codes_or_a_freeze_frame) ... ok
+test_help_reminders_and_environment (qa.connection_tests.WizardTests.test_help_reminders_and_environment) ... ok
+test_identification_only_for_exact_record (qa.connection_tests.WizardTests.test_identification_only_for_exact_record) ... ok
+test_keyboard_and_small_dialog (qa.connection_tests.WizardTests.test_keyboard_and_small_dialog) ... ok
+test_no_driver_and_no_hidden_switch (qa.connection_tests.WizardTests.test_no_driver_and_no_hidden_switch) ... ok
+test_privacy_is_separate_from_consent (qa.connection_tests.WizardTests.test_privacy_is_separate_from_consent) ... ok
+test_real_timer_and_double_click (qa.connection_tests.WizardTests.test_real_timer_and_double_click) ... ok
+test_repeat_archive_and_return (qa.connection_tests.WizardTests.test_repeat_archive_and_return) ... ok
+test_reset_does_not_touch_owner_or_files (qa.connection_tests.WizardTests.test_reset_does_not_touch_owner_or_files) ... ok
+test_base_examples_file_return_and_bad_file (qa.diagnosis_tests.DiagnosisTests.test_base_examples_file_return_and_bad_file) ... ok
+test_demo_measurements_graphs_and_restricted_requests (qa.diagnosis_tests.DiagnosisTests.test_demo_measurements_graphs_and_restricted_requests) ... ok
+test_history_selected_session_prior_only_and_no_private_link (qa.diagnosis_tests.DiagnosisTests.test_history_selected_session_prior_only_and_no_private_link) ... ok
+test_kalina_repair_and_partial_are_distinct (qa.diagnosis_tests.DiagnosisTests.test_kalina_repair_and_partial_are_distinct) ... ok
+test_keyboard_and_scroll_across_sizes (qa.diagnosis_tests.DiagnosisTests.test_keyboard_and_scroll_across_sizes) ... ok
+test_legacy_trip_current_time_and_back (qa.diagnosis_tests.DiagnosisTests.test_legacy_trip_current_time_and_back) ... ok
+test_same_code_at_two_addresses_opens_exact_card (qa.diagnosis_tests.DiagnosisTests.test_same_code_at_two_addresses_opens_exact_card) ... ok
+test_select_block_and_keep_on_theme_and_resize (qa.diagnosis_tests.DiagnosisTests.test_select_block_and_keep_on_theme_and_resize) ... ok
+test_selected_usb_session_survives_demo_and_returns_to_verification (qa.diagnosis_tests.DiagnosisTests.test_selected_usb_session_survives_demo_and_returns_to_verification) ... ok
+test_same_model_and_distinct_sessions (qa.history_tests.Owner.test_same_model_and_distinct_sessions) ... ok
+test_saved_note_and_binding_after_reopen (qa.history_tests.Owner.test_saved_note_and_binding_after_reopen) ... ok
+test_compare_prior_change_group_partial_and_repair (qa.history_tests.Training.test_compare_prior_change_group_partial_and_repair) ... ok
+test_edit_twice_does_not_change_archive (qa.history_tests.Training.test_edit_twice_does_not_change_archive) ... ok
+test_find_filter_reset_and_open_exact (qa.history_tests.Training.test_find_filter_reset_and_open_exact) ... ok
+test_manual_create_detach_and_next_session (qa.history_tests.Training.test_manual_create_detach_and_next_session) ... ok
+test_memo_cancel_limit_save_and_reset (qa.history_tests.Training.test_memo_cancel_limit_save_and_reset) ... ok
+test_recognize_decline_new_and_private (qa.history_tests.Training.test_recognize_decline_new_and_private) ... ok
+test_book (qa.release_tests.Release.test_book) ... ok
+test_card_selector (qa.release_tests.Release.test_card_selector) ... ok
+test_code_and_report_isolation (qa.release_tests.Release.test_code_and_report_isolation) ... ok
+test_config (qa.release_tests.Release.test_config) ... ok
+test_graph (qa.release_tests.Release.test_graph) ... ok
+test_mark_export_pause (qa.release_tests.Release.test_mark_export_pause) ... ok
+test_owner (qa.release_tests.Release.test_owner) ... ok
+test_reports (qa.release_tests.Release.test_reports) ... ok
+test_systems (qa.release_tests.Release.test_systems) ... ok
+test_trace_window (qa.release_tests.Release.test_trace_window) ... ok
+test_usb_route_without_profile (qa.release_tests.Release.test_usb_route_without_profile) ... ok
+test_calendar_and_footer (qa.next_tests.Garage24.test_calendar_and_footer) ... ok
+test_compact_chart_and_playback (qa.next_tests.Garage24.test_compact_chart_and_playback) ... ok
+test_configuration_preview (qa.next_tests.Garage24.test_configuration_preview) ... ok
+test_copy_only_selected_block (qa.next_tests.Garage24.test_copy_only_selected_block) ... ok
+test_history_filters_and_pair (qa.next_tests.Garage24.test_history_filters_and_pair) ... ok
+test_no_conversation_state (qa.next_tests.Garage24.test_no_conversation_state) ... ok
+test_reports_private_by_default (qa.next_tests.Garage24.test_reports_private_by_default) ... ok
+test_resizing_keeps_library_fields (qa.next_tests.Garage24.test_resizing_keeps_library_fields) ... ok
+test_scales (qa.next_tests.Garage24.test_scales) ... ok
+test_source_and_usb_without_probe (qa.next_tests.Garage24.test_source_and_usb_without_probe) ... ok
+test_theme_fallback_and_preferences (qa.next_tests.Garage24.test_theme_fallback_and_preferences) ... ok
+test_all_500_records_searchable (qa.audit_tests.AuditWindow.test_all_500_records_searchable) ... ok
+test_dock_and_statistics (qa.audit_tests.AuditWindow.test_dock_and_statistics) ... ok
+test_drag_hover_and_missing_samples (qa.audit_tests.AuditWindow.test_drag_hover_and_missing_samples) ... ok
+test_elapsed_and_delayed_gui (qa.audit_tests.AuditWindow.test_elapsed_and_delayed_gui) ... ok
+test_labels_on_record_and_clip_cancel (qa.audit_tests.AuditWindow.test_labels_on_record_and_clip_cancel) ... ok
+test_owner_legacy_responsive (qa.audit_tests.AuditWindow.test_owner_legacy_responsive) ... ok
+test_previous_saved_note (qa.audit_tests.AuditWindow.test_previous_saved_note) ... ok
+test_reminder_requires_explicit_date (qa.audit_tests.AuditWindow.test_reminder_requires_explicit_date) ... ok
+test_report_and_active_car (qa.audit_tests.AuditWindow.test_report_and_active_car) ... ok
+test_selected_address_keeps_keyboard (qa.audit_tests.AuditWindow.test_selected_address_keeps_keyboard) ... ok
+test_selected_text_and_cancel (qa.audit_tests.AuditWindow.test_selected_text_and_cancel) ... ok
+test_slider_units_focus_and_rounding (qa.audit_tests.AuditWindow.test_slider_units_focus_and_rounding) ... ok
+test_two_addresses_and_prior_summary (qa.audit_tests.AuditWindow.test_two_addresses_and_prior_summary) ... ok
+test_G01 (qa.first_tests.First.test_G01)
+Девять разделов, нет имён машин, значений или обращений к портам. ... ok
+test_G02 (qa.first_tests.First.test_G02)
+Обе основные кнопки открывают один мастер. Esc сохраняет исходную страницу. ... ok
+test_G03 (qa.first_tests.First.test_G03)
+При двух портах выбора нет. Смена и исчезновение снимают подтверждение. ... ok
+test_G04 (qa.first_tests.First.test_G04)
+Один ATI, один вызов закрытия, нет записи двигателя. ... ok
+test_G05 (qa.first_tests.First.test_G05)
+Адаптер доступен, на первую карту нет ответа автомобиля. Коды не заявлены. ... ok
+test_G06 (qa.first_tests.First.test_G06)
+Автоматически открыт частичный сеанс. P0420 и кадр у 7E8, пропуск 07 у 7E9. ... ok
+test_G07 (qa.first_tests.First.test_G07)
+Новый VIN, отказ от имени, результат доступен отдельно без подстановки модели. ... ok
+test_G08 (qa.first_tests.First.test_G08)
+Две одноимённые карточки. После смены порта повтор A открыт под первым номером. ... ok
+test_G09 (qa.first_tests.First.test_G09)
+Без поддержки нет 0902. При NO DATA идентификация не мешает чтению двигателя. ... ok
+test_G10 (qa.first_tests.First.test_G10)
+Разные VIN и неполные кадры различаются. Ни одна запись не связана автоматически. ... ok
+test_G11 (qa.first_tests.First.test_G11)
+Приватность исключает 09 и привязку. Токен, VIN и кадры не попали в журнал и отчёты. ... ok
+test_G12 (qa.first_tests.First.test_G12)
+Утрата и подмена ключа блокируют узнавание. Забывание сохраняет прежнюю историю. ... ok
+test_G13 (qa.first_tests.First.test_G13)
+Запоздалый ответ отменённого B не изменил открытый C. Все три записи на месте. ... ok
+test_G14 (qa.first_tests.First.test_G14)
+Демо без модели требует явного выбора панели. При выходе восстановлены возможности владельца. ... ok
+test_G15 (qa.first_tests.First.test_G15)
+Карты раздельны, продолжение неизвестно, неизвестный номер без выдуманного названия. ... ok
+test_G16 (qa.first_tests.First.test_G16)
+Ноль, пустая группа, NO DATA, пропуск и отрицательный ответ различимы. ... ok
+test_G17 (qa.first_tests.First.test_G17)
+Проверены точное, частичное и неоднозначное совпадения. Реальных правил ноль. ... ok
+test_G18 (qa.first_tests.First.test_G18)
+Восьмая строка отображена с доказательством и статусом. Лишнее поле копии отклонено. ... ok
+test_G19 (qa.first_tests.First.test_G19)
+В обоих отчётах и подробностях кодов совпадают описания трёх кодов. Для P1337 нет догадки. ... ok
+test_G20 (qa.first_tests.First.test_G20)
+Снимок, карта и ряд открыты по разным номерам. Данные не наследуются. ... ok
+test_G21 (qa.first_tests.First.test_G21)
+Журнал 2.9, возврат копии, 14 поездок и обе схемы. Сбой сохранения виден в мастере. ... ok
+test_G22 (qa.first_tests.First.test_G22)
+Проверены широкое, компактное и узкое окна, длинное имя, Tab, Enter и Esc. ... ok
+test_G23 (qa.first_tests.First.test_G23)
+Импорт, история, отчёт и смена описаний без опроса. Трасса USB совпала с разрешённым порядком. ... ok
+test_G24 (qa.first_tests.First.test_G24)
+Двойное подтверждение и отмена дали одно чтение, старые коды скрыты, число закрытий совпало. ... ok
+test_D01_clean_keyboard (qa.codebook_tests.CodebookTests.test_D01_clean_keyboard) ... ok
+test_D03_card_history_log_and_pdf (qa.codebook_tests.CodebookTests.test_D03_card_history_log_and_pdf) ... ok
+test_D08_unavailable (qa.codebook_tests.CodebookTests.test_D08_unavailable) ... ok
+test_D09_aba (qa.codebook_tests.CodebookTests.test_D09_aba) ... ok
+test_D10_narrow_and_pages (qa.codebook_tests.CodebookTests.test_D10_narrow_and_pages) ... ok
+test_G26_D04_D07_separate_facts (qa.codebook_tests.CodebookTests.test_G26_D04_D07_separate_facts) ... ok
+test_G27 (qa.passport_tests.Passport.test_G27) ... ok
+test_G28 (qa.passport_tests.Passport.test_G28) ... ok
+test_confirm (qa.passport_tests.Passport.test_confirm) ... ok
+test_preview (qa.passport_tests.Passport.test_preview) ... ok
+test_unknown (qa.passport_tests.Passport.test_unknown) ... ok
+test_graph (qa.monitor_tests.Monitor.test_graph) ... ok
+test_readiness (qa.monitor_tests.Monitor.test_readiness) ... ok
+test_selection (qa.monitor_tests.Monitor.test_selection) ... ok
+test_examples (qa.review_tests.Reviews.test_examples) ... ok
+test_g31 (qa.review_tests.Reviews.test_g31) ... ok
+test_g32 (qa.review_tests.Reviews.test_g32) ... ok
+test_narrow (qa.review_tests.Reviews.test_narrow) ... ok
+test_anonymous (qa.catalog_tests.CatalogScreen.test_anonymous) ... ok
+test_g38_39 (qa.catalog_tests.CatalogScreen.test_g38_39) ... ok
+test_g40_41 (qa.catalog_tests.CatalogScreen.test_g40_41) ... ok
+test_twenty (qa.catalog_tests.CatalogScreen.test_twenty) ... ok
+test_two_units (qa.catalog_tests.CatalogScreen.test_two_units) ... ok
+test_monitor (qa.review_history.ReviewHistory.test_monitor) ... ok
+test_origin (qa.review_history.ReviewHistory.test_origin) ... ok
+test_stop_with_mark (qa.monitor_stop.Stop.test_stop_with_mark) ... ok
+test_explicit_pair_replaces_earlier_conditions_only (qa.audit45_tests.Audit45.test_explicit_pair_replaces_earlier_conditions_only) ... ok
+test_filter_and_evidence (qa.audit45_tests.Audit45.test_filter_and_evidence) ... ok
+test_graph_keyboard_and_drag (qa.audit45_tests.Audit45.test_graph_keyboard_and_drag) ... ok
+test_no_pair_and_no_card (qa.audit45_tests.Audit45.test_no_pair_and_no_card) ... ok
+test_owner_and_service (qa.audit45_tests.Audit45.test_owner_and_service) ... ok
+test_pair_context (qa.audit45_tests.Audit45.test_pair_context) ... ok
+test_preview (qa.audit45_tests.Audit45.test_preview) ... ok
+test_read_only_examples_and_error_recovery (qa.audit45_tests.Audit45.test_read_only_examples_and_error_recovery) ... ok
+test_return_without_selection (qa.audit45_tests.Audit45.test_return_without_selection) ... ok
+test_save_edit_close_and_reopen (qa.audit45_tests.Audit45.test_save_edit_close_and_reopen) ... ok
+test_symptom_focus_and_small_window (qa.audit45_tests.Audit45.test_symptom_focus_and_small_window) ... ok
+test_V10 (qa.log_tests.Journal.test_V10) ... ok
+test_V12 (qa.log_tests.Journal.test_V12) ... ok
+test_V13 (qa.log_tests.Journal.test_V13) ... ok
+test_V15 (qa.log_tests.Journal.test_V15) ... ok
+test_V18 (qa.log_tests.Journal.test_V18) ... ok
+test_V21 (qa.log_tests.Journal.test_V21) ... ok
+test_V22 (qa.log_tests.Journal.test_V22) ... ok
+test_V23 (qa.log_tests.Journal.test_V23) ... ok
+test_V26_27 (qa.log_tests.Journal.test_V26_27) ... ok
+test_V28 (qa.log_tests.Journal.test_V28) ... ok
+test_V01_02 (qa.mode_tests.Views.test_V01_02) ... ok
+test_V03_04 (qa.mode_tests.Views.test_V03_04) ... ok
+test_V04_stop (qa.mode_tests.Views.test_V04_stop) ... ok
+test_V05_06_16 (qa.mode_tests.Views.test_V05_06_16) ... ok
+test_V07 (qa.mode_tests.Views.test_V07) ... ok
+test_V08 (qa.mode_tests.Views.test_V08) ... ok
+test_V09_20 (qa.mode_tests.Views.test_V09_20) ... ok
+test_V11_19 (qa.mode_tests.Views.test_V11_19) ... ok
+test_V14_19 (qa.mode_tests.Views.test_V14_19) ... ok
+test_V17_23 (qa.mode_tests.Views.test_V17_23) ... ok
+test_V22_24 (qa.mode_tests.Views.test_V22_24) ... ok
+test_V25_26_27_29 (qa.mode_tests.Views.test_V25_26_27_29) ... ok
+test_V28 (qa.mode_tests.Views.test_V28) ... ok
+test_V31 (qa.mode_tests.Views.test_V31) ... ok
+test_51 (qa.next55_tests.Logic.test_51) ... ok
+test_53_54 (qa.next55_tests.Logic.test_53_54) ... ok
+test_47 (qa.next55_tests.Screens.test_47) ... ok
+test_48_live_stop (qa.next55_tests.Screens.test_48_live_stop) ... ok
+test_48_slow (qa.next55_tests.Screens.test_48_slow) ... ok
+test_49 (qa.next55_tests.Screens.test_49) ... ok
+test_51 (qa.next55_tests.Screens.test_51) ... ok
+test_52 (qa.next55_tests.Screens.test_52) ... ok
+test_55 (qa.next55_tests.Screens.test_55) ... ok
+test_archive (qa.audit60_tests.Garage60.test_archive) ... ok
+test_arrows (qa.audit60_tests.Garage60.test_arrows) ... ok
+test_clipboard_hint (qa.audit60_tests.Garage60.test_clipboard_hint) ... ok
+test_draft_discard (qa.audit60_tests.Garage60.test_draft_discard) ... ok
+test_draft_save (qa.audit60_tests.Garage60.test_draft_save) ... ok
+test_filter_operation (qa.audit60_tests.Garage60.test_filter_operation) ... ok
+test_journal_return (qa.audit60_tests.Garage60.test_journal_return) ... ok
+test_no_ports (qa.audit60_tests.Garage60.test_no_ports) ... ok
+test_owner_return (qa.audit60_tests.Garage60.test_owner_return) ... ok
+test_pair_index (qa.audit60_tests.Garage60.test_pair_index) ... ok
+test_G61_01_open_and_refuse (qa.adapter61_tests.Adapter61.test_G61_01_open_and_refuse) ... ok
+test_G61_03_owner (qa.adapter61_tests.Adapter61.test_G61_03_owner) ... ok
+test_G61_04_setup_failure (qa.adapter61_tests.Adapter61.test_G61_04_setup_failure) ... ok
+test_G61_10_restart_delete_private (qa.adapter61_tests.Adapter61.test_G61_10_restart_delete_private) ... ok
+test_G61_11_compare_bound (qa.adapter61_tests.Adapter61.test_G61_11_compare_bound) ... ok
+test_G61_12_preview_clipboard_file (qa.adapter61_tests.Adapter61.test_G61_12_preview_clipboard_file) ... ok
+test_G61_13_modes_and_scale (qa.adapter61_tests.Adapter61.test_G61_13_modes_and_scale) ... ok
+test_G61_14_isolation (qa.adapter61_tests.Adapter61.test_G61_14_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 208 tests in 147.849s
+
+OK
+
+=== Перенос, справочник, пары и PDF · Python 3.12.12 ===
+Garage 4.0 · исходная и восстановленная проверки, условия и установленный каталог Б прочитаны. Исходные байты сохранены.
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.064s
+
+OK
+Совпали 22 из 22 результатов в файле. Источник результатов проверяется отдельно.
+test_pdf (qa.passport_pdf.PassportPDF.test_pdf) ... ok
+test_self_tests_pdf (qa.monitor_pdf.Reports.test_self_tests_pdf) ... ok
+test_both (qa.review_pdf.ReviewPdf.test_both) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.804s
+
+OK
+Владелец · А4 · страниц 2 · оба кода, конец заметки и заключение прочитаны
+Сервис · А4 · страниц 3 · оба кода, конец заметки и заключение прочитаны
+
+=== Garage 6.1 · Python 3.13.15 · core ===
+test_G61_01_no_consent (test_adapter61.Checks.test_G61_01_no_consent) ... ok
+test_G61_02_single_echo (test_adapter61.Checks.test_G61_02_single_echo) ... ok
+test_G61_03_optional (test_adapter61.Checks.test_G61_03_optional) ... ok
+test_G61_04_identical_ati (test_adapter61.Checks.test_G61_04_identical_ati) ... ok
+test_G61_05_protocol_table (test_adapter61.Checks.test_G61_05_protocol_table) ... ok
+test_G61_06_bad_frames (test_adapter61.Checks.test_G61_06_bad_frames) ... ok
+test_G61_06_isotp (test_adapter61.Checks.test_G61_06_isotp) ... ok
+test_G61_07_partial (test_adapter61.Checks.test_G61_07_partial) ... ok
+test_G61_08_exclusive (test_adapter61.Checks.test_G61_08_exclusive) ... ok
+test_G61_08_stop (test_adapter61.Checks.test_G61_08_stop) ... ok
+test_G61_08_wrong_echo_and_late_device (test_adapter61.Checks.test_G61_08_wrong_echo_and_late_device) ... ok
+test_G61_09_buffer_and_addresses (test_adapter61.Checks.test_G61_09_buffer_and_addresses) ... ok
+test_G61_09_driver_config (test_adapter61.Checks.test_G61_09_driver_config) ... ok
+test_G61_09_independent_clocks (test_adapter61.Checks.test_G61_09_independent_clocks) ... ok
+test_G61_09_timeout_no_fake_rate (test_adapter61.Checks.test_G61_09_timeout_no_fake_rate) ... ok
+test_G61_10_history (test_adapter61.Checks.test_G61_10_history) ... ok
+test_G61_10_restore_60 (test_adapter61.Checks.test_G61_10_restore_60) ... ok
+test_G61_11_compare (test_adapter61.Checks.test_G61_11_compare) ... ok
+test_G61_12_allowlist (test_adapter61.Checks.test_G61_12_allowlist) ... ok
+test_comparison_index_matches_full_search (test_audit.Audit.test_comparison_index_matches_full_search) ... ok
+test_elapsed_not_timer_count (test_audit.Audit.test_elapsed_not_timer_count) ... ok
+test_flow_has_no_future_samples (test_audit.Audit.test_flow_has_no_future_samples) ... ok
+test_log_keeps_source_codes_and_units (test_audit.Audit.test_log_keeps_source_codes_and_units) ... ok
+test_lookup_and_incomplete_reading (test_audit.Audit.test_lookup_and_incomplete_reading) ... ok
+test_speed_change_seek_and_end (test_audit.Audit.test_speed_change_seek_and_end) ... ok
+test_abort_during_read_closes_port (test_basic.BasicTest.test_abort_during_read_closes_port) ... ok
+test_bad_reply_stops_and_keeps_received_data (test_basic.BasicTest.test_bad_reply_stops_and_keeps_received_data) ... ok
+test_cli_full_read_and_saved_details (test_basic.BasicTest.test_cli_full_read_and_saved_details) ... ok
+test_cli_no_inherited_consent_or_extra_args (test_basic.BasicTest.test_cli_no_inherited_consent_or_extra_args) ... ok
+test_current_and_freeze_use_different_masks (test_basic.BasicTest.test_current_and_freeze_use_different_masks) ... ok
+test_error_export_does_not_invent_complete_scan (test_basic.BasicTest.test_error_export_does_not_invent_complete_scan) ... ok
+test_explicit_consent_before_any_io (test_basic.BasicTest.test_explicit_consent_before_any_io) ... ok
+test_failed_close_does_not_say_success (test_basic.BasicTest.test_failed_close_does_not_say_success) ... ok
+test_fixture_never_opens_driver_or_creates_db (test_basic.BasicTest.test_fixture_never_opens_driver_or_creates_db) ... ok
+test_guard_does_not_allow_earlier_or_extra_commands (test_basic.BasicTest.test_guard_does_not_allow_earlier_or_extra_commands) ... ok
+test_kline_full_read (test_basic.BasicTest.test_kline_full_read) ... ok
+test_loss_of_next_frame_stops_sequence (test_basic.BasicTest.test_loss_of_next_frame_stops_sequence) ... ok
+test_no_data_empty_and_rejected_are_distinct (test_basic.BasicTest.test_no_data_empty_and_rejected_are_distinct) ... ok
+test_no_export_for_other_profile_or_map_only (test_basic.BasicTest.test_no_export_for_other_profile_or_map_only) ... ok
+test_no_frame_no_more_queries (test_basic.BasicTest.test_no_frame_no_more_queries) ... ok
+test_offline_export_and_recalculation (test_basic.BasicTest.test_offline_export_and_recalculation) ... ok
+test_stop_on_missing_address_or_protocol (test_basic.BasicTest.test_stop_on_missing_address_or_protocol) ... ok
+test_untrusted_files_cannot_request_actions (test_basic.BasicTest.test_untrusted_files_cannot_request_actions) ... ok
+test_zero_mask_no_current_or_freeze (test_basic.BasicTest.test_zero_mask_no_current_or_freeze) ... ok
+test_decline_stops_after_ati (test_basic.BasicWindowTest.test_decline_stops_after_ati) ... ok
+test_single_use_and_export_without_second_connection (test_basic.BasicWindowTest.test_single_use_and_export_without_second_connection) ... ok
+test_contradiction_and_zero (test_capabilities.Rules.test_contradiction_and_zero) ... ok
+test_exact_partial_ambiguous (test_capabilities.Rules.test_exact_partial_ambiguous) ... ok
+test_dynamic (test_catalog40.Catalog.test_dynamic) ... ok
+test_g33 (test_catalog40.Catalog.test_g33) ... ok
+test_g34 (test_catalog40.Catalog.test_g34) ... ok
+test_g35 (test_catalog40.Catalog.test_g35) ... ok
+test_g36 (test_catalog40.Catalog.test_g36) ... ok
+test_g37 (test_catalog40.Catalog.test_g37) ... ok
+test_g38 (test_catalog40.Catalog.test_g38) ... ok
+test_g39 (test_catalog40.Catalog.test_g39) ... ok
+test_g40 (test_catalog40.Catalog.test_g40) ... ok
+test_g41 (test_catalog40.Catalog.test_g41) ... ok
+test_inventory (test_catalog40.Catalog.test_inventory) ... ok
+test_D01_search_cli_and_limits (test_codes.Reference.test_D01_search_cli_and_limits) ... ok
+test_D02_overlap_and_priority (test_codes.Reference.test_D02_overlap_and_priority) ... ok
+test_D06_addresses_status_and_frame (test_codes.Reference.test_D06_addresses_status_and_frame) ... ok
+test_D08_missing_corrupt_schema_and_export (test_codes.Reference.test_D08_missing_corrupt_schema_and_export) ... ok
+test_D09_old_record_revision_and_raw_export (test_codes.Reference.test_D09_old_record_revision_and_raw_export) ... ok
+test_G25_D05_confirmed_only (test_codes.Reference.test_G25_D05_confirmed_only) ... ok
+test_reserved_and_unknown (test_codes.Reference.test_reserved_and_unknown) ... ok
+test_diff_cli_and_files_unchanged (test_config.ConfigExamplesTest.test_diff_cli_and_files_unchanged) ... ok
+test_equal_configs (test_config.ConfigExamplesTest.test_equal_configs) ... ok
+test_five_changes_for_each_profile (test_config.ConfigExamplesTest.test_five_changes_for_each_profile) ... ok
+test_only_changed_parameter_shown (test_config.ConfigExamplesTest.test_only_changed_parameter_shown) ... ok
+test_reject_other_profile_even_for_equal_settings (test_config.ConfigExamplesTest.test_reject_other_profile_even_for_equal_settings) ... ok
+test_reject_trips_as_configs_and_configs_as_trips (test_config.ConfigExamplesTest.test_reject_trips_as_configs_and_configs_as_trips) ... ok
+test_reverse_direction (test_config.ConfigExamplesTest.test_reverse_direction) ... ok
+test_validate_four_files (test_config.ConfigExamplesTest.test_validate_four_files) ... ok
+test_all_permitted_numbers (test_config.ConfigValidationTest.test_all_permitted_numbers) ... ok
+test_bad_json (test_config.ConfigValidationTest.test_bad_json) ... ok
+test_both_failures_reported_without_diff (test_config.ConfigValidationTest.test_both_failures_reported_without_diff) ... ok
+test_duplicate_keys_at_both_levels (test_config.ConfigValidationTest.test_duplicate_keys_at_both_levels) ... ok
+test_exact_fields_at_both_levels (test_config.ConfigValidationTest.test_exact_fields_at_both_levels) ... ok
+test_no_partial_output_if_either_file_is_bad (test_config.ConfigValidationTest.test_no_partial_output_if_either_file_is_bad) ... ok
+test_size_boundary_in_bytes (test_config.ConfigValidationTest.test_size_boundary_in_bytes) ... ok
+test_small_trip_and_mixed_document (test_config.ConfigValidationTest.test_small_trip_and_mixed_document) ... ok
+test_strict_types_and_disallowed_values (test_config.ConfigValidationTest.test_strict_types_and_disallowed_values) ... ok
+test_unknown_format_source_or_profile (test_config.ConfigValidationTest.test_unknown_format_source_or_profile) ... ok
+test_app_command_with_separate_database (test_desktop.DesktopTest.test_app_command_with_separate_database) ... ok
+test_drafts_do_not_cross_profiles (test_desktop.DesktopTest.test_drafts_do_not_cross_profiles) ... ok
+test_import_seek_snapshot_and_elm (test_desktop.DesktopTest.test_import_seek_snapshot_and_elm) ... ok
+test_import_wrong_car_and_export_selected_time (test_desktop.DesktopTest.test_import_wrong_car_and_export_selected_time) ... ok
+test_preview_cancel_confirm_undo_and_restore (test_desktop.DesktopTest.test_preview_cancel_confirm_undo_and_restore) ... ok
+test_sections_and_restart (test_desktop.DesktopTest.test_sections_and_restart) ... ok
+test_bad_initialization_blocks_polling (test_elm.ElmClientTest.test_bad_initialization_blocks_polling) ... ok
+test_deadline_is_for_whole_reply (test_elm.ElmClientTest.test_deadline_is_for_whole_reply) ... ok
+test_fragmented_echo_crlf_and_prompt (test_elm.ElmClientTest.test_fragmented_echo_crlf_and_prompt) ... ok
+test_initialization_and_cr (test_elm.ElmClientTest.test_initialization_and_cr) ... ok
+test_interrupted_stream_does_not_yield_a_reading (test_elm.ElmClientTest.test_interrupted_stream_does_not_yield_a_reading) ... ok
+test_loss_stops_session_without_retries (test_elm.ElmClientTest.test_loss_stops_session_without_retries) ... ok
+test_no_data_and_broken_are_not_loss_of_connection (test_elm.ElmClientTest.test_no_data_and_broken_are_not_loss_of_connection) ... ok
+test_only_exact_read_commands_reach_link (test_elm.ElmClientTest.test_only_exact_read_commands_reach_link) ... ok
+test_timeout_during_initialization (test_elm.ElmClientTest.test_timeout_during_initialization) ... ok
+test_abort_while_reading_and_unplug (test_engine.EngineTest.test_abort_while_reading_and_unplug) ... ok
+test_adapter_permission_is_not_vehicle_permission (test_engine.EngineTest.test_adapter_permission_is_not_vehicle_permission) ... ok
+test_anonymous_single_reply_is_not_assigned_an_address (test_engine.EngineTest.test_anonymous_single_reply_is_not_assigned_an_address) ... ok
+test_bad_setup_or_adapter_report_prevents_vehicle_read (test_engine.EngineTest.test_bad_setup_or_adapter_report_prevents_vehicle_read) ... ok
+test_cli_mandatory_arguments_and_rejections (test_engine.EngineTest.test_cli_mandatory_arguments_and_rejections) ... ok
+test_close_failure_not_success (test_engine.EngineTest.test_close_failure_not_success) ... ok
+test_disjoint_profiles_and_offline_history (test_engine.EngineTest.test_disjoint_profiles_and_offline_history) ... ok
+test_foreign_db_not_modified_and_no_driver (test_engine.EngineTest.test_foreign_db_not_modified_and_no_driver) ... ok
+test_independent_blocks_and_conditional_continuations (test_engine.EngineTest.test_independent_blocks_and_conditional_continuations) ... ok
+test_invalid_selection_before_io (test_engine.EngineTest.test_invalid_selection_before_io) ... ok
+test_journal_distinguishes_failures (test_engine.EngineTest.test_journal_distinguishes_failures) ... ok
+test_maximum_eight_pages (test_engine.EngineTest.test_maximum_eight_pages) ... ok
+test_new_responder_does_not_inherit_results (test_engine.EngineTest.test_new_responder_does_not_inherit_results) ... ok
+test_no_response_no_retry_no_diagnosis (test_engine.EngineTest.test_no_response_no_retry_no_diagnosis) ... ok
+test_single_map_and_journal (test_engine.EngineTest.test_single_map_and_journal) ... ok
+test_unknown_or_wrong_protocol_stops_before_continuation (test_engine.EngineTest.test_unknown_or_wrong_protocol_stops_before_continuation) ... ok
+test_wire_guard_rejects_unscheduled_read_or_arbitrary_command (test_engine.EngineTest.test_wire_guard_rejects_unscheduled_read_or_arbitrary_command) ... ok
+test_changed_device_needs_new_check (test_engine.EngineWindowTest.test_changed_device_needs_new_check) ... ok
+test_consent_consumed_and_simulator_untouched (test_engine.EngineWindowTest.test_consent_consumed_and_simulator_untouched) ... ok
+test_history_does_not_load_driver (test_engine.EngineWindowTest.test_history_does_not_load_driver) ... ok
+test_no_second_consent_means_only_adapter_check (test_engine.EngineWindowTest.test_no_second_consent_means_only_adapter_check) ... ok
+test_refresh_invalidates_previous_approval (test_engine.EngineWindowTest.test_refresh_invalidates_previous_approval) ... ok
+test_comparison_guards_and_partial (test_history.History.test_comparison_guards_and_partial) ... ok
+test_limits (test_history.History.test_limits) ... ok
+test_search_notes_and_cli (test_history.History.test_search_notes_and_cli) ... ok
+test_two_same_models_assignment_history_and_mileage (test_history.History.test_two_same_models_assignment_history_and_mileage) ... ok
+test_unbound_in_tk_and_in_cli (test_history.History.test_unbound_in_tk_and_in_cli) ... ok
+test_unlabelled_export_and_v1_strictness (test_history.History.test_unlabelled_export_and_v1_strictness) ... ok
+test_unlabelled_review_and_reexport (test_history.History.test_unlabelled_review_and_reexport) ... ok
+test_backup_integrity_old_rows_and_restore (test_history.Migration.test_backup_integrity_old_rows_and_restore) ... ok
+test_committed_wal_pages_in_backup (test_history.Migration.test_committed_wal_pages_in_backup) ... ok
+test_failed_backup_and_concurrent_update (test_history.Migration.test_failed_backup_and_concurrent_update) ... ok
+test_locked_journal (test_history.Migration.test_locked_journal) ... ok
+test_no_profile_reservation_exists_before_io_without_lock (test_history.Migration.test_no_profile_reservation_exists_before_io_without_lock) ... ok
+test_recover_exclusive_local_only (test_history.Migration.test_recover_exclusive_local_only) ... ok
+test_rollback_after_replacing_tables (test_history.Migration.test_rollback_after_replacing_tables) ... ok
+test_wrong_version_wrong_application_and_damage (test_history.Migration.test_wrong_version_wrong_application_and_damage) ... ok
+test_a_b_a_and_new_port (test_identify.Identity.test_a_b_a_and_new_port) ... ok
+test_cancel_disconnect_and_close (test_identify.Identity.test_cancel_disconnect_and_close) ... ok
+test_frame_boundaries (test_identify.Identity.test_frame_boundaries) ... ok
+test_key_loss (test_identify.Identity.test_key_loss) ... ok
+test_kline (test_identify.Identity.test_kline) ... ok
+test_no_consent_or_private (test_identify.Identity.test_no_consent_or_private) ... ok
+test_all_settings_in_both_profiles_are_local (test_idle.IdleDesktopTest.test_all_settings_in_both_profiles_are_local) ... ok
+test_only_explicit_simulation_runs_one_cycle (test_idle.IdleDesktopTest.test_only_explicit_simulation_runs_one_cycle) ... ok
+test_start_navigation_import_check_and_restart_are_idle (test_idle.IdleDesktopTest.test_start_navigation_import_check_and_restart_are_idle) ... ok
+test_bad_card_is_not_written (test_inspection.InspectionTest.test_bad_card_is_not_written) ... ok
+test_blank_profiles_and_no_side_effects (test_inspection.InspectionTest.test_blank_profiles_and_no_side_effects) ... ok
+test_cancel_or_error_cannot_confirm (test_inspection.InspectionTest.test_cancel_or_error_cannot_confirm) ... ok
+test_cannot_confirm_without_codes_or_live_data (test_inspection.InspectionTest.test_cannot_confirm_without_codes_or_live_data) ... ok
+test_failed_export_does_not_confirm (test_inspection.InspectionTest.test_failed_export_does_not_confirm) ... ok
+test_map_only_cannot_confirm (test_inspection.InspectionTest.test_map_only_cannot_confirm) ... ok
+test_mismatch_and_explicit_tolerance (test_inspection.InspectionTest.test_mismatch_and_explicit_tolerance) ... ok
+test_no_assumption_from_unavailable_groups (test_inspection.InspectionTest.test_no_assumption_from_unavailable_groups) ... ok
+test_old_log_has_no_migration_on_open (test_inspection.InspectionTest.test_old_log_has_no_migration_on_open) ... ok
+test_older_record_remains_exportable (test_inspection.InspectionTest.test_older_record_remains_exportable) ... ok
+test_other_block_and_protocol_not_compared (test_inspection.InspectionTest.test_other_block_and_protocol_not_compared) ... ok
+test_profile_before_any_session (test_inspection.InspectionTest.test_profile_before_any_session) ... ok
+test_replay_boundaries (test_inspection.InspectionTest.test_replay_boundaries) ... ok
+test_requires_confirmation_valid_values_and_explicit_empty (test_inspection.InspectionTest.test_requires_confirmation_valid_values_and_explicit_empty) ... ok
+test_same_block_changes_by_group_only (test_inspection.InspectionTest.test_same_block_changes_by_group_only) ... ok
+test_two_independent_cars_and_roundtrip (test_inspection.InspectionTest.test_two_independent_cars_and_roundtrip) ... ok
+test_unsupported_requires_manual_documented_evidence (test_inspection.InspectionTest.test_unsupported_requires_manual_documented_evidence) ... ok
+test_vehicle_change_invalidates_badge_and_comparison (test_inspection.InspectionTest.test_vehicle_change_invalidates_badge_and_comparison) ... ok
+test_wrong_profile_and_address_refused (test_inspection.InspectionTest.test_wrong_profile_and_address_refused) ... ok
+test_form_clears_inputs_on_block_change (test_inspection.WindowTest.test_form_clears_inputs_on_block_change) ... ok
+test_window_idle_and_examples_do_not_touch_log (test_inspection.WindowTest.test_window_idle_and_examples_do_not_touch_log) ... ok
+test_window_record_cannot_verify_even_from_usb_file (test_inspection.WindowTest.test_window_record_cannot_verify_even_from_usb_file) ... ok
+test_window_review_export_and_reopen (test_inspection.WindowTest.test_window_review_export_and_reopen) ... ok
+test_gaps_and_summary (test_library.CalculationsTest.test_gaps_and_summary) ... ok
+test_instruments (test_library.CalculationsTest.test_instruments) ... ok
+test_backup_previous_events_and_modules (test_library.LibraryTest.test_backup_previous_events_and_modules) ... ok
+test_bad_imports_leave_position_and_history_unchanged (test_library.LibraryTest.test_bad_imports_leave_position_and_history_unchanged) ... ok
+test_event_failure_rolls_back_settings (test_library.LibraryTest.test_event_failure_rolls_back_settings) ... ok
+test_examples_are_validated_once_and_scoped (test_library.LibraryTest.test_examples_are_validated_once_and_scoped) ... ok
+test_export_whole_record_and_no_overwrite (test_library.LibraryTest.test_export_whole_record_and_no_overwrite) ... ok
+test_foreign_db_not_modified (test_library.LibraryTest.test_foreign_db_not_modified) ... ok
+test_import_survives_without_original_and_no_duplicate (test_library.LibraryTest.test_import_survives_without_original_and_no_duplicate) ... ok
+test_initialization_failure_can_retry (test_library.LibraryTest.test_initialization_failure_can_retry) ... ok
+test_invalid_work (test_library.LibraryTest.test_invalid_work) ... ok
+test_limits_and_stale_preview (test_library.LibraryTest.test_limits_and_stale_preview) ... ok
+test_snapshots_and_last_view_per_car (test_library.LibraryTest.test_snapshots_and_last_view_per_car) ... ok
+test_work_history_and_reminders_survive (test_library.LibraryTest.test_work_history_and_reminders_survive) ... ok
+test_G30 (test_monitor33.Decoders.test_G30) ... ok
+test_allowed (test_monitor33.Decoders.test_allowed) ... ok
+test_formulas_and_lengths (test_monitor33.Decoders.test_formulas_and_lengths) ... ok
+test_new_wire_restricted (test_monitor33.Decoders.test_new_wire_restricted) ... ok
+test_G29 (test_monitor33.Monitor.test_G29) ... ok
+test_all_new (test_monitor33.Monitor.test_all_new) ... ok
+test_disconnect (test_monitor33.Monitor.test_disconnect) ... ok
+test_no_read_before_consent (test_monitor33.Monitor.test_no_read_before_consent) ... ok
+test_readiness_and_history (test_monitor33.Monitor.test_readiness_and_history) ... ok
+test_boundaries_and_quarter_rpm (test_obd.ObdTest.test_boundaries_and_quarter_rpm) ... ok
+test_extended_address_and_padding (test_obd.ObdTest.test_extended_address_and_padding) ... ok
+test_interleaved_isotp (test_obd.ObdTest.test_interleaved_isotp) ... ok
+test_kline_bad_length_checksum_or_padding (test_obd.ObdTest.test_kline_bad_length_checksum_or_padding) ... ok
+test_kline_without_count_byte (test_obd.ObdTest.test_kline_without_count_byte) ... ok
+test_negative_response_not_empty (test_obd.ObdTest.test_negative_response_not_empty) ... ok
+test_only_real_zero_trigger_means_no_frame (test_obd.ObdTest.test_only_real_zero_trigger_means_no_frame) ... ok
+test_reject_incomplete_duplicate_or_reordered_frames (test_obd.ObdTest.test_reject_incomplete_duplicate_or_reordered_frames) ... ok
+test_reject_wrong_mode_pid_count_or_frame (test_obd.ObdTest.test_reject_wrong_mode_pid_count_or_frame) ... ok
+test_ambiguity (test_passport.Reference.test_ambiguity) ... ok
+test_catalogue (test_passport.Reference.test_catalogue) ... ok
+test_conflicting_responses (test_passport.Reference.test_conflicting_responses) ... ok
+test_logan (test_passport.Reference.test_logan) ... ok
+test_model_year (test_passport.Reference.test_model_year) ... ok
+test_vpic (test_passport.Reference.test_vpic) ... ok
+test_wmi_never_selects_model (test_passport.Reference.test_wmi_never_selects_model) ... ok
+test_missing_and_damaged (test_passport.Storage.test_missing_and_damaged) ... ok
+test_years_and_card (test_passport.Storage.test_years_and_card) ... ok
+test_all_bits_and_ranges (test_pids.MapsTest.test_all_bits_and_ranges) ... ok
+test_can_11_and_29_bit_with_fill_byte (test_pids.MapsTest.test_can_11_and_29_bit_with_fill_byte) ... ok
+test_echo_search_and_initialization (test_pids.MapsTest.test_echo_search_and_initialization) ... ok
+test_k_line_header_and_checksum (test_pids.MapsTest.test_k_line_header_and_checksum) ... ok
+test_known_mask_and_empty_set (test_pids.MapsTest.test_known_mask_and_empty_set) ... ok
+test_protocol_is_not_guessed (test_pids.MapsTest.test_protocol_is_not_guessed) ... ok
+test_reject_ambiguous_frames (test_pids.MapsTest.test_reject_ambiguous_frames) ... ok
+test_reject_unexpected_messages (test_pids.MapsTest.test_reject_unexpected_messages) ... ok
+test_application_uses_scheduled_client (test_plan.PlanTest.test_application_uses_scheduled_client) ... ok
+test_idle_until_initialize_and_finite_plan (test_plan.PlanTest.test_idle_until_initialize_and_finite_plan) ... ok
+test_no_retry_after_failure (test_plan.PlanTest.test_no_retry_after_failure) ... ok
+test_reentrant_read_blocked_until_reply (test_plan.PlanTest.test_reentrant_read_blocked_until_reply) ... ok
+test_repeated_or_skipped_request_ends_plan (test_plan.PlanTest.test_repeated_or_skipped_request_ends_plan) ... ok
+test_unplanned_stops_before_transmission (test_plan.PlanTest.test_unplanned_stops_before_transmission) ... ok
+test_wrong_source_and_invalid_second_frame_prevent_initialization (test_plan.PlanTest.test_wrong_source_and_invalid_second_frame_prevent_initialization) ... ok
+test_application_imports_only_standard_library (test_preflight.PreflightTest.test_application_imports_only_standard_library) ... ok
+test_check_only_uses_memory (test_preflight.PreflightTest.test_check_only_uses_memory) ... ok
+test_corrupt_or_swapped_examples_and_missing_files (test_preflight.PreflightTest.test_corrupt_or_swapped_examples_and_missing_files) ... ok
+test_files_and_reports_do_not_talk_to_adapter (test_preflight.PreflightTest.test_files_and_reports_do_not_talk_to_adapter) ... ok
+test_missing_sqlite_or_tk_has_clear_error (test_preflight.PreflightTest.test_missing_sqlite_or_tk_has_clear_error) ... ok
+test_no_port_options_or_free_commands (test_preflight.PreflightTest.test_no_port_options_or_free_commands) ... ok
+test_reject_device_names_before_file_io (test_preflight.PreflightTest.test_reject_device_names_before_file_io) ... ok
+test_actual_record_report (test_release.Offline.test_actual_record_report) ... ok
+test_archive_rollback (test_release.Offline.test_archive_rollback) ... ok
+test_clock_readback (test_release.Offline.test_clock_readback) ... ok
+test_discovery_separate (test_release.Offline.test_discovery_separate) ... ok
+test_eight_parameters (test_release.Offline.test_eight_parameters) ... ok
+test_intervals (test_release.Offline.test_intervals) ... ok
+test_job_validation (test_release.Offline.test_job_validation) ... ok
+test_jobs (test_release.Offline.test_jobs) ... ok
+test_secret_changed (test_release.Offline.test_secret_changed) ... ok
+test_stopped_monitor_retains_points (test_release.Offline.test_stopped_monitor_retains_points) ... ok
+test_timeout_and_reopen (test_release.Offline.test_timeout_and_reopen) ... ok
+test_transport_contract (test_release.Offline.test_transport_contract) ... ok
+test_version (test_release.Offline.test_version) ... ok
+test_virtual_roundtrip (test_release.Offline.test_virtual_roundtrip) ... ok
+test_code_families_and_empty_list (test_replay.DecoderTest.test_code_families_and_empty_list) ... ok
+test_malformed_replies_have_no_value (test_replay.DecoderTest.test_malformed_replies_have_no_value) ... ok
+test_raw_arithmetic (test_replay.DecoderTest.test_raw_arithmetic) ... ok
+test_all_exports_at_300 (test_replay.ExamplesTest.test_all_exports_at_300) ... ok
+test_display_distinguishes_missing_readings (test_replay.ExamplesTest.test_display_distinguishes_missing_readings) ... ok
+test_every_reading_matches_export (test_replay.ExamplesTest.test_every_reading_matches_export) ... ok
+test_same_measurements_separate_histories (test_replay.ExamplesTest.test_same_measurements_separate_histories) ... ok
+test_timeout_does_not_reuse_values (test_replay.ExamplesTest.test_timeout_does_not_reuse_values) ... ok
+test_changes_preserve_precision_and_zero (test_report.ComparisonTest.test_changes_preserve_precision_and_zero) ... ok
+test_deduplicate_across_three_groups (test_report.ComparisonTest.test_deduplicate_across_three_groups) ... ok
+test_incompatible_sessions (test_report.ComparisonTest.test_incompatible_sessions) ... ok
+test_nearest_with_tied_jobs (test_report.ComparisonTest.test_nearest_with_tied_jobs) ... ok
+test_new_and_no_longer_observed (test_report.ComparisonTest.test_new_and_no_longer_observed) ... ok
+test_partial_dtc_sets_are_inconclusive (test_report.ComparisonTest.test_partial_dtc_sets_are_inconclusive) ... ok
+test_repeated_code_changed_group (test_report.ComparisonTest.test_repeated_code_changed_group) ... ok
+test_repeated_code_same_group (test_report.ComparisonTest.test_repeated_code_same_group) ... ok
+test_times_and_timeout (test_report.ComparisonTest.test_times_and_timeout) ... ok
+test_unavailable_sensor_does_not_hide_codes (test_report.ComparisonTest.test_unavailable_sensor_does_not_hide_codes) ... ok
+test_command_comparison_at_different_times (test_report.ExportTest.test_command_comparison_at_different_times) ... ok
+test_command_no_file_for_errors (test_report.ExportTest.test_command_no_file_for_errors) ... ok
+test_db_readonly_reminder_for_selected_profile_only (test_report.ExportTest.test_db_readonly_reminder_for_selected_profile_only) ... ok
+test_invalid_export_and_overwrite_refused (test_report.ExportTest.test_invalid_export_and_overwrite_refused) ... ok
+test_no_personal_or_untrusted_fields_in_output (test_report.ExportTest.test_no_personal_or_untrusted_fields_in_output) ... ok
+test_two_audiences (test_report.ExportTest.test_two_audiences) ... ok
+test_select_swap_export (test_report.ReportWindowTest.test_select_swap_export) ... ok
+test_snapshot_identity_and_profile_switch (test_report.ReportWindowTest.test_snapshot_identity_and_profile_switch) ... ok
+test_all_legacy_frames_preserve_null_status_and_identity (test_results.AddressTests.test_all_legacy_frames_preserve_null_status_and_identity) ... ok
+test_interruption_stops_at_exact_request (test_results.AddressTests.test_interruption_stops_at_exact_request) ... ok
+test_missing_nodata_rejected_and_partial_frame (test_results.AddressTests.test_missing_nodata_rejected_and_partial_frame) ... ok
+test_no_invented_state_if_mask_absent (test_results.AddressTests.test_no_invented_state_if_mask_absent) ... ok
+test_originals_stay_identical_except_profile (test_results.AddressTests.test_originals_stay_identical_except_profile) ... ok
+test_repeated_code_never_borrows_a_frame (test_results.AddressTests.test_repeated_code_never_borrows_a_frame) ... ok
+test_unknown_kept_and_orphan_frame_preserved (test_results.AddressTests.test_unknown_kept_and_orphan_frame_preserved) ... ok
+test_boundaries (test_review34.TestReview.test_boundaries) ... ok
+test_private (test_review34.TestReview.test_private) ... ok
+test_scoped_missing (test_review34.TestReview.test_scoped_missing) ... ok
+test_states (test_review34.TestReview.test_states) ... ok
+test_symptoms (test_review34.TestReview.test_symptoms) ... ok
+test_transition (test_review34.TestReview.test_transition) ... ok
+test_cancel_before_open_before_write_and_during_read (test_usb.UsbTest.test_cancel_before_open_before_write_and_during_read) ... ok
+test_disappeared_or_replaced_device (test_usb.UsbTest.test_disappeared_or_replaced_device) ... ok
+test_echo_fragmentation_and_no_echo (test_usb.UsbTest.test_echo_fragmentation_and_no_echo) ... ok
+test_interruption_closes_and_bad_close_prevents_success (test_usb.UsbTest.test_interruption_closes_and_bad_close_prevents_success) ... ok
+test_invalid_or_private_responses_never_exported (test_usb.UsbTest.test_invalid_or_private_responses_never_exported) ... ok
+test_late_prompt_is_not_success (test_usb.UsbTest.test_late_prompt_is_not_success) ... ok
+test_listing_opens_nothing_and_hides_serial_numbers (test_usb.UsbTest.test_listing_opens_nothing_and_hides_serial_numbers) ... ok
+test_missing_dependency_is_optional (test_usb.UsbTest.test_missing_dependency_is_optional) ... ok
+test_no_ports_and_discovery_failure (test_usb.UsbTest.test_no_ports_and_discovery_failure) ... ok
+test_no_reply_incomplete_or_unbounded (test_usb.UsbTest.test_no_reply_incomplete_or_unbounded) ... ok
+test_one_selected_port_only_ati_and_close (test_usb.UsbTest.test_one_selected_port_only_ati_and_close) ... ok
+test_partial_write_and_disconnect_close_without_retry (test_usb.UsbTest.test_partial_write_and_disconnect_close_without_retry) ... ok
+test_port_busy_no_retry_or_fallback (test_usb.UsbTest.test_port_busy_no_retry_or_fallback) ... ok
+test_reject_ambiguous_or_unconfirmed_cli_before_driver_load (test_usb.UsbTest.test_reject_ambiguous_or_unconfirmed_cli_before_driver_load) ... ok
+test_reject_unconfirmed_and_unsafe_names_before_driver_load (test_usb.UsbTest.test_reject_unconfirmed_and_unsafe_names_before_driver_load) ... ok
+test_cancel_during_read_waits_for_close (test_usb_ui.UsbWindowTest.test_cancel_during_read_waits_for_close) ... ok
+test_close_failure_shown_instead_of_success (test_usb_ui.UsbWindowTest.test_close_failure_shown_instead_of_success) ... ok
+test_idle_actions_never_load_usb (test_usb_ui.UsbWindowTest.test_idle_actions_never_load_usb) ... ok
+test_list_does_not_select_refresh_clears_and_no_means_no (test_usb_ui.UsbWindowTest.test_list_does_not_select_refresh_clears_and_no_means_no) ... ok
+test_missing_module_shows_local_instructions (test_usb_ui.UsbWindowTest.test_missing_module_shows_local_instructions) ... ok
+test_shutdown_during_recheck_cancels_before_open (test_usb_ui.UsbWindowTest.test_shutdown_during_recheck_cancels_before_open) ... ok
+test_success_only_after_confirmation_and_not_saved (test_usb_ui.UsbWindowTest.test_success_only_after_confirmation_and_not_saved) ... ok
+test_virtual_settings_do_not_touch_usb (test_usb_ui.UsbWindowTest.test_virtual_settings_do_not_touch_usb) ... ok
+test_corruption_after_selected_time (test_validation.ValidationTest.test_corruption_after_selected_time) ... ok
+test_false_is_not_zero_and_missing_is_not_null (test_validation.ValidationTest.test_false_is_not_zero_and_missing_is_not_null) ... ok
+test_invalid_json_and_duplicate_fields (test_validation.ValidationTest.test_invalid_json_and_duplicate_fields) ... ok
+test_invalid_metadata_even_with_explicit_time (test_validation.ValidationTest.test_invalid_metadata_even_with_explicit_time) ... ok
+test_invalid_times (test_validation.ValidationTest.test_invalid_times) ... ok
+test_missing_and_duplicate_times (test_validation.ValidationTest.test_missing_and_duplicate_times) ... ok
+test_missing_file (test_validation.ValidationTest.test_missing_file) ... ok
+test_module_in_terminal (test_validation.ValidationTest.test_module_in_terminal) ... ok
+test_profile_and_time_come_from_export (test_validation.ValidationTest.test_profile_and_time_come_from_export) ... ok
+test_values_are_not_generated_from_scenario (test_validation.ValidationTest.test_values_are_not_generated_from_scenario) ... ok
+test_wrong_request_set (test_validation.ValidationTest.test_wrong_request_set) ... ok
+test_all_recordings_until_first_loss (test_virtual_elm.VirtualAdapterTest.test_all_recordings_until_first_loss) ... ok
+test_boundaries_and_selected_s (test_virtual_elm.VirtualAdapterTest.test_boundaries_and_selected_s) ... ok
+test_cli_stops_at_loss_and_does_not_repeat_values (test_virtual_elm.VirtualAdapterTest.test_cli_stops_at_loss_and_does_not_repeat_values) ... ok
+test_cli_trace_and_profile (test_virtual_elm.VirtualAdapterTest.test_cli_trace_and_profile) ... ok
+test_exact_bytes_and_echo_state (test_virtual_elm.VirtualAdapterTest.test_exact_bytes_and_echo_state) ... ok
+test_export_cannot_inject_commands_or_prompt (test_virtual_elm.VirtualAdapterTest.test_export_cannot_inject_commands_or_prompt) ... ok
+test_mid_frame_failure_keeps_only_completed_requests (test_virtual_elm.VirtualAdapterTest.test_mid_frame_failure_keeps_only_completed_requests) ... ok
+test_no_free_command_or_port_argument (test_virtual_elm.VirtualAdapterTest.test_no_free_command_or_port_argument) ... ok
+test_no_prompt_unable_and_slow_response (test_virtual_elm.VirtualAdapterTest.test_no_prompt_unable_and_slow_response) ... ok
+test_uses_bytes_and_not_ready_made_values (test_virtual_elm.VirtualAdapterTest.test_uses_bytes_and_not_ready_made_values) ... ok
+
+----------------------------------------------------------------------
+Ran 328 tests in 42.283s
+
+OK
+
+=== Garage 6.1 · Python 3.13.15 · qt ===
+test_exact_samples_monotone_no_overshoot (qa.qt_tests.Curves.test_exact_samples_monotone_no_overshoot) ... ok
+test_gaps_and_single_points (qa.qt_tests.Curves.test_gaps_and_single_points) ... ok
+test_ticks_negative_positive_constant_and_missing (qa.qt_tests.Curves.test_ticks_negative_positive_constant_and_missing) ... ok
+test_axes_hover_click_zoom_and_timer (qa.qt_tests.Desktop.test_axes_hover_click_zoom_and_timer) ... ok
+test_cancel_during_close_and_driver_error (qa.qt_tests.Desktop.test_cancel_during_close_and_driver_error) ... ok
+test_compact_size_and_gap_after_loss (qa.qt_tests.Desktop.test_compact_size_and_gap_after_loss) ... ok
+test_desktop_dispatch (qa.qt_tests.Desktop.test_desktop_dispatch) ... ok
+test_import_snapshot_export_and_virtual (qa.qt_tests.Desktop.test_import_snapshot_export_and_virtual) ... ok
+test_pages_themes_and_local_examples (qa.qt_tests.Desktop.test_pages_themes_and_local_examples) ... ok
+test_playback_all_frames_and_failures (qa.qt_tests.Desktop.test_playback_all_frames_and_failures) ... ok
+test_reports (qa.qt_tests.Desktop.test_reports) ... ok
+test_separate_permissions_and_identity (qa.qt_tests.Desktop.test_separate_permissions_and_identity) ... ok
+test_service_configuration_and_copies (qa.qt_tests.Desktop.test_service_configuration_and_copies) ... ok
+test_simulated_usb_review_and_export (qa.qt_tests.Desktop.test_simulated_usb_review_and_export) ... ok
+test_backup_integrity (qa.overview_tests.OverviewTests.test_backup_integrity) ... ok
+test_clean_and_usb_route (qa.overview_tests.OverviewTests.test_clean_and_usb_route) ... ok
+test_closed_screen_ignores_old_result (qa.overview_tests.OverviewTests.test_closed_screen_ignores_old_result) ... ok
+test_demo_codes_and_frame (qa.overview_tests.OverviewTests.test_demo_codes_and_frame) ... ok
+test_demo_return_and_archive (qa.overview_tests.OverviewTests.test_demo_return_and_archive) ... ok
+test_invalid_log (qa.overview_tests.OverviewTests.test_invalid_log) ... ok
+test_keyboard_scroll_and_focus (qa.overview_tests.OverviewTests.test_keyboard_scroll_and_focus) ... ok
+test_metrics_and_service (qa.overview_tests.OverviewTests.test_metrics_and_service) ... ok
+test_monochrome_vehicle_contours (qa.overview_tests.OverviewTests.test_monochrome_vehicle_contours) ... ok
+test_more_and_all_sections (qa.overview_tests.OverviewTests.test_more_and_all_sections) ... ok
+test_open_precise_session_after_restart (qa.overview_tests.OverviewTests.test_open_precise_session_after_restart) ... ok
+test_resources (qa.overview_tests.OverviewTests.test_resources) ... ok
+test_sizes_and_overflow (qa.overview_tests.OverviewTests.test_sizes_and_overflow) ... ok
+test_theme_keeps_graph (qa.overview_tests.OverviewTests.test_theme_keeps_graph) ... ok
+test_themes_geometry_and_edits (qa.overview_tests.OverviewTests.test_themes_geometry_and_edits) ... ok
+test_isolation (qa.overview_tests.Safety.test_isolation) ... ok
+test_only_checked_endpoint_and_one_shot (qa.connection_tests.VirtualChannel.test_only_checked_endpoint_and_one_shot) ... ok
+test_unknown_selection_and_ports (qa.connection_tests.VirtualChannel.test_unknown_selection_and_ports) ... ok
+test_all_nine_through_both_steps (qa.connection_tests.WizardTests.test_all_nine_through_both_steps) ... ok
+test_cancel_decline_close_and_late_results (qa.connection_tests.WizardTests.test_cancel_decline_close_and_late_results) ... ok
+test_device_labels_are_visible (qa.connection_tests.WizardTests.test_device_labels_are_visible) ... ok
+test_disconnect_is_not_empty_codes_or_a_freeze_frame (qa.connection_tests.WizardTests.test_disconnect_is_not_empty_codes_or_a_freeze_frame) ... ok
+test_help_reminders_and_environment (qa.connection_tests.WizardTests.test_help_reminders_and_environment) ... ok
+test_identification_only_for_exact_record (qa.connection_tests.WizardTests.test_identification_only_for_exact_record) ... ok
+test_keyboard_and_small_dialog (qa.connection_tests.WizardTests.test_keyboard_and_small_dialog) ... ok
+test_no_driver_and_no_hidden_switch (qa.connection_tests.WizardTests.test_no_driver_and_no_hidden_switch) ... ok
+test_privacy_is_separate_from_consent (qa.connection_tests.WizardTests.test_privacy_is_separate_from_consent) ... ok
+test_real_timer_and_double_click (qa.connection_tests.WizardTests.test_real_timer_and_double_click) ... ok
+test_repeat_archive_and_return (qa.connection_tests.WizardTests.test_repeat_archive_and_return) ... ok
+test_reset_does_not_touch_owner_or_files (qa.connection_tests.WizardTests.test_reset_does_not_touch_owner_or_files) ... ok
+test_base_examples_file_return_and_bad_file (qa.diagnosis_tests.DiagnosisTests.test_base_examples_file_return_and_bad_file) ... ok
+test_demo_measurements_graphs_and_restricted_requests (qa.diagnosis_tests.DiagnosisTests.test_demo_measurements_graphs_and_restricted_requests) ... ok
+test_history_selected_session_prior_only_and_no_private_link (qa.diagnosis_tests.DiagnosisTests.test_history_selected_session_prior_only_and_no_private_link) ... ok
+test_kalina_repair_and_partial_are_distinct (qa.diagnosis_tests.DiagnosisTests.test_kalina_repair_and_partial_are_distinct) ... ok
+test_keyboard_and_scroll_across_sizes (qa.diagnosis_tests.DiagnosisTests.test_keyboard_and_scroll_across_sizes) ... ok
+test_legacy_trip_current_time_and_back (qa.diagnosis_tests.DiagnosisTests.test_legacy_trip_current_time_and_back) ... ok
+test_same_code_at_two_addresses_opens_exact_card (qa.diagnosis_tests.DiagnosisTests.test_same_code_at_two_addresses_opens_exact_card) ... ok
+test_select_block_and_keep_on_theme_and_resize (qa.diagnosis_tests.DiagnosisTests.test_select_block_and_keep_on_theme_and_resize) ... ok
+test_selected_usb_session_survives_demo_and_returns_to_verification (qa.diagnosis_tests.DiagnosisTests.test_selected_usb_session_survives_demo_and_returns_to_verification) ... ok
+test_same_model_and_distinct_sessions (qa.history_tests.Owner.test_same_model_and_distinct_sessions) ... ok
+test_saved_note_and_binding_after_reopen (qa.history_tests.Owner.test_saved_note_and_binding_after_reopen) ... ok
+test_compare_prior_change_group_partial_and_repair (qa.history_tests.Training.test_compare_prior_change_group_partial_and_repair) ... ok
+test_edit_twice_does_not_change_archive (qa.history_tests.Training.test_edit_twice_does_not_change_archive) ... ok
+test_find_filter_reset_and_open_exact (qa.history_tests.Training.test_find_filter_reset_and_open_exact) ... ok
+test_manual_create_detach_and_next_session (qa.history_tests.Training.test_manual_create_detach_and_next_session) ... ok
+test_memo_cancel_limit_save_and_reset (qa.history_tests.Training.test_memo_cancel_limit_save_and_reset) ... ok
+test_recognize_decline_new_and_private (qa.history_tests.Training.test_recognize_decline_new_and_private) ... ok
+test_book (qa.release_tests.Release.test_book) ... ok
+test_card_selector (qa.release_tests.Release.test_card_selector) ... ok
+test_code_and_report_isolation (qa.release_tests.Release.test_code_and_report_isolation) ... ok
+test_config (qa.release_tests.Release.test_config) ... ok
+test_graph (qa.release_tests.Release.test_graph) ... ok
+test_mark_export_pause (qa.release_tests.Release.test_mark_export_pause) ... ok
+test_owner (qa.release_tests.Release.test_owner) ... ok
+test_reports (qa.release_tests.Release.test_reports) ... ok
+test_systems (qa.release_tests.Release.test_systems) ... ok
+test_trace_window (qa.release_tests.Release.test_trace_window) ... ok
+test_usb_route_without_profile (qa.release_tests.Release.test_usb_route_without_profile) ... ok
+test_calendar_and_footer (qa.next_tests.Garage24.test_calendar_and_footer) ... ok
+test_compact_chart_and_playback (qa.next_tests.Garage24.test_compact_chart_and_playback) ... ok
+test_configuration_preview (qa.next_tests.Garage24.test_configuration_preview) ... ok
+test_copy_only_selected_block (qa.next_tests.Garage24.test_copy_only_selected_block) ... ok
+test_history_filters_and_pair (qa.next_tests.Garage24.test_history_filters_and_pair) ... ok
+test_no_conversation_state (qa.next_tests.Garage24.test_no_conversation_state) ... ok
+test_reports_private_by_default (qa.next_tests.Garage24.test_reports_private_by_default) ... ok
+test_resizing_keeps_library_fields (qa.next_tests.Garage24.test_resizing_keeps_library_fields) ... ok
+test_scales (qa.next_tests.Garage24.test_scales) ... ok
+test_source_and_usb_without_probe (qa.next_tests.Garage24.test_source_and_usb_without_probe) ... ok
+test_theme_fallback_and_preferences (qa.next_tests.Garage24.test_theme_fallback_and_preferences) ... ok
+test_all_500_records_searchable (qa.audit_tests.AuditWindow.test_all_500_records_searchable) ... ok
+test_dock_and_statistics (qa.audit_tests.AuditWindow.test_dock_and_statistics) ... ok
+test_drag_hover_and_missing_samples (qa.audit_tests.AuditWindow.test_drag_hover_and_missing_samples) ... ok
+test_elapsed_and_delayed_gui (qa.audit_tests.AuditWindow.test_elapsed_and_delayed_gui) ... ok
+test_labels_on_record_and_clip_cancel (qa.audit_tests.AuditWindow.test_labels_on_record_and_clip_cancel) ... ok
+test_owner_legacy_responsive (qa.audit_tests.AuditWindow.test_owner_legacy_responsive) ... ok
+test_previous_saved_note (qa.audit_tests.AuditWindow.test_previous_saved_note) ... ok
+test_reminder_requires_explicit_date (qa.audit_tests.AuditWindow.test_reminder_requires_explicit_date) ... ok
+test_report_and_active_car (qa.audit_tests.AuditWindow.test_report_and_active_car) ... ok
+test_selected_address_keeps_keyboard (qa.audit_tests.AuditWindow.test_selected_address_keeps_keyboard) ... ok
+test_selected_text_and_cancel (qa.audit_tests.AuditWindow.test_selected_text_and_cancel) ... ok
+test_slider_units_focus_and_rounding (qa.audit_tests.AuditWindow.test_slider_units_focus_and_rounding) ... ok
+test_two_addresses_and_prior_summary (qa.audit_tests.AuditWindow.test_two_addresses_and_prior_summary) ... ok
+test_G01 (qa.first_tests.First.test_G01)
+Девять разделов, нет имён машин, значений или обращений к портам. ... ok
+test_G02 (qa.first_tests.First.test_G02)
+Обе основные кнопки открывают один мастер. Esc сохраняет исходную страницу. ... ok
+test_G03 (qa.first_tests.First.test_G03)
+При двух портах выбора нет. Смена и исчезновение снимают подтверждение. ... ok
+test_G04 (qa.first_tests.First.test_G04)
+Один ATI, один вызов закрытия, нет записи двигателя. ... ok
+test_G05 (qa.first_tests.First.test_G05)
+Адаптер доступен, на первую карту нет ответа автомобиля. Коды не заявлены. ... ok
+test_G06 (qa.first_tests.First.test_G06)
+Автоматически открыт частичный сеанс. P0420 и кадр у 7E8, пропуск 07 у 7E9. ... ok
+test_G07 (qa.first_tests.First.test_G07)
+Новый VIN, отказ от имени, результат доступен отдельно без подстановки модели. ... ok
+test_G08 (qa.first_tests.First.test_G08)
+Две одноимённые карточки. После смены порта повтор A открыт под первым номером. ... ok
+test_G09 (qa.first_tests.First.test_G09)
+Без поддержки нет 0902. При NO DATA идентификация не мешает чтению двигателя. ... ok
+test_G10 (qa.first_tests.First.test_G10)
+Разные VIN и неполные кадры различаются. Ни одна запись не связана автоматически. ... ok
+test_G11 (qa.first_tests.First.test_G11)
+Приватность исключает 09 и привязку. Токен, VIN и кадры не попали в журнал и отчёты. ... ok
+test_G12 (qa.first_tests.First.test_G12)
+Утрата и подмена ключа блокируют узнавание. Забывание сохраняет прежнюю историю. ... ok
+test_G13 (qa.first_tests.First.test_G13)
+Запоздалый ответ отменённого B не изменил открытый C. Все три записи на месте. ... ok
+test_G14 (qa.first_tests.First.test_G14)
+Демо без модели требует явного выбора панели. При выходе восстановлены возможности владельца. ... ok
+test_G15 (qa.first_tests.First.test_G15)
+Карты раздельны, продолжение неизвестно, неизвестный номер без выдуманного названия. ... ok
+test_G16 (qa.first_tests.First.test_G16)
+Ноль, пустая группа, NO DATA, пропуск и отрицательный ответ различимы. ... ok
+test_G17 (qa.first_tests.First.test_G17)
+Проверены точное, частичное и неоднозначное совпадения. Реальных правил ноль. ... ok
+test_G18 (qa.first_tests.First.test_G18)
+Восьмая строка отображена с доказательством и статусом. Лишнее поле копии отклонено. ... ok
+test_G19 (qa.first_tests.First.test_G19)
+В обоих отчётах и подробностях кодов совпадают описания трёх кодов. Для P1337 нет догадки. ... ok
+test_G20 (qa.first_tests.First.test_G20)
+Снимок, карта и ряд открыты по разным номерам. Данные не наследуются. ... ok
+test_G21 (qa.first_tests.First.test_G21)
+Журнал 2.9, возврат копии, 14 поездок и обе схемы. Сбой сохранения виден в мастере. ... ok
+test_G22 (qa.first_tests.First.test_G22)
+Проверены широкое, компактное и узкое окна, длинное имя, Tab, Enter и Esc. ... ok
+test_G23 (qa.first_tests.First.test_G23)
+Импорт, история, отчёт и смена описаний без опроса. Трасса USB совпала с разрешённым порядком. ... ok
+test_G24 (qa.first_tests.First.test_G24)
+Двойное подтверждение и отмена дали одно чтение, старые коды скрыты, число закрытий совпало. ... ok
+test_D01_clean_keyboard (qa.codebook_tests.CodebookTests.test_D01_clean_keyboard) ... ok
+test_D03_card_history_log_and_pdf (qa.codebook_tests.CodebookTests.test_D03_card_history_log_and_pdf) ... ok
+test_D08_unavailable (qa.codebook_tests.CodebookTests.test_D08_unavailable) ... ok
+test_D09_aba (qa.codebook_tests.CodebookTests.test_D09_aba) ... ok
+test_D10_narrow_and_pages (qa.codebook_tests.CodebookTests.test_D10_narrow_and_pages) ... ok
+test_G26_D04_D07_separate_facts (qa.codebook_tests.CodebookTests.test_G26_D04_D07_separate_facts) ... ok
+test_G27 (qa.passport_tests.Passport.test_G27) ... ok
+test_G28 (qa.passport_tests.Passport.test_G28) ... ok
+test_confirm (qa.passport_tests.Passport.test_confirm) ... ok
+test_preview (qa.passport_tests.Passport.test_preview) ... ok
+test_unknown (qa.passport_tests.Passport.test_unknown) ... ok
+test_graph (qa.monitor_tests.Monitor.test_graph) ... ok
+test_readiness (qa.monitor_tests.Monitor.test_readiness) ... ok
+test_selection (qa.monitor_tests.Monitor.test_selection) ... ok
+test_examples (qa.review_tests.Reviews.test_examples) ... ok
+test_g31 (qa.review_tests.Reviews.test_g31) ... ok
+test_g32 (qa.review_tests.Reviews.test_g32) ... ok
+test_narrow (qa.review_tests.Reviews.test_narrow) ... ok
+test_anonymous (qa.catalog_tests.CatalogScreen.test_anonymous) ... ok
+test_g38_39 (qa.catalog_tests.CatalogScreen.test_g38_39) ... ok
+test_g40_41 (qa.catalog_tests.CatalogScreen.test_g40_41) ... ok
+test_twenty (qa.catalog_tests.CatalogScreen.test_twenty) ... ok
+test_two_units (qa.catalog_tests.CatalogScreen.test_two_units) ... ok
+test_monitor (qa.review_history.ReviewHistory.test_monitor) ... ok
+test_origin (qa.review_history.ReviewHistory.test_origin) ... ok
+test_stop_with_mark (qa.monitor_stop.Stop.test_stop_with_mark) ... ok
+test_explicit_pair_replaces_earlier_conditions_only (qa.audit45_tests.Audit45.test_explicit_pair_replaces_earlier_conditions_only) ... ok
+test_filter_and_evidence (qa.audit45_tests.Audit45.test_filter_and_evidence) ... ok
+test_graph_keyboard_and_drag (qa.audit45_tests.Audit45.test_graph_keyboard_and_drag) ... ok
+test_no_pair_and_no_card (qa.audit45_tests.Audit45.test_no_pair_and_no_card) ... ok
+test_owner_and_service (qa.audit45_tests.Audit45.test_owner_and_service) ... ok
+test_pair_context (qa.audit45_tests.Audit45.test_pair_context) ... ok
+test_preview (qa.audit45_tests.Audit45.test_preview) ... ok
+test_read_only_examples_and_error_recovery (qa.audit45_tests.Audit45.test_read_only_examples_and_error_recovery) ... ok
+test_return_without_selection (qa.audit45_tests.Audit45.test_return_without_selection) ... ok
+test_save_edit_close_and_reopen (qa.audit45_tests.Audit45.test_save_edit_close_and_reopen) ... ok
+test_symptom_focus_and_small_window (qa.audit45_tests.Audit45.test_symptom_focus_and_small_window) ... ok
+test_V10 (qa.log_tests.Journal.test_V10) ... ok
+test_V12 (qa.log_tests.Journal.test_V12) ... ok
+test_V13 (qa.log_tests.Journal.test_V13) ... ok
+test_V15 (qa.log_tests.Journal.test_V15) ... ok
+test_V18 (qa.log_tests.Journal.test_V18) ... ok
+test_V21 (qa.log_tests.Journal.test_V21) ... ok
+test_V22 (qa.log_tests.Journal.test_V22) ... ok
+test_V23 (qa.log_tests.Journal.test_V23) ... ok
+test_V26_27 (qa.log_tests.Journal.test_V26_27) ... ok
+test_V28 (qa.log_tests.Journal.test_V28) ... ok
+test_V01_02 (qa.mode_tests.Views.test_V01_02) ... ok
+test_V03_04 (qa.mode_tests.Views.test_V03_04) ... ok
+test_V04_stop (qa.mode_tests.Views.test_V04_stop) ... ok
+test_V05_06_16 (qa.mode_tests.Views.test_V05_06_16) ... ok
+test_V07 (qa.mode_tests.Views.test_V07) ... ok
+test_V08 (qa.mode_tests.Views.test_V08) ... ok
+test_V09_20 (qa.mode_tests.Views.test_V09_20) ... ok
+test_V11_19 (qa.mode_tests.Views.test_V11_19) ... ok
+test_V14_19 (qa.mode_tests.Views.test_V14_19) ... ok
+test_V17_23 (qa.mode_tests.Views.test_V17_23) ... ok
+test_V22_24 (qa.mode_tests.Views.test_V22_24) ... ok
+test_V25_26_27_29 (qa.mode_tests.Views.test_V25_26_27_29) ... ok
+test_V28 (qa.mode_tests.Views.test_V28) ... ok
+test_V31 (qa.mode_tests.Views.test_V31) ... ok
+test_51 (qa.next55_tests.Logic.test_51) ... ok
+test_53_54 (qa.next55_tests.Logic.test_53_54) ... ok
+test_47 (qa.next55_tests.Screens.test_47) ... ok
+test_48_live_stop (qa.next55_tests.Screens.test_48_live_stop) ... ok
+test_48_slow (qa.next55_tests.Screens.test_48_slow) ... ok
+test_49 (qa.next55_tests.Screens.test_49) ... ok
+test_51 (qa.next55_tests.Screens.test_51) ... ok
+test_52 (qa.next55_tests.Screens.test_52) ... ok
+test_55 (qa.next55_tests.Screens.test_55) ... ok
+test_archive (qa.audit60_tests.Garage60.test_archive) ... ok
+test_arrows (qa.audit60_tests.Garage60.test_arrows) ... ok
+test_clipboard_hint (qa.audit60_tests.Garage60.test_clipboard_hint) ... ok
+test_draft_discard (qa.audit60_tests.Garage60.test_draft_discard) ... ok
+test_draft_save (qa.audit60_tests.Garage60.test_draft_save) ... ok
+test_filter_operation (qa.audit60_tests.Garage60.test_filter_operation) ... ok
+test_journal_return (qa.audit60_tests.Garage60.test_journal_return) ... ok
+test_no_ports (qa.audit60_tests.Garage60.test_no_ports) ... ok
+test_owner_return (qa.audit60_tests.Garage60.test_owner_return) ... ok
+test_pair_index (qa.audit60_tests.Garage60.test_pair_index) ... ok
+test_G61_01_open_and_refuse (qa.adapter61_tests.Adapter61.test_G61_01_open_and_refuse) ... ok
+test_G61_03_owner (qa.adapter61_tests.Adapter61.test_G61_03_owner) ... ok
+test_G61_04_setup_failure (qa.adapter61_tests.Adapter61.test_G61_04_setup_failure) ... ok
+test_G61_10_restart_delete_private (qa.adapter61_tests.Adapter61.test_G61_10_restart_delete_private) ... ok
+test_G61_11_compare_bound (qa.adapter61_tests.Adapter61.test_G61_11_compare_bound) ... ok
+test_G61_12_preview_clipboard_file (qa.adapter61_tests.Adapter61.test_G61_12_preview_clipboard_file) ... ok
+test_G61_13_modes_and_scale (qa.adapter61_tests.Adapter61.test_G61_13_modes_and_scale) ... ok
+test_G61_14_isolation (qa.adapter61_tests.Adapter61.test_G61_14_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 208 tests in 148.800s
+
+OK
+
+=== Перенос, справочник, пары и PDF · Python 3.13.15 ===
+Garage 4.0 · исходная и восстановленная проверки, условия и установленный каталог Б прочитаны. Исходные байты сохранены.
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.058s
+
+OK
+Совпали 22 из 22 результатов в файле. Источник результатов проверяется отдельно.
+test_pdf (qa.passport_pdf.PassportPDF.test_pdf) ... ok
+test_self_tests_pdf (qa.monitor_pdf.Reports.test_self_tests_pdf) ... ok
+test_both (qa.review_pdf.ReviewPdf.test_both) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.871s
+
+OK
+Владелец · А4 · страниц 2 · оба кода, конец заметки и заключение прочитаны
+Сервис · А4 · страниц 3 · оба кода, конец заметки и заключение прочитаны
+
+=== Qt · Python 3.13.15 · масштаб 100% ===
+test_G61_01_open_and_refuse (qa.adapter61_tests.Adapter61.test_G61_01_open_and_refuse) ... ok
+test_G61_03_owner (qa.adapter61_tests.Adapter61.test_G61_03_owner) ... ok
+test_G61_04_setup_failure (qa.adapter61_tests.Adapter61.test_G61_04_setup_failure) ... ok
+test_G61_10_restart_delete_private (qa.adapter61_tests.Adapter61.test_G61_10_restart_delete_private) ... ok
+test_G61_11_compare_bound (qa.adapter61_tests.Adapter61.test_G61_11_compare_bound) ... ok
+test_G61_12_preview_clipboard_file (qa.adapter61_tests.Adapter61.test_G61_12_preview_clipboard_file) ... ok
+test_G61_13_modes_and_scale (qa.adapter61_tests.Adapter61.test_G61_13_modes_and_scale) ... ok
+test_G61_14_isolation (qa.adapter61_tests.Adapter61.test_G61_14_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 6.242s
+
+OK
+
+=== Qt · Python 3.13.15 · масштаб 125% ===
+test_G61_01_open_and_refuse (qa.adapter61_tests.Adapter61.test_G61_01_open_and_refuse) ... ok
+test_G61_03_owner (qa.adapter61_tests.Adapter61.test_G61_03_owner) ... ok
+test_G61_04_setup_failure (qa.adapter61_tests.Adapter61.test_G61_04_setup_failure) ... ok
+test_G61_10_restart_delete_private (qa.adapter61_tests.Adapter61.test_G61_10_restart_delete_private) ... ok
+test_G61_11_compare_bound (qa.adapter61_tests.Adapter61.test_G61_11_compare_bound) ... ok
+test_G61_12_preview_clipboard_file (qa.adapter61_tests.Adapter61.test_G61_12_preview_clipboard_file) ... ok
+test_G61_13_modes_and_scale (qa.adapter61_tests.Adapter61.test_G61_13_modes_and_scale) ... ok
+test_G61_14_isolation (qa.adapter61_tests.Adapter61.test_G61_14_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 6.363s
+
+OK
+
+=== Qt · Python 3.13.15 · масштаб 150% ===
+test_G61_01_open_and_refuse (qa.adapter61_tests.Adapter61.test_G61_01_open_and_refuse) ... ok
+test_G61_03_owner (qa.adapter61_tests.Adapter61.test_G61_03_owner) ... ok
+test_G61_04_setup_failure (qa.adapter61_tests.Adapter61.test_G61_04_setup_failure) ... ok
+test_G61_10_restart_delete_private (qa.adapter61_tests.Adapter61.test_G61_10_restart_delete_private) ... ok
+test_G61_11_compare_bound (qa.adapter61_tests.Adapter61.test_G61_11_compare_bound) ... ok
+test_G61_12_preview_clipboard_file (qa.adapter61_tests.Adapter61.test_G61_12_preview_clipboard_file) ... ok
+test_G61_13_modes_and_scale (qa.adapter61_tests.Adapter61.test_G61_13_modes_and_scale) ... ok
+test_G61_14_isolation (qa.adapter61_tests.Adapter61.test_G61_14_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 6.179s
+
+OK
+
+=== Qt · Python 3.13.15 · масштаб 175% ===
+test_G61_01_open_and_refuse (qa.adapter61_tests.Adapter61.test_G61_01_open_and_refuse) ... ok
+test_G61_03_owner (qa.adapter61_tests.Adapter61.test_G61_03_owner) ... ok
+test_G61_04_setup_failure (qa.adapter61_tests.Adapter61.test_G61_04_setup_failure) ... ok
+test_G61_10_restart_delete_private (qa.adapter61_tests.Adapter61.test_G61_10_restart_delete_private) ... ok
+test_G61_11_compare_bound (qa.adapter61_tests.Adapter61.test_G61_11_compare_bound) ... ok
+test_G61_12_preview_clipboard_file (qa.adapter61_tests.Adapter61.test_G61_12_preview_clipboard_file) ... ok
+test_G61_13_modes_and_scale (qa.adapter61_tests.Adapter61.test_G61_13_modes_and_scale) ... ok
+test_G61_14_isolation (qa.adapter61_tests.Adapter61.test_G61_14_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 6.100s
+
+OK
+
+=== Qt · Python 3.13.15 · масштаб 200% ===
+test_G61_01_open_and_refuse (qa.adapter61_tests.Adapter61.test_G61_01_open_and_refuse) ... ok
+test_G61_03_owner (qa.adapter61_tests.Adapter61.test_G61_03_owner) ... ok
+test_G61_04_setup_failure (qa.adapter61_tests.Adapter61.test_G61_04_setup_failure) ... ok
+test_G61_10_restart_delete_private (qa.adapter61_tests.Adapter61.test_G61_10_restart_delete_private) ... ok
+test_G61_11_compare_bound (qa.adapter61_tests.Adapter61.test_G61_11_compare_bound) ... ok
+test_G61_12_preview_clipboard_file (qa.adapter61_tests.Adapter61.test_G61_12_preview_clipboard_file) ... ok
+test_G61_13_modes_and_scale (qa.adapter61_tests.Adapter61.test_G61_13_modes_and_scale) ... ok
+test_G61_14_isolation (qa.adapter61_tests.Adapter61.test_G61_14_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 6.765s
+
+OK
+
+=== Измерения на модели · Python 3.13.15 ===
+Обмен в модели, ожидание короткой порции до 100 мс False
+Исходящие байты [b'ATI\r', b'ATD\r', b'ATM0\r', b'ATS1\r', b'ATH1\r', b'ATCAF1\r', b'ATSP0\r', b'0100\r', b'ATDPN\r', b'010C\r', b'010C\r', b'010C\r', b'010C\r', b'ATPC\r']
+Точки (с) [0.05, 0.35, 0.65, 0.95]
+{'complete': 4, 'attempts': 4, 'timeouts': 0, 'duration': 0.95, 'median': 50.0, 'pauses': 3, 'pause': 750.0, 'points': {('010C', '7E8'): (4, 0, 3.333333333333333)}}
+Журнал (символов) 3709
+Обмен в модели, ожидание короткой порции до 100 мс True
+Исходящие байты [b'ATI\r', b'ATD\r', b'ATM0\r', b'ATS1\r', b'ATH1\r', b'ATCAF1\r', b'ATSP0\r', b'0100\r', b'ATDPN\r', b'010C\r', b'010C\r', b'010C\r', b'ATPC\r']
+Точки (с) [0.1, 0.45, 0.8]
+{'complete': 3, 'attempts': 3, 'timeouts': 0, 'duration': 0.8, 'median': 100.0, 'pauses': 2, 'pause': 500.0, 'points': {('010C', '7E8'): (3, 0, 2.8571428571428563)}}
+Журнал (символов) 3532
+A6 адрес 7E8 PID 05,0C,0D 1500.0 об/мин
+A8 адрес 7E8 PID 05,0C,0D 1500.0 об/мин
+A7 адрес 18DAF110 PID 05,0C,0D 1500.0 об/мин
+A9 адрес 18DAF110 PID 05,0C,0D 1500.0 об/мин
+A3 адрес 10 PID 05,0C,0D 1500.0 об/мин
+A4 адрес 10 PID 05,0C,0D 1500.0 об/мин
+A5 адрес 10 PID 05,0C,0D 1500.0 об/мин
+
+=== Статические проверки ===
+ruff 0.15.6
+All checks passed!
+22 files already formatted
+git diff --check · 0
+
+=== Состав Windows x64 ===
+PE x64 GUI, иконки 16 20 24 32 40 48 64 96 128 256
+Сверены база кодов, список источников и четыре уведомления.
+Совпали 14 поездок, 4 настройки, 2 примера OBD-II, лицензия и значок.
+Сверены Inter и OFL, палитры, иконки, три размера адаптера и модуль контуров машин.
+Встроенные модули Windows и pySerial есть, личных баз и настроек нет.
+Garage.exe 52282830 байт
+SHA-256 9c4a405683d9515669c78611186a61c8f63beb08dcb7ad3b6cd2d818c1ce96e9
+
+=== ZIP, проверка байтов и контрольных сумм ===
+Garage.exe 52282830 9c4a405683d9515669c78611186a61c8f63beb08dcb7ad3b6cd2d818c1ce96e9
+Garage-6.1-Windows-x64.zip 51786326 69fff5c1c894f8355708f8060218a662d4fff191f82a9c2a391236e2befd0eef
+CRC, bytes, SHA256SUMS OK
+
+=== Запуски распакованного EXE ===
+Windows x64 / Garage 6.1 / версия файла 6.1.0.0
+Справочник из EXE · 9 533 записи, P0700 и источник OBDScanner без подключения.
+Четыре вкладки диагностики, поиск, сравнение и перенос временного журнала проверены.
+Новые разделы, PDF, перенос и отказ доступа к папке проверены.
+Python 3.13.15   ·   PySide6 6.10.2   ·   PyQtGraph 0.14.0
+SQLite 3.50.4   ·   учебных поездок 14, копий настроек 4
+Примеры Logan и Kalina проверены.
+
+pySerial — 3.5. Для USB нужна версия 3.5.
+Порты не запрашивались. Адаптер и автомобили не проверялись.
+Окно открыто. Встроенные библиотеки python3.DLL, python313.dll, Qt6Core.dll, Qt6Widgets.dll, qwindows.dll, sqlite3.dll
+Окно открыто. Встроенные библиотеки python3.DLL, python313.dll, Qt6Core.dll, Qt6Widgets.dll, qwindows.dll, sqlite3.dll
+Два запуска, девять разделов, два режима, одна тема, обе машины, хранение рядом с EXE. Проверка пройдена.
+{
+  "step": "complete",
+  "ok": true,
+  "preflight": "Python 3.13.15   ·   PySide6 6.10.2   ·   PyQtGraph 0.14.0\nSQLite 3.50.4   ·   учебных поездок 14, копий настроек 4\nПримеры Logan и Kalina проверены.\n\npySerial — 3.5. Для USB нужна версия 3.5.\nПорты не запрашивались. Адаптер и автомобили не проверялись.",
+  "views": 2,
+  "adapterCard": true,
+  "reference": 9533,
+  "passport": 36042,
+  "first_run": true,
+  "diagnostic_tabs": 4,
+  "history": true,
+  "review": true,
+  "catalog": true,
+  "dashboard": true,
+  "telemetry": true,
+  "phone_demo": true,
+  "log_preview": true,
+  "release": true,
+  "wizard_cases": 9,
+  "migration": true,
+  "moved": true,
+  "unavailable": true,
+  "garage_version": "6.1",
+  "profiles": [
+    "logan",
+    "kalina"
+  ],
+  "pages": 9,
+  "themes": 1,
+  "reports": 4,
+  "virtual_elm": true,
+  "storage": true,
+  "usb_loaded": false
+}
+
+=== Фрагмент вывода PyInstaller ===
+298 INFO: PyInstaller: 6.20.0, contrib hooks: 2026.4
+298 INFO: Python: 3.13.15
+328 INFO: Platform: Windows-10-10.0.19045-SP0
+908 WARNING: Failed to collect submodules for 'pyqtgraph.opengl' because importing 'pyqtgraph.opengl' raised: ModuleNotFoundError: No module named 'OpenGL'
+65736 INFO: Building EXE from EXE-00.toc completed successfully.

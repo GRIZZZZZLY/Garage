@@ -1,13 +1,13 @@
 """Локальные описания. Данные не содержат команд, разрешения на чтение или программного кода."""
 
-from contextlib import contextmanager, closing
+import json
+import re
+import sqlite3
+from contextlib import closing, contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from hashlib import sha256
-import json
 from pathlib import Path
-import re
-import sqlite3
 
 from . import __version__
 from .capabilities import Definition, described
@@ -17,7 +17,14 @@ from .usb import UsbError
 PACKAGE = Path(__file__).with_name("reference") / "model-catalog.json"
 DIGEST = "3b8af43bb79daecc7357b7607c38e8edb9a541d0eea03067adcfeb3407d6e424"
 # В 4.5 формат и содержимое уже установленных описаний 4.0 не менялись.
-BUNDLE_TARGET = {"4.0": "4.0", "4.5": "4.0", "4.6": "4.0", "5.5": "4.0", "6.0": "4.0"}
+BUNDLE_TARGET = {
+    "4.0": "4.0",
+    "4.5": "4.0",
+    "4.6": "4.0",
+    "5.5": "4.0",
+    "6.0": "4.0",
+    "6.1": "4.0",
+}
 BASE = "А"
 CURRENT = "Б"
 LABEL = "Снимок прочитанных значений"

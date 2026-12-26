@@ -1,10 +1,11 @@
 """Локальный текстовый журнал. Принимает только структурированные диагностические поля."""
 
+import math
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-import math
-import re
+
 from . import __version__, codes, obd, readiness, results, review, series
 from .engine import _MAPS, _SETUP
 from .pids import parse_pages
@@ -44,6 +45,7 @@ class Entry:
     requested: tuple = ()
     raw_tests: tuple = ()
     markers: tuple = ()
+    adapter: object = None
 
 
 @dataclass(frozen=True)
@@ -104,7 +106,7 @@ def together(a, b):
 
 def load(item, context=None):
     """Только точный сеанс. Имя автомобиля и порядковый номер в списке не участвуют."""
-    from . import review_store, engine_log, capabilities, history
+    from . import adapter_store, capabilities, engine_log, history, review_store
 
     if item.origin != "journal":
         return Entry(item, context or review.Context())
@@ -152,6 +154,7 @@ def load(item, context=None):
         data.get("duration", 0),
         tuple(data.get("requested", ())),
         tuple(data.get("self_tests", ())),
+        adapter=adapter_store.linked(item.session_id, item.started),
     )
 
 
@@ -545,6 +548,8 @@ def render(
             + ("учебный пример" if r.source == "fixture" else "запись USB"),
             "attempt": "попытка связи",
         }[r.origin]
+        if entry.adapter and entry.adapter.source == "model":
+            source = "ПРОГРАММНАЯ МОДЕЛЬ · СИНТЕТИЧЕСКИЕ ДАННЫЕ"
         if r.protocol:
             require(r.protocol in PROTOCOLS)
         label = (
@@ -568,11 +573,20 @@ def render(
                 "Учебный профиль · "
                 + ("Renault Logan II" if r.result.profile == "logan" else "Lada Kalina")
             )
-        out.append("Протокол · " + (r.protocol or "не определён"))
-        out.append(review.GOALS[x.goal] + " · " + review.conditions(x.phase, x.mode))
+        if entry.adapter and not entry.adapter.protocol:
+            out.append("Линия обмена не подтверждена.")
+        else:
+            out.append("Протокол · " + (r.protocol or "не определён"))
+        if not entry.adapter or entry.adapter.mode not in ("info", "probe"):
+            out.append(
+                review.GOALS[x.goal] + " · " + review.conditions(x.phase, x.mode)
+            )
         if x.symptom:
             out.append(review.SYMPTOMS[x.symptom][0] + " · " + x.detail)
-        out.append(summary(r))
+        if entry.adapter and entry.adapter.mode in ("info", "probe"):
+            out.append("Запросов автомобилю не было.")
+        else:
+            out.append(summary(r))
         if x.mark is not None:
             out.append("Отметка условий · " + numeric(x.mark) + " с")
         if x.manual:
@@ -604,7 +618,11 @@ def render(
             h["пробег"] += 1
         require(all(k in ("идентификация", "служебное поле") for k in entry.hidden))
         h.update(entry.hidden)
-        if not entry.events:
+        if entry.adapter is not None:
+            from .adapter_report import export
+
+            out.extend(export(entry.adapter))
+        elif not entry.events:
             out.append(
                 "Журнал обмена не сохранён. Отсутствующие байты и время не восстанавливались."
             )
@@ -632,7 +650,7 @@ def render(
         for mark in entry.markers:
             out.append("Отметка · " + numeric(mark) + " с")
             c["метки"] += 1
-        require(entry.events or entry.trace or r.result)
+        require(entry.events or entry.trace or r.result or entry.adapter is not None)
         c["сеансы"] += 1
     require(c["события"] == sum(len(e.events) for e in unique.values()))
     require(c["группы"] == 3 * c["блоки"])

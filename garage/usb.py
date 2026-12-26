@@ -8,6 +8,8 @@ from importlib import import_module
 from threading import Event, Lock
 from time import monotonic
 
+from . import adapter_check as observation
+
 BAUDS = (9600, 19200, 38400, 57600, 115200, 230400)
 TIMEOUT = 2.0
 MAX_BYTES = 256
@@ -104,10 +106,13 @@ def _identify(device, cancel) -> str:
     device.reset_input_buffer()
     _check_cancel(cancel)
     # Проверка адаптера ограничена ATI. Согласие на неё не разрешает опрос ЭБУ.
+    observation.begin("ATI")
     if device.write(b"ATI\r") != 4:
         raise UsbError("Запрос передан не полностью. Повтор отключён.")
     try:
-        return _parse(_response(device, cancel, TIMEOUT, MAX_BYTES))
+        version = _parse(_response(device, cancel, TIMEOUT, MAX_BYTES))
+        observation.accepted(version)
+        return version
     except UsbError as exc:
         exc.probe_sent = True
         raise
@@ -126,6 +131,7 @@ def _response(device, cancel, timeout, limit) -> bytes:
         if len(data) > limit:
             raise UsbError("Ответ адаптера слишком длинный.")
         if b">" in part:
+            observation.received()
             return bytes(data)
     if data:
         raise UsbError(
@@ -208,6 +214,51 @@ def _usb_connection(selection, baud, confirmed, cancel):
         ) from None
 
 
+def inspect_adapter(selection: Port, baud: int, *, confirmed=False, cancel=None):
+    """Отдельное согласие на три локальные команды. Поиска протокола нет."""
+    if not isinstance(selection, Port):
+        raise UsbError("Сначала выберите устройство из списка.")
+    values = {}
+    with _connection(selection, baud, confirmed, cancel) as device:
+        values["ATI"] = _identify(device, cancel)
+        for command, wire, pattern in (
+            ("ATRV", b"ATRV\r", r"[0-9]{1,2}\.[0-9]V"),
+            ("ATDPN", b"ATDPN\r", r"A?[0-9ABC]"),
+        ):
+            _check_cancel(cancel)
+            observation.begin(command)
+            if device.write(wire) != len(wire):
+                raise UsbError("Запрос передан не полностью. Повтор отключён.")
+            data = _response(device, cancel, TIMEOUT, MAX_BYTES)
+            payload, prompt, tail = data.partition(b">")
+            if not prompt or tail.strip(b" \r\n") or re.search(rb"[^ -~\r\n]", payload):
+                raise UsbError("Нарушена синхронизация ответа адаптера.")
+            lines = [
+                s.strip().upper()
+                for s in payload.decode("ascii").splitlines()
+                if s.strip()
+            ]
+            if lines and lines[0].replace(" ", "") == command:
+                lines.pop(0)
+            if len(lines) != 1:
+                raise UsbError("Нарушен формат сообщения адаптера.")
+            answer = lines[0]
+            if answer.startswith(("AT", "ELM327", "41 ")) or (
+                command == "ATRV" and re.fullmatch("A[0-9ABC]", answer)
+            ):
+                raise UsbError("Нарушена синхронизация ответа адаптера.")
+            if answer == "?":
+                observation.accepted(status="unsupported")
+                values[command] = "?"
+            elif re.fullmatch(pattern, answer):
+                observation.accepted(answer)
+                values[command] = answer
+            else:
+                observation.accepted(status="format")
+                values[command] = None
+    return values
+
+
 def check_adapter(
     selection: Port | str,
     baud: int,
@@ -220,7 +271,7 @@ def check_adapter(
         version = _identify(device, cancel)
         name = device.port
     return (
-        f"{name} · {baud} бит/с · {version}\n"
+        f"{name} · {baud} бит/с · Адаптер сообщил {version}\n"
         "Адаптер ответил на ATI. Порт закрыт.\n"
         "Подлинность устройства и связь с автомобилем не проверены."
     )

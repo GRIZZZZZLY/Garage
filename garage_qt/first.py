@@ -1,15 +1,17 @@
 """Вход и возможности одного сеанса. Разбор ответов остаётся в ядре."""
 
 from PySide6 import QtWidgets as W
+
 from garage.capabilities import capabilities, metadata
 from garage.pids import PROTOCOLS
+
+from .design import column, row
+from .dialogs import notice, paragraph, select, separator
 from .history_view import background
-from .dialogs import paragraph, notice, separator, select
-from .design import row, column
-from .section import page, panel, buttons
+from .monitor import import_series, trace
+from .section import buttons, page, panel
 from .study import stamp
 from .widgets import Button, widget
-from .monitor import trace, import_series
 
 TITLES = {"diag": "Диагностика", "monitor": "Мониторинг", "tune": "Возможности"}
 KINDS = {
@@ -56,11 +58,13 @@ def owner_page(win):
             )
         )
         from .codebook import lookup_button
-
         from .review import toolbar
 
         if win.expert or ctx.kind == "monitor":
             body.addLayout(toolbar(win, ctx.sid if ctx.kind == "monitor" else None))
+        from .adapter_card import shortcut
+
+        body.addWidget(shortcut(win))
         body.addWidget(lookup_button(win))
         if not win.expert:
             from .owner import purpose
@@ -86,17 +90,19 @@ def owner_page(win):
     elif key == "monitor":
         body = panel(win, root, "Показания во времени", True)
         if ctx.kind == "monitor" and metadata(ctx.record).get("trace"):
+            from .adapter_card import shortcut
             from .telemetry import overview
 
+            body.addWidget(shortcut(win))
             body.addWidget(
                 Button(
                     "trace", "График записи", "chart", lambda: trace(win, ctx.record)
                 )
             )
-            from .review import toolbar
+            from garage.history import check_from_row
 
             from .log_preview import button
-            from garage.history import check_from_row
+            from .review import toolbar
 
             body.addWidget(
                 paragraph(
@@ -141,9 +147,11 @@ def owner_page(win):
     else:
         render_capabilities(win, root, ctx)
     if key == "tune":
+        from .adapter_card import shortcut
         from .catalog import launch
 
-        root.body.insertWidget(1, launch(win))
+        root.body.insertWidget(1, shortcut(win))
+        root.body.insertWidget(2, launch(win))
     root.body.addLayout(
         buttons(
             win,
@@ -167,6 +175,19 @@ def render_capabilities(win, root, ctx):
     result = ctx.study.result if ctx.study else None
     protocol = result.protocol if result else ctx.record["protocol"]
     text = PROTOCOLS.get(protocol, "Протокол неизвестен")
+    if ctx.kind == "supported" and (
+        not isinstance(info.get("events"), list)
+        or not any(
+            isinstance(b, dict) and b.get("address")
+            for e in info["events"]
+            if isinstance(e, dict)
+            and e.get("request") == "0100"
+            and e.get("status") == "ok"
+            and isinstance(e.get("blocks"), list)
+            for b in e["blocks"]
+        )
+    ):
+        text = "Линия обмена не подтверждена. Нет проверенного адреса блока."
     text += " · Справочник возможностей при чтении " + str(
         info.get("catalog") or "не указан"
     )

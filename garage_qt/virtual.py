@@ -1,16 +1,20 @@
 """Виртуальная панель. Ни один обработчик не вызывает драйвер."""
 
-from pathlib import Path
 import math
-from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
+from pathlib import Path
+
+from PySide6 import QtCore as C
+from PySide6 import QtGui as G
+from PySide6 import QtWidgets as W
+
 from garage import PROFILES
-from garage.virtual_config import PanelState, LABELS, value, diff
 from garage.usb import UsbError
-from .section import page, panel, form, field, buttons, save_file, split, tabs
+from garage.virtual_config import LABELS, PanelState, diff, value
+
 from .design import column
-from .dialogs import notice
-from .dialogs import select, paragraph, Dialog
-from .widgets import Action, Button, box, text, Ink
+from .dialogs import Dialog, notice, paragraph, select
+from .section import buttons, field, form, page, panel, save_file, split, tabs
+from .widgets import Action, Button, Ink, box, text
 
 
 class Switch(Action):
@@ -127,8 +131,10 @@ def configuration(win):
         "Возможности" if win.metrics.inner < 423 else "Возможности · Симулятор",
         "Симулятор · Изменение реальных настроек исключено",
     )
+    from .adapter_card import shortcut
     from .catalog import launch
 
+    root.body.addWidget(shortcut(win))
     root.body.addWidget(launch(win))
     if key not in PROFILES:
         root.body.addWidget(

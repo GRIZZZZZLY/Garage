@@ -5,6 +5,7 @@ from datetime import datetime
 from threading import Event
 
 from . import PROFILES, __version__
+from . import adapter_check as observation
 from .diagnostics import Snapshot
 from .engine_log import journal
 from .obd import REQUESTS
@@ -74,6 +75,7 @@ class Session:
         self.events.append({"time": _now(), "request": command, "status": "incomplete"})
 
     def accept(self, **fields):
+        observation.engine_reply(self, **fields)
         self.events[-1].update(status="ok", received=_now(), **fields)
 
     def details(self):
@@ -133,7 +135,7 @@ class Session:
 
     def summary(self):
         if self.duration:
-            from .series import measured, rate, NAMES, PIDS
+            from .series import NAMES, PIDS, measured, rate
 
             summary = [
                 "Мониторинг USB · " + self.started,
@@ -170,7 +172,9 @@ class Session:
             return f"{title}\n{state}\n{body}"
         result = [
             f"{PROFILES.get(self.profile, 'Без привязки')} · USB ELM327 · {self.started}",
-            "Протокол — " + PROTOCOLS.get(self.protocol, "не установлен"),
+            "Протокол — " + PROTOCOLS.get(self.protocol, "не установлен")
+            if self.pages and all(p.address for p in self.pages)
+            else "Линия обмена не подтверждена. Нет проверенного адреса блока.",
         ]
         if self.status == "ok":
             result.append("Чтение завершено. Порт закрыт.")
@@ -219,6 +223,7 @@ def _ask(device, session, command, cancel):
     _check_cancel(cancel)
     wire = _WIRE[command]
     session.start(command)
+    observation.begin(command)
     if device.write(wire) != len(wire):
         raise UsbError("Запрос передан не полностью. Повтор отключён.")
     timeout = 15 if command == "0100" else 3
@@ -274,7 +279,14 @@ def _read(device, session, cancel):
                 raise UsbError("Протокол не соответствует заголовку ответа.")
             session.protocol = code
             session.accept(reply=answer[0])
-            session.announce(PROTOCOLS[code] + " · Проверяем список параметров…")
+            session.announce(
+                (
+                    PROTOCOLS[code]
+                    if all(p.address for p in pages)
+                    else "Линия не подтверждена"
+                )
+                + " · Проверяем список параметров…"
+            )
             if session.basic:
                 session.snapshot = Snapshot(code, pages)
                 if session.identify:
@@ -475,6 +487,7 @@ def _run(
     session.capture = capture
     session.identify = identify
     with journal(session):
+        observation.link(session)
         try:
             with _connection(selection, baud, confirmed, cancel) as device:
                 _read(device, session, cancel)
@@ -487,6 +500,7 @@ def _run(
             )
             session.status = "partial" if partial else "ok"
         except (UsbError, KeyboardInterrupt) as exc:
+            observation.failed(exc)
             session.status = (
                 "cancelled"
                 if isinstance(exc, KeyboardInterrupt) or (cancel and cancel.is_set())

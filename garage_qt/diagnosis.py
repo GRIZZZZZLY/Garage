@@ -1,15 +1,18 @@
 """Вкладки одной проверки. Выбор адреса меняет только представление данных."""
 
-from PySide6 import QtCore as C, QtWidgets as W
+from PySide6 import QtCore as C
+from PySide6 import QtWidgets as W
+
 from garage import PROFILES
 from garage.obd import CODES, LIVE, REQUESTS
 from garage.pids import PROTOCOLS
 from garage.results import STATES
+
 from .demo_data import PARAMETERS
-from .history_forms import memo, actions_for_owner
 from .design import column, row
 from .diagnostic_widgets import freeze_table, issue_dialog, table
 from .dialogs import fields_style, frame, notice, pairs, paragraph, select, separator
+from .history_forms import actions_for_owner, memo
 from .overview import Entry, Panel
 from .overview_data import METRICS
 from .widgets import Action, Button, Ink, box, mark, measure, text, tint, widget
@@ -257,10 +260,14 @@ class Diagnosis(W.QWidget):
 
         self.body.addLayout(row(button(win, lambda: item_for(win, self.study)), None))
         if self.study.origin == "journal":
+            from .adapter_card import shortcut
+
+            self.body.addWidget(shortcut(win))
             self.summary()
 
     def summary(self):
         from garage.capabilities import metadata
+
         from .section import buttons
 
         win, sid, record = self.win, self.session_id, self.study.record
@@ -344,9 +351,10 @@ class Diagnosis(W.QWidget):
                     else ""
                 )
             )
-        from .passport import show
-        from garage.passport import title
         from garage.history import check_from_row
+        from garage.passport import title
+
+        from .passport import show
 
         check = check_from_row(record)
         name = title(data, dict(check.owner))
@@ -594,8 +602,8 @@ class Diagnosis(W.QWidget):
         width = round((m.inner - 16) * 156 / 256) if side else m.inner
         versions = {}
         if self.study.origin == "journal":
-            from garage.passport import versions as known_versions
             from garage.capabilities import metadata
+            from garage.passport import versions as known_versions
 
             versions = dict(known_versions(metadata(self.study.record), self.result))
         for i, b in enumerate(self.result.blocks):

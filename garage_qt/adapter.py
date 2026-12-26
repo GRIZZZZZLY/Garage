@@ -1,42 +1,50 @@
 """Явный выбор, разовые согласия и ожидание закрытия порта вне потока окна."""
 
+from dataclasses import replace
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Event, Thread
 
-from dataclasses import replace
+from PySide6 import QtCore as C
+from PySide6 import QtWidgets as W
 
-from PySide6 import QtCore as C, QtWidgets as W
-from garage import PROFILES
+from garage import (
+    PROFILES,
+    adapter_check,
+    adapter_report,
+    adapter_store,
+    identity,
+    series,
+)
 from garage.engine import (
     Session,
+    read_basic,
     read_monitor,
     read_supported,
-    read_basic,
     read_vehicle,
 )
-from garage import identity, series
 from garage.engine_log import last_session
 from garage.transports import discover
-from garage.usb import BAUDS, check_adapter, CloseError, UsbError
+from garage.usb import BAUDS, CloseError, UsbError, check_adapter
 from garage.usb_report import export_last
-from .dialogs import Dialog, frame, notice, pairs, paragraph, select, symbol
-from .widgets import Ink, Button
+
 from . import connection_help as guide
-from .simulation import CASES, METHODS, PORTS, RATES
-from .overview_data import number
 from .design import (
     CheckBox,
-    column,
     arrange,
     btn,
     card,
+    column,
     combo,
     confirm,
     label,
     row,
     text_area,
 )
+from .dialogs import Dialog, frame, notice, pairs, paragraph, select, symbol
+from .overview_data import number
+from .simulation import CASES, METHODS, PORTS, RATES
+from .widgets import Button, Ink
 
 
 def _work(queue, task):
@@ -67,6 +75,12 @@ class Adapter(W.QDialog):
             min(610, parent.height(), screen.height() - 60),
         )
         self.owner_mode = not parent.expert
+        self.last_check = None
+        self.check_source = (
+            "model" if getattr(parent, "adapter_model", False) else "usb"
+        )
+        self.card_button = btn("Мой адаптер", self.show_card)
+        self.card_button.setObjectName("myAdapter")
         self.prior_ports = None
         self.scanned = False
         self.auto_rate = False
@@ -252,7 +266,7 @@ class Adapter(W.QDialog):
         )
         arrange(
             lay,
-            self.steps,
+            line((self.steps, 1), None, self.card_button),
             card(
                 label(
                     "Выберите USB-адаптер"
@@ -266,7 +280,7 @@ class Adapter(W.QDialog):
                     self.scan_button, (self.port, 1), (self.baud, 1), self.probe_button
                 ),
                 label(
-                    "Найдите адаптер. При нескольких устройствах сравните список до и после подключения. Поиск не открывает порты."
+                    "Подключите USB-адаптер. Поиск не открывает порты. Некоторым адаптерам нужно питание от разъёма автомобиля."
                     if self.owner_mode
                     else "Сверьте порт и скорость по инструкции. Проверка отправляет только ATI и закрывает порт.",
                     "muted",
@@ -360,7 +374,8 @@ class Adapter(W.QDialog):
         )
 
     def controls(self):
-        free = not self.busy
+        self.card_button.setEnabled(not self.busy)
+        free = not self.busy and self.context.link != "uncertain"
         for field in (self.baud, self.scan_button, self.profile):
             field.setEnabled(free)
         self.bookmark.setVisible(self.busy and self.recording is not None)
@@ -397,14 +412,31 @@ class Adapter(W.QDialog):
         elif self.verified:
             note = "Адаптер ответил. Автомобиль ещё не проверен. Порт закрыт."
         elif self.selection():
-            note = "Порт и скорость выбраны. Проверьте адаптер перед чтением."
+            note = "Windows видит устройство. Связь пока не проверена. Проверьте адаптер перед чтением."
         elif self.ports:
-            note = "Выберите порт и скорость по инструкции к адаптеру."
+            note = "Windows видит устройство. Связь пока не проверена. Выберите порт и скорость по инструкции к адаптеру."
         else:
             note = (
                 "Повторите поиск после подключения адаптера."
                 if self.scanned
-                else "Нажмите «Найти адаптер». Поиск не открывает порт."
+                else "Подключите USB-адаптер и нажмите «Найти адаптер». Поиск не открывает порт."
+            )
+        if self.last_check and not self.busy and self.last_check.issue:
+            note = adapter_report.owner(self.last_check)
+        elif (
+            self.last_check
+            and not self.busy
+            and self.last_check.mode == "info"
+            and not self.verified
+        ):
+            note = (
+                "Сведения запрошены. Для чтения автомобиля нажмите «Проверить адаптер»."
+            )
+        if self.check_source == "model":
+            note = adapter_check.SOURCE["model"] + " · " + note
+        if self.context.link == "uncertain":
+            note = (
+                "Закрытие порта не подтверждено. Прекратите проверку и закройте Garage."
             )
         self.note.setText(note)
         if self.owner_mode:
@@ -416,7 +448,7 @@ class Adapter(W.QDialog):
             self.read_step.setVisible(
                 self.verified is not None
                 or self.busy
-                and self.kind not in ("scan", "probe")
+                and self.kind not in ("scan", "probe", "info")
             )
             self.scan_button.setText(
                 "Повторить поиск"
@@ -434,6 +466,10 @@ class Adapter(W.QDialog):
             self.scan()
 
     def changed(self):
+        self.last_check = None
+        self.card_button.setText("Мой адаптер")
+        self.failure_entry = None
+        self.log_button.hide()
         if self.sender() is self.baud:
             self.auto_rate = False
         if (
@@ -458,6 +494,7 @@ class Adapter(W.QDialog):
         if self.busy:
             return
         self.verified = None
+        self.last_check = None
         self.prior_ports = self.ports if self.scanned else None
         self.ports = ()
         self.port.clear()
@@ -484,6 +521,35 @@ class Adapter(W.QDialog):
             "probe",
             lambda: check_adapter(port, baud, confirmed=True, cancel=cancel),
             "Проверяем адаптер…",
+            cancel,
+        )
+
+    def show_card(self):
+        if not self.busy:
+            from .adapter_card import AdapterCard
+
+            AdapterCard(self.parent(), self)
+
+    def inspect(self):
+        selection = self.selection()
+        if self.busy or not selection or self.context.link == "uncertain":
+            return
+        from garage.usb import inspect_adapter
+
+        port, baud = selection
+        if not confirm(
+            self,
+            "Проверить сведения адаптера?",
+            f"{port.name} · {baud} бит/с\n\nATI → ATRV → ATDPN\nВерсия, оценка напряжения на входе и текущая настройка протокола. Затем порт закроется. Запросов автомобилю не будет.",
+        ):
+            return
+        if self.selection() != selection:
+            return
+        cancel = Event()
+        self.start(
+            "info",
+            lambda: inspect_adapter(port, baud, confirmed=True, cancel=cancel),
+            "Проверяем сведения адаптера…",
             cancel,
         )
 
@@ -686,8 +752,18 @@ class Adapter(W.QDialog):
             self.context.attempted = True
             self.ticket = self.context.ticket
         self.context.stage = kind
-        if kind in ("read", "probe"):
+        if kind in ("read", "probe", "info"):
             self.context.link = "pending"
+            check = self.last_check = adapter_check.Check(
+                "basic" if kind == "read" else kind,
+                self.selection()[1],
+                self.check_source,
+            )
+            operation = task
+
+            def task():
+                return adapter_store.record(check, operation)
+
         self.kind = kind
         self.busy = True
         self.cancel = cancel
@@ -733,7 +809,7 @@ class Adapter(W.QDialog):
         self.busy = False
         cancelled = self.cancel and self.cancel.is_set()
         self.cancel = None
-        if self.kind in ("probe", "read"):
+        if self.kind in ("probe", "read", "info"):
             self.context.link = (
                 "uncertain" if isinstance(result, CloseError) else "closed"
             )
@@ -773,6 +849,16 @@ class Adapter(W.QDialog):
                         + " бит/с. "
                         + result
                     )
+        elif ok and self.kind == "info":
+            result = "\n".join(
+                [
+                    adapter_report.owner(self.last_check),
+                    "Порт закрыт.",
+                    *adapter_report.evidence(self.last_check),
+                    *adapter_report.events(self.last_check),
+                ]
+            )
+            self.steps.setText("Сведения адаптера · порт закрыт")
         elif ok and self.kind == "probe" and self.probing == self.selection():
             self.verified = self.probing
             guide.remember(self)
@@ -809,10 +895,29 @@ class Adapter(W.QDialog):
             return
         elif not ok:
             self.failure_entry = guide.attempt(result)
+            if self.last_check and self.kind in ("probe", "read", "info"):
+                if self.last_check.issue in (
+                    "changed",
+                    "driver",
+                    "busy",
+                    "close",
+                    "lock",
+                    "transport",
+                ):
+                    self.verified = None
+                self.failure_entry = (
+                    replace(self.failure_entry, adapter=self.last_check)
+                    if self.failure_entry
+                    else adapter_store.entry(self.last_check)
+                )
             self.log_button.setVisible(self.failure_entry is not None)
             self.steps.setText("Проверка не завершена")
             if self.owner_mode and not isinstance(result, CloseError):
-                result = guide.failure(result)
+                result = (
+                    adapter_report.owner(self.last_check)
+                    if self.last_check
+                    else guide.failure(result)
+                )
             if not isinstance(result, CloseError):
                 self.retry.setText(
                     "Повторить поиск"
@@ -821,9 +926,27 @@ class Adapter(W.QDialog):
                 )
                 self.retry.show()
                 self.modify.show()
+        if self.last_check and self.kind in ("probe", "info", "read"):
+            if not getattr(self.last_check, "saved", False) and not isinstance(
+                result, CloseError
+            ):
+                result = str(result) + "\nНе удалось сохранить снимок адаптера."
+            if ok and self.kind in ("probe", "info") and not cancelled:
+                self.failure_entry = adapter_store.entry(self.last_check)
+                self.log_button.show()
+            if cancelled and not isinstance(result, CloseError):
+                self.failure_entry = adapter_store.entry(self.last_check)
+                self.log_button.show()
+            self.card_button.setText(
+                "Мой адаптер · Что проверить"
+                if self.last_check.issue and self.last_check.event("0100")
+                else "Мой адаптер · Подробнее"
+            )
         self.result.setPlainText(str(result))
         self.controls()
-        if self.verified:
+        if self.kind == "info":
+            self.setup_scroll.ensureWidgetVisible(self.result)
+        elif self.verified:
             self.basic.setFocus()
         if not ok:
             self.setup_scroll.ensureWidgetVisible(self.result)
@@ -841,6 +964,10 @@ class Adapter(W.QDialog):
     def complete(self):
         self.controls()
         self.completed = self.session.session_id
+        if self.last_check and not getattr(self.last_check, "saved", False):
+            self.parent().notify(
+                "Сеанс сохранён. Не удалось сохранить снимок адаптера."
+            )
         self.result.setPlainText(f"№ {self.completed} · " + self.session.summary())
         self.accept()
 

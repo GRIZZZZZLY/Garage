@@ -113,6 +113,10 @@ def check(path):
     assert {
         "garage_usb",
         "garage.engine",
+        "garage.adapter_check",
+        "garage.adapter_store",
+        "garage.adapter_report",
+        "garage_qt.adapter_card",
         "garage.capabilities",
         "garage.codes",
         "garage.passport",

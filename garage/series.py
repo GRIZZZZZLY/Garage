@@ -1,19 +1,21 @@
 """Чтение заявленных параметров по адресам. Время каждой точки отсчитывается от начала опроса."""
 
-from dataclasses import dataclass, field
 import csv
 import json
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import fmean
-from time import monotonic, sleep
 from threading import Lock
-import re
+from time import monotonic, sleep
+
+from . import adapter_check as observation
+from . import readiness
+from .history import clean
 from .json_file import check_local, read_json
 from .obd import _frame, _isotp, _require
 from .pids import lines
-from .usb import _check_cancel, _response, UsbError
-from .history import clean
-from . import readiness
+from .usb import UsbError, _check_cancel, _response
 
 DEFAULT = (12, 5, 13, 66, 6, 7, 4, 15)
 PIDS = DEFAULT + (11, 17, 16, 31, 3, 1)
@@ -121,16 +123,23 @@ def plan(pages, requested):
     return choices
 
 
-def sample(device, protocol, cancel, pid, addresses):
+def sample(device, protocol, cancel, pid, addresses, *, monitoring=False):
     _require(type(pid) is int and pid in _WIRE and addresses)
     wire = _WIRE[pid]
     _check_cancel(cancel)
+    observation.begin(f"01{pid:02X}", sample=monitoring, addresses=addresses)
     if device.write(wire) != len(wire):
         raise UsbError("Передача прервана.")
     reply = lines(
         f"01{pid:02X}", _response(device, cancel, 3, 2048), allow_no_data=True
     )
-    return dict(pid=pid, raw=reply, values=decode(pid, protocol, reply, addresses))
+    values = decode(pid, protocol, reply, addresses)
+    missing = any(v is None for v in values.values())
+    observation.accepted(
+        status="nodata" if reply == ["NO DATA"] else "partial" if missing else "ok",
+        blocks={a: "missing" if v is None else "ok" for a, v in values.items()},
+    )
+    return dict(pid=pid, raw=reply, values=values)
 
 
 class Capture:
@@ -189,7 +198,9 @@ def _acquire(device, session, cancel, start):
             _check_cancel(cancel)
             if monotonic() - start >= session.duration or len(session.trace) >= 2400:
                 return
-            item = sample(device, session.protocol, cancel, pid, addresses)
+            item = sample(
+                device, session.protocol, cancel, pid, addresses, monitoring=True
+            )
             at = round(monotonic() - start, 6)
             point = dict(t=at, **item)
             session.trace.append(point)
@@ -210,10 +221,12 @@ def _acquire(device, session, cancel, start):
             session.announce(
                 f"Запись · {int(at)} из {session.duration} с\n" + "\n".join(lines)
             )
+            observation.waiting()
             if cancel is None:
                 sleep(0.25)
             elif cancel.wait(0.25):
                 _check_cancel(cancel)
+            observation.waiting(done=True)
         if choices.keys() == {1}:
             return
 

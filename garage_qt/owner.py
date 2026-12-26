@@ -1,14 +1,17 @@
 """Представление владельца. Состояние проверки принадлежит общему окну."""
 
 import re
+
 from PySide6 import QtCore as C
-from garage import review, diagnostic_log
-from .dialogs import select, paragraph
-from .widgets import Button
-from .section import page, panel, buttons, split
-from .study import Study
-from .codebook import lookup_button
+
+from garage import diagnostic_log, review
+
 from . import log_preview
+from .codebook import lookup_button
+from .dialogs import paragraph, select
+from .section import buttons, page, panel, split
+from .study import Study
+from .widgets import Button
 
 
 def preference(settings):
@@ -213,8 +216,8 @@ def overview(win):
     title = paragraph(head, 18, "hot" if analysis.gaps else "text")
     title.setObjectName("ownerHeading")
     facts.addWidget(title)
-    from .diagnostic_widgets import issue_dialog
     from .design import column
+    from .diagnostic_widgets import issue_dialog
 
     issues = r.result.issues if r.result else ()
     for i in issues:
@@ -269,6 +272,10 @@ def overview(win):
             limit=1080,
         )
     )
+    if r.origin == "journal":
+        from .adapter_card import shortcut
+
+        tools.addWidget(shortcut(win))
     tools.addWidget(log_preview.button(win, lambda: r))
     tools.addWidget(lookup_button(win, r.result))
     if win.return_details:
