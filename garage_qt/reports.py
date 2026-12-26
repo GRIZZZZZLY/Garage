@@ -47,7 +47,7 @@ def reports(win, cards, records, book, target):
         root.body.addWidget(
             paragraph("Нет проверок с полученными показаниями или кодами.")
         )
-        root.body.itemAt(0).layout().itemAt(2).widget().setEnabled(False)
+        root.findChild(W.QAbstractButton, "saveReport").setEnabled(False)
         return root
     current = target if target in choices else next(iter(choices))
     choice = select(
@@ -63,6 +63,7 @@ def reports(win, cards, records, book, target):
     controls.setSpacing(16)
     area = W.QTextBrowser()
     area.setObjectName("report")
+    area.setAccessibleName("Предварительный просмотр отчёта")
     area.setOpenExternalLinks(False)
     area.setOpenLinks(False)
     area.setStyleSheet(
@@ -84,8 +85,17 @@ def reports(win, cards, records, book, target):
         "Проверьте личные сведения в заметках перед отправкой.", height=24
     )
 
+    def restore():
+        flags = win.report_options.get(choice.currentData(), (False, False))
+        for field, selected in zip((notes, care), flags):
+            field.blockSignals(True)
+            field.setChecked(selected)
+            field.blockSignals(False)
+        refresh()
+
     def refresh():
         item = choices[choice.currentData()]
+        win.report_options[item.session_id] = (notes.isChecked(), care.isChecked())
         root.session_id = item.session_id
         win.target_sid = item.session_id
         before, address = pair(win, item, records)
@@ -102,7 +112,8 @@ def reports(win, cards, records, book, target):
             item, win.shop, notes.isChecked(), works, before, address
         )
         warning.setText(
-            (
+            (item.summary + " · " if item.status == "ok" else "")
+            + (
                 "Часть ответов не получена. Некоторые группы не прочитаны. "
                 if item.status != "ok"
                 else ""
@@ -117,6 +128,7 @@ def reports(win, cards, records, book, target):
         win.shop = mode
         for button, active in ((owner, not mode), (service, mode)):
             button.mode = "plain" if active else "ghost"
+            button.setChecked(active)
             button.update()
         refresh()
 
@@ -164,6 +176,9 @@ def reports(win, cards, records, book, target):
         height=37,
         width=111,
     )
+    for button, selected in ((owner, not shop), (service, shop)):
+        button.setCheckable(True)
+        button.setChecked(selected)
     controls.addLayout(
         buttons(win, tabs(win, owner, service), None, notes, care, limit=730)
     )
@@ -175,7 +190,6 @@ def reports(win, cards, records, book, target):
     paper = row(area)
     if win.metrics.inner > 970:
         paper.setContentsMargins(29, 0, 29, 0)
-    root.body.addLayout(paper)
     root.body.addLayout(
         buttons(
             win,
@@ -190,8 +204,10 @@ def reports(win, cards, records, book, target):
             ),
         )
     )
-    for signal in (choice.currentIndexChanged, notes.toggled, care.toggled):
+    root.body.addLayout(paper)
+    choice.currentIndexChanged.connect(restore)
+    for signal in (notes.toggled, care.toggled):
         signal.connect(refresh)
-    refresh()
+    restore()
     root.body.addStretch()
     return root

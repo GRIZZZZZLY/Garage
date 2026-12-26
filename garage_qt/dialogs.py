@@ -146,6 +146,10 @@ class Dialog(W.QDialog):
         content = widget(body)
         body.setContentsMargins(self.pad, self.pad, self.pad, self.pad)
         self.area.setWidget(content)
+        # После полей формы в порядке перехода по Tab.
+        if hasattr(self, "footer_layout"):
+            self.layout().addWidget(separator())
+            self.layout().addLayout(self.footer_layout)
         content.setAutoFillBackground(False)
         self.resize(self.width_px, min(height, round(self.win.height() * 0.90)))
         self.move(
@@ -217,9 +221,9 @@ class Dialog(W.QDialog):
         extra=None,
     ):
         body.addStretch()
-        body.addSpacing(18)
-        body.addWidget(separator())
-        body.addSpacing(18)
+        body = column(gap=8)
+        body.setContentsMargins(self.pad, 10, self.pad, 12)
+        self.footer_layout = body
         if validate:
             primary = self.actions[key] = Button(
                 key, title, ic, fn, mode="prime", width=width

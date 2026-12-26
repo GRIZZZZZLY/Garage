@@ -1,8 +1,7 @@
 """Постоянные области окна. На узком экране меню перемещается вниз."""
 
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
-from .design import column, row, THEMES
-from .simulation import METHODS
+from .design import column, row
 from .widgets import Action, Ink, box, mark, text, tint, widget
 
 PAGES = {
@@ -13,7 +12,7 @@ PAGES = {
     "care": ("Обслуживание", "tool"),
     "reports": ("Отчёты", "file"),
     "tune": ("Конфигурация", "sliders"),
-    "fw": ("Прошивки ЭБУ", "chip"),
+    "fw": ("Блоки и версии ПО", "chip"),
     "assistant": ("Помощник", "spark"),
     "settings": ("Настройки", "settings"),
 }
@@ -79,6 +78,31 @@ class Navigation(Action):
             )
 
 
+def source(win):
+    """Текущая страница и активный канал могут относиться к разным машинам."""
+    if win.in_demo:
+        if win.demo and win.demo.partial:
+            return ("Демо · Обрыв", "hot")
+        if win.archive:
+            return ("Демо · Архив", "sky")
+        if win.lab.live:
+            return ("Демо · Симулятор", "violet")
+        return ("Демо · Нет связи", "violet")
+    if win.page == "diag" and win.diagnosis:
+        study = win.diagnosis[0]
+        if study.origin == "file":
+            return ("Из файла", "sky")
+        if study.origin == "journal":
+            return ("Журнал USB", "sky")
+    if win.page == "tune" or (
+        win.page in ("diag", "monitor", "care", "reports", "fw") and not win.workspace
+    ):
+        return ("Учебные данные", "violet")
+    if win.page == "history" or win.workspace:
+        return ("Локальный журнал", "sky")
+    return ("Нет подключения", "sub")
+
+
 class Tool(Action):
     def draw(self, p, t, w, h):
         win, name = self.window(), self.objectName()
@@ -107,24 +131,19 @@ class Tool(Action):
                 11,
             )
         elif name == "connection":
-            live = win.lab.live
-            color = t.mint if live else t.sub
-            x = 4 if m.phone else 0
-            box(p, C.QRectF(x - 4, y - 7.5, 15, 15), 8, tint(color, 0.12))
-            box(p, C.QRectF(x, y - 3.5, 7, 7), 4, color)
-            x += 17
-            if not m.phone:
-                title = (
-                    "ELM327 · " + METHODS[win.lab.endpoint.method]
-                    if live
-                    else "Запись из истории"
-                    if win.archive
-                    else "Подключить адаптер"
-                )
-                x += text(p, x, y, title, t.text, 12 if m.mobile else 13, True) + 10
-                if live and not m.mobile and x + 105 < w:
-                    x += text(p, x, y, "Подключён", t.sub, 13) + 10
-            mark(p, "down", t.sub, x, y, 13 if m.phone else 15)
+            title, tone = source(win)
+            color = getattr(t, tone)
+            box(p, self.rect(), 10, tint(color, 0.13 if self.underMouse() else 0.075))
+            mark(
+                p,
+                "flask" if tone == "violet" else "clock" if tone == "sky" else "plug",
+                color,
+                9,
+                y,
+                16,
+            )
+            text(p, 32, y, title, color, 12 if m.mobile else 13, True, limit=w - 55)
+            mark(p, "down", color, w - 19, y, 13)
         elif name == "demo":
             box(p, self.rect(), 18, tint(t.sky, 0.09), tint(t.sky, 0.22))
             color = t.text if self.underMouse() else t.sky
@@ -133,7 +152,11 @@ class Tool(Action):
                 p,
                 32 if m.phone else 37,
                 y,
-                "Демо" if m.mobile else "Демо-режим",
+                ("Меню" if win.in_demo else "Демо")
+                if m.phone
+                else ("Сценарии" if win.in_demo else "Демо")
+                if m.mobile
+                else ("Сценарии и выход" if win.in_demo else "Демо-режим"),
                 color,
                 12,
                 True,
@@ -142,9 +165,7 @@ class Tool(Action):
         else:
             if self.underMouse():
                 box(p, self.rect(), 10, tint(t.sub, 0.09))
-            symbol = (
-                ("moon" if t == THEMES[1] else "sun") if name == "themeQuick" else name
-            )
+            symbol = name
             mark(p, symbol, t.sub, (w - 20) / 2, y, 20)
             if name == "bell" and (
                 any(win.lab.book.reminders(win.lab.cards))
@@ -227,10 +248,9 @@ class Shell:
         self.scenarios = Tool("demo", "Демо-режим", win.scenarios, 36, 155)
         self.divider = W.QFrame()
         self.divider.setFixedSize(1, 21)
-        self.quick = Tool("themeQuick", "Сменить тему", win.quick_theme, 37, 37)
         self.bell = Tool("bell", "Напоминания", win.reminder, 37, 37)
         self.help = Tool("help", "Справка", win.help_page, 37, 37)
-        for item in (self.quick, self.bell, self.help):
+        for item in (self.bell, self.help):
             item.setToolTip(item.text())
         bar = self.top.layout()
         bar.addWidget(self.small_logo)
@@ -244,7 +264,7 @@ class Shell:
         bar.addWidget(self.scenarios)
         self.separator = widget(row(self.divider))
         self.separator.layout().setContentsMargins(5, 0, 5, 0)
-        for item in (self.separator, self.quick, self.bell, self.help):
+        for item in (self.separator, self.bell, self.help):
             bar.addWidget(item)
 
     def resize(self, m):
@@ -269,7 +289,7 @@ class Shell:
         self.top.setFixedHeight(61 if m.compact or m.mobile else 71)
         self.top.layout().setContentsMargins(m.gutter, 0, m.gutter, 1)
         self.top.layout().setSpacing(4 if m.phone else 6)
-        self.small_logo.setVisible(m.mobile)
+        self.small_logo.setVisible(m.mobile and not m.phone)
         self.leading.changeSize(
             0, 0, W.QSizePolicy.Expanding if m.mobile else W.QSizePolicy.Fixed
         )
@@ -277,10 +297,12 @@ class Shell:
             0, 0, W.QSizePolicy.Fixed if m.mobile else W.QSizePolicy.Expanding
         )
         self.top.layout().invalidate()
-        self.connection.setFixedWidth(35 if m.phone else 204 if m.mobile else 240)
-        self.scenarios.setFixedWidth(98 if m.phone else 104 if m.mobile else 155)
+        self.scenarios.setFixedWidth(98 if m.phone else 122 if m.mobile else 187)
+        self.connection.setFixedWidth(
+            min(268, m.inner - 150) if m.phone else 252 if m.mobile else 320
+        )
         self.bell.setFixedWidth(31 if m.phone else 37)
-        for item in (self.separator, self.quick, self.help):
+        for item in (self.separator, self.help):
             item.setVisible(not m.mobile)
         self.bottom.setVisible(m.mobile)
         self.bottom.setFixedHeight(67 if m.phone else 68)
@@ -291,17 +313,13 @@ class Shell:
         win = self.win
         self.rule.setStyleSheet(f"background:{win.theme.rule}")
         self.divider.setStyleSheet(f"background:{win.theme.stroke}")
-        self.connection.setFixedWidth(
-            35
-            if win.metrics.phone
-            else 204
-            if win.metrics.mobile
-            else 330
-            if win.lab.live and win.lab.endpoint.method != "usb"
-            else 240
-        )
-        self.connection.setAccessibleName(
-            "Учебное соединение" if win.lab.live else "Подключить адаптер"
+        title, _ = source(win)
+        self.connection.setAccessibleName(title + " · Подключение")
+        self.connection.setToolTip(title + " · Открыть подключение")
+        self.scenarios.setAccessibleName(
+            "Сценарии и выход из демо"
+            if win.in_demo
+            else "Открыть демо Renault Logan II"
         )
         self.scenarios.setToolTip(
             "Сценарии и выход из демо"

@@ -10,10 +10,10 @@ from garage.workshop import clock
 from .section import page, save_file, buttons, form, tabs
 from .widgets import Action, Button, box, text, mark, tint
 from .dialogs import select, paragraph, Dialog
-from .design import column, row, label
+from .design import column, row, label, CheckBox
 from .overview import Panel
 from .overview_data import METRICS, number
-from .plots import Chart, Overlay
+from .plots import Chart, Overlay, scale, tick_text
 
 
 class Gauge(Action):
@@ -69,27 +69,18 @@ def monitor(win):
         tl.flow()
         reload()
 
-    root = page(
-        win,
-        "Мониторинг",
-        d.name + " · Учебная поездка 10 минут · Шаг 1 с",
+    compact = win.metrics.inner < 784 or win.height() < 650 or win.chart_only
+    actions = (
         Button("flow", "К записи" if tl.live else "Поток 1 Гц", "pulse", flow),
         Button("snapshot", "Снимок", "clip", lambda: take(True)),
         Button("mark", "Заметил проблему", "flag", lambda: take(False), mode="prime"),
     )
+    sub = d.name + " · Учебная поездка 10 минут · Шаг 1 с"
+    root = page(win, "Мониторинг", sub, *(() if compact else actions))
     root.modern = True
     root.timeline = tl
     timer = root.timer = C.QTimer(root)
-    grid = W.QGridLayout()
-    grid.setSpacing(16)
-    cols = 4 if win.metrics.inner >= 784 else 2 if win.metrics.inner >= 372 else 1
     gauges = {}
-    for k in range(8):
-        b = gauges[k] = Gauge(k, lambda k=k: metric(k))
-        b.setEnabled(k in available)
-        b.setCheckable(True)
-        b.setChecked(k == i)
-        grid.addWidget(b, k // cols, k % cols)
     if d.partial:
         from .dialogs import notice
 
@@ -102,8 +93,34 @@ def monitor(win):
                 50,
             )
         )
-    root.body.addLayout(grid)
-    area = Panel(win.metrics, METRICS[i][0] + ", " + METRICS[i][1], name="firstPanel")
+    if not compact:
+        grid = W.QGridLayout()
+        grid.setSpacing(16)
+        for k in range(8):
+            b = gauges[k] = Gauge(k, lambda k=k: metric(k))
+            b.setEnabled(k in available)
+            b.setCheckable(True)
+            b.setChecked(k == i)
+            grid.addWidget(b, k // 4, k % 4)
+        root.body.addLayout(grid)
+    area = Panel(win.metrics, None, name="firstPanel")
+    if compact:
+        primary = select(
+            "primary",
+            {k: f"{v}, {METRICS[k][1]}" for k, v in available.items()},
+            i,
+            "Показатель графика",
+        )
+        primary.setFixedHeight(35)
+        primary.currentIndexChanged.connect(lambda: metric(primary.currentData()))
+    else:
+        primary = label(METRICS[i][0] + ", " + METRICS[i][1], "heading")
+    current = label("", "badge")
+    current.setObjectName("currentValue")
+    head = (
+        row(primary, current) if win.metrics.inner >= 450 else column(primary, current)
+    )
+    area.body.addLayout(head)
     root.body.setSpacing(14)
     root.body.addWidget(area)
     body = area.body
@@ -122,12 +139,13 @@ def monitor(win):
             for m, w in ((1, 63), (2, 66), (10, 73))
         ],
     )
-    if win.metrics.inner > 580:
-        body.itemAt(0).layout().addWidget(scale_tabs)
-        body.itemAt(1).spacerItem().changeSize(0, 4)
-        body.setContentsMargins(area.pad, 15, area.pad, area.pad)
+    if win.metrics.inner >= 635:
+        head.addWidget(scale_tabs)
     else:
         body.addWidget(scale_tabs)
+    pad = 12 if compact else win.metrics.pad
+    body.setContentsMargins(pad, 8, pad, pad)
+    body.setSpacing(6)
     stat = paragraph("", height=28)
     second = select(
         "second",
@@ -135,7 +153,7 @@ def monitor(win):
         tl.second if tl.second is not None else -1,
         "Второй график",
     )
-    second.setMinimumWidth(166)
+    second.setMinimumWidth(190)
     second.setFixedHeight(32)
     second.setMaximumWidth(195)
     stat.setMinimumHeight(44 if tl.second is not None else 24)
@@ -145,7 +163,29 @@ def monitor(win):
         reload()
 
     second.currentIndexChanged.connect(overlay)
-    body.addLayout(buttons(win, stat, second, limit=710))
+
+    def baseline(state):
+        win.timeline_zero = state
+        win.settings.setValue("fromZero", state)
+        update()
+
+    def enlarge():
+        win.chart_only = not win.chart_only
+        reload()
+        win.scroll.verticalScrollBar().setValue(0)
+
+    zero = CheckBox("Включить ноль")
+    zero.setObjectName("includeZero")
+    zero.setChecked(win.timeline_zero)
+    zero.toggled.connect(baseline)
+    expand = Button(
+        "enlarge",
+        "Свернуть" if win.chart_only else "Развернуть",
+        "chart",
+        enlarge,
+        height=34,
+    )
+
     charts = []
     combined = tl.second is not None and win.metrics.inner >= 780
     for metric_id in (i, None if combined else tl.second):
@@ -156,10 +196,21 @@ def monitor(win):
             [r[metric_id] if t <= tl.limit else None for t, r in enumerate(rows)],
             metric_id,
             step=1,
+            compact=compact and not win.chart_only,
             smooth=win.smooth,
         )
         chart.setObjectName("plot" if not charts else "overlay")
-        chart.setFixedHeight(211)
+        chart.setAccessibleName(
+            METRICS[metric_id][0]
+            + ", "
+            + METRICS[metric_id][1]
+            + " по времени от начала поездки"
+        )
+        chart.setFixedHeight(
+            max(254, win.height() - 380)
+            if win.chart_only
+            else (181 if compact else 248)
+        )
         chart.seek.connect(lambda t: seek(t))
         charts.append(chart)
         body.addWidget(chart)
@@ -185,7 +236,16 @@ def monitor(win):
     restart = Button(
         "restart", "Сначала", "reset", lambda: seek(0), mode="ghost", height=36
     )
-    body.addLayout(buttons(win, play, root.caption, slider, speed, restart))
+    if win.metrics.inner < 620:
+        body.addLayout(row(play, root.caption))
+        body.addWidget(slider)
+        body.addLayout(row(speed, restart))
+    else:
+        body.addLayout(row(play, root.caption, slider, speed, restart))
+    body.addLayout(buttons(win, second, zero, None, expand, limit=565))
+    body.addWidget(stat)
+    if compact:
+        body.addLayout(buttons(win, *actions, limit=505))
     root.locked = paragraph("Перемотка отключена во время записи или потока", height=22)
     body.addWidget(root.locked)
     record = Button(
@@ -223,7 +283,16 @@ def monitor(win):
         restart.setDisabled(locked)
         for k, b in gauges.items():
             b.reading = rows[pos][k]
+            title, unit, _ = METRICS[k]
+            value = (
+                "нет данных" if b.reading is None else number(b.reading) + " " + unit
+            )
+            b.setAccessibleName(f"{title} · {value}")
             b.update()
+        reading = rows[pos][i]
+        current.setText(
+            "Нет данных" if reading is None else number(reading) + " " + METRICS[i][1]
+        )
         left = max(0, min(600 - tl.span, pos - tl.span // 2))
         summaries = []
         for c in charts:
@@ -238,25 +307,29 @@ def monitor(win):
             window = c.samples[left : min(tl.limit, left + tl.span) + 1]
             *nums, gap = series.stats(window)
             if nums[0] is not None:
-                low, _, high = nums
-                if high == low:
-                    low, high = low - 1, high + 1
-                c.ticks = [low + (high - low) * n / 4 for n in range(5)]
-                c.getPlotItem().setYRange(low, high, padding=0.055)
-                c.getAxis("left").setTicks(
-                    [[(v, number(round(v, 2))) for v in c.ticks]]
+                c.ticks = scale(
+                    [nums[0], nums[2]],
+                    win.timeline_zero,
+                    divisions=3 if c.height() < 200 else 4,
                 )
+                c.getPlotItem().setYRange(c.ticks[0], c.ticks[-1], padding=0.055)
+                c.getAxis("left").setTicks([[(v, tick_text(v)) for v in c.ticks]])
             c.set_span(left, left + tl.span)
             c.select(pos)
             values = ["—" if v is None else number(round(v, 2)) for v in nums]
             summaries.append(
-                f"Мин. {values[0]} · Сред. {values[1]} · Макс. {values[2]} {METRICS[k][1]} · Пропусков {gap}"
+                (
+                    f"{METRICS[k][0]} · {tick_text(rows[pos][k]) if rows[pos][k] is not None else '—'} {METRICS[k][1]} · "
+                    if k != i
+                    else ""
+                )
+                + f"Мин. {values[0]} · Сред. {values[1]} · Макс. {values[2]} {METRICS[k][1]} · Пропусков {gap}"
             )
         if combined:
             k = tl.second
             root.overlay.samples[pos] = rows[pos][k]
             right = min(tl.limit, left + tl.span)
-            root.overlay.update(left, right, pos)
+            root.overlay.update(left, right, pos, win.timeline_zero)
             *numbers, gaps = series.stats(root.overlay.samples[left : right + 1])
 
             def display(v):
@@ -270,6 +343,7 @@ def monitor(win):
             clock(pos) + " / 10:00" + (" · Нет данных" if rows[pos][i] is None else "")
         )
         play.setText("Пауза" if timer.isActive() else "Пуск")
+        play.setAccessibleName(play.text())
         play.symbol = "pause" if timer.isActive() else "play"
         play.update()
 
@@ -335,6 +409,8 @@ def monitor(win):
             reload()
             return
         note = W.QPlainTextEdit()
+        note.setTabChangesFocus(True)
+        note.setAccessibleName("Описание события")
         note.setObjectName("note")
         note.setFixedHeight(98)
 

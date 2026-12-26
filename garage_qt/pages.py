@@ -42,7 +42,7 @@ from .design import (
     details,
     entries,
     label,
-    row,
+    responsive,
     table,
     text_area,
 )
@@ -58,13 +58,16 @@ class Service(W.QWidget):
         self.day.setDisplayFormat("dd.MM.yyyy")
         self.km = W.QLineEdit()
         self.interval = W.QLineEdit()
-        form = row()
+        form = responsive(
+            w,
+        )
         for name, control, size in (
             ("Вид работы", self.kind, 3),
             ("Дата", self.day, 2),
             ("Пробег, км", self.km, 2),
             ("Интервал, км", self.interval, 2),
         ):
+            control.setAccessibleName(name)
             form.addLayout(column(label(name, "muted"), control), size)
         form.addLayout(column(None, btn("Добавить", self.submit, True)))
         reminders = w.car.reminders()
@@ -89,6 +92,7 @@ class Service(W.QWidget):
                     label(
                         "Учебный интервал задаёте вы. Регламент автомобиля не загружен.",
                         "muted",
+                        True,
                     ),
                     form,
                 ),
@@ -102,7 +106,8 @@ class Service(W.QWidget):
                 ),
                 (
                     card(
-                        row(
+                        responsive(
+                            w,
                             label("Журнал работ", "heading"),
                             None,
                             btn("Удалить выбранную", self.remove),
@@ -165,24 +170,29 @@ class Configuration(W.QWidget):
         self.controls = {}
         form = W.QFormLayout()
         form.setSpacing(10)
+        form.setRowWrapPolicy(W.QFormLayout.WrapLongRows)
         for p in PARAMETERS:
             value = getattr(settings, p.key)
             control = combo(
                 p.choices or ("Выкл", "Вкл"),
                 p.choices.index(value) if p.choices else int(value),
             )
+            control.setAccessibleName(p.label)
             control.currentIndexChanged.connect(self.preview)
             self.controls[p.key] = control
-            form.addRow(label(p.label + (", " + p.unit if p.unit else "")), control)
+            form.addRow(
+                label(p.label + (", " + p.unit if p.unit else ""), "", True), control
+            )
         self.diff = label("", "", True)
         self.extras = label("", "muted", True)
         self.preview()
         preview = column(
             label("Предпросмотр", "heading"), self.diff, self.extras, None, gap=12
         )
-        top = row(form, preview, gap=35)
+        top = responsive(w, form, preview, gap=35)
         top.setStretch(1, 1)
-        actions = row(
+        actions = responsive(
+            w,
             btn(
                 "Применить",
                 lambda: self.apply(self.target, "Изменения применены"),
@@ -208,6 +218,7 @@ class Configuration(W.QWidget):
             [f"№ {s['id']}  ·  {stamp(s['created'])}" for s in self.saved],
             placeholder="Пока нет копий",
         )
+        self.copies.setAccessibleName("Копия настроек")
         restore = btn("Восстановить", self.restore)
         restore.setEnabled(bool(self.saved))
         self.setLayout(
@@ -220,12 +231,14 @@ class Configuration(W.QWidget):
                         "muted",
                         True,
                     ),
-                    row(
+                    responsive(
+                        w,
                         (self.copies, 1),
                         restore,
                         btn("Сохранить копию", self.backup, True),
                     ),
-                    row(
+                    responsive(
+                        w,
                         btn("Загрузить JSON", self.load),
                         btn("Сохранить JSON", self.export),
                         None,
@@ -329,7 +342,7 @@ class Firmware(W.QWidget):
     def __init__(self, w):
         super().__init__()
         body = column(
-            label("Виртуальные блоки  ·  Только просмотр", "heading"),
+            label("Виртуальные блоки  ·  Только просмотр", "heading", True),
             label(
                 "Все номера и версии вымышлены. Настройки не меняют версию программы блока.",
                 "muted",
@@ -340,7 +353,8 @@ class Firmware(W.QWidget):
         for name, code, version, description in modules(w.car.config()):
             body.addWidget(
                 card(
-                    row(
+                    responsive(
+                        w,
                         label(name, "heading"),
                         None,
                         label("Версия " + version, "badge"),
@@ -383,6 +397,8 @@ class Reports(W.QWidget):
                 "Выберите поездку или снимок",
             )
             moment = combo([clock(t) for t in TIMES], TIMES.index(w.seconds))
+            choice.setAccessibleName(title + " · поездка")
+            moment.setAccessibleName(title + " · время")
             moment.setEnabled(n == 0)
             moment.setMinimumWidth(103)
             self.selectors.append((choice, moment))
@@ -390,9 +406,10 @@ class Reports(W.QWidget):
             moment.activated.connect(self.refresh)
             side = label(title, "badge")
             side.setFixedWidth(110)
-            pair.addLayout(row(side, (choice, 1), moment))
+            pair.addLayout(responsive(w, side, (choice, 1), moment))
         self.swap_button = btn("Поменять", self.swap)
         self.audience = combo(AUDIENCES.values())
+        self.audience.setAccessibleName("Получатель отчёта")
         self.audience.setMinimumWidth(190)
         self.audience.activated.connect(self.refresh)
         self.save = btn("Сохранить HTML", self.export, True)
@@ -401,8 +418,9 @@ class Reports(W.QWidget):
         self.preview = text_area(116)
         self.setLayout(
             column(
-                card(row(pair, self.swap_button)),
-                row(
+                card(responsive(w, pair, self.swap_button)),
+                responsive(
+                    w,
                     self.audience,
                     label("Печать и PDF через браузер", "muted"),
                     None,

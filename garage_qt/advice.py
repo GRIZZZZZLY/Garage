@@ -1,6 +1,6 @@
 """Локальные вопросы по записи. Никакой передачи текста или обращения к машине."""
 
-from PySide6 import QtWidgets as W
+from PySide6 import QtWidgets as W, QtGui as G
 from garage.brief import answer
 from .section import page, panel, buttons, split
 from .overview import Entry
@@ -87,31 +87,73 @@ def assistant(win, cards, records, sid):
     messages = win.chats.setdefault(sid, [])
     output = W.QPlainTextEdit()
     output.setReadOnly(True)
+    output.setTabChangesFocus(True)
+    output.setAccessibleName("Вопросы и объяснения по выбранной проверке")
     output.setMinimumHeight(206)
     output.setObjectName("dialogue")
     field = W.QLineEdit()
     field.setObjectName("chat")
     field.setPlaceholderText("Вопрос по показаниям или коду")
     field.setMaxLength(300)
+    field.setAccessibleName("Вопрос по показаниям или коду")
+    field.setText(win.questions.get(sid, ""))
+    field.textChanged.connect(lambda value: win.questions.__setitem__(sid, value))
 
     def update():
         output.setMinimumHeight(280 if messages else 206)
-        output.setPlainText(
-            "\n\n".join(q + "\n" + a for q, a in messages)
-            or "Выберите вопрос или введите свой. Помощник использует только данные этой проверки и сопоставимую историю."
-        )
+        output.clear()
+        if not messages:
+            output.setPlainText(
+                "Выберите вопрос или введите свой. Помощник использует только данные этой проверки и сопоставимую историю."
+            )
+        else:
+            cursor = output.textCursor()
+
+            def put(value, color, bold=False):
+                style = G.QTextCharFormat()
+                style.setForeground(G.QColor(color))
+                style.setFontWeight(G.QFont.Bold if bold else G.QFont.Normal)
+                cursor.insertText(value, style)
+
+            for n, (question, reply) in enumerate(messages):
+                source, *parts = reply.splitlines()
+                put(("\n\n" if n else "") + question + "\n", win.theme.amber, True)
+                put(source, win.theme.sub)
+                for line in parts:
+                    important = line.startswith(
+                        (
+                            "Чтение неполное",
+                            "Один код",
+                            "Гипотезы",
+                            "Попросите проверить",
+                        )
+                    )
+                    put(
+                        ("\n\n" if important else "\n") + line,
+                        win.theme.sky if important else win.theme.text,
+                        line.startswith(("P0301", "P0133")),
+                    )
         output.verticalScrollBar().setValue(output.verticalScrollBar().maximum())
         note.setEnabled(bool(messages))
+        undo.setVisible(bool(win.cleared_chats.get(sid)))
+        clear_button.setEnabled(bool(messages))
 
     def ask(text):
         text = text.strip()
         if text:
             messages.append((text, answer(item, text, before)))
-            field.clear()
+            if field.text().strip() == text:
+                field.clear()
             update()
 
     def clear():
-        messages.clear()
+        if messages:
+            win.cleared_chats[sid] = messages.copy()
+            messages.clear()
+            update()
+
+    def restore():
+        messages[:0] = win.cleared_chats.pop(sid, [])
         update()
 
     def draft():
@@ -142,7 +184,10 @@ def assistant(win, cards, records, sid):
             ),
         )
     )
-    area.addLayout(buttons(win, note, Button("clearChat", "Очистить", "trash", clear)))
+    clear_button = Button("clearChat", "Очистить", "trash", clear)
+    undo = Button("undoChat", "Вернуть переписку", "reset", restore, mode="link")
+    area.addLayout(buttons(win, note, clear_button))
+    area.addWidget(undo)
     info.addWidget(
         paragraph(
             "Гипотезы требуют проверки. Вопросы не сохраняются после закрытия Garage."

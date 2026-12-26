@@ -1,17 +1,34 @@
 """Записи об обслуживании. В демо используется только книжка модели."""
 
 from decimal import Decimal
-from PySide6 import QtWidgets as W
+from PySide6 import QtWidgets as W, QtCore as C
 from garage.service import CATEGORIES, parse
 from garage.history import compatible
 from garage.usb import UsbError
 from .dialogs import Dialog, paragraph, select
 from .widgets import Button
 from .section import page, form, field, panel, split, buttons, tabs
-from .design import column, row
+from .design import column, row, CheckBox
 from .history_forms import compare
 from .history_view import card_options
 from .overview import Entry, Reminder
+
+
+def money(cents):
+    return f"{Decimal(cents) / 100:,.2f}".replace(",", " ").replace(".", ",") + " ₽"
+
+
+def date_field(key, name, value):
+    day = W.QDateEdit()
+    day.setObjectName(key)
+    day.setAccessibleName(name)
+    day.setLocale(C.QLocale("ru_RU"))
+    day.setDateRange(C.QDate(1, 1, 1), C.QDate(9999, 12, 31))
+    day.setDate(C.QDate.fromString(value, C.Qt.ISODate))
+    day.setDisplayFormat("dd.MM.yyyy")
+    day.setCalendarPopup(True)
+    day.setFixedHeight(43)
+    return day
 
 
 def edit(win, book, vehicle, car, key=None, repeat=False):
@@ -25,11 +42,10 @@ def edit(win, book, vehicle, car, key=None, repeat=False):
     )
     name, a = field("title", "Название работы", old.name if old else "", 70)
     name.setPlaceholderText("Например, замена масла")
-    day, b = field(
-        "day",
-        "Дата · ГГГГ-ММ-ДД",
-        old.day if old and not repeat else book.today.isoformat(),
+    day = date_field(
+        "day", "Дата работы", old.day if old and not repeat else book.today.isoformat()
     )
+    b = column(paragraph("Дата работы", tone="text", height=20), day, gap=6)
     km, c = field("km", "Пробег, км", old.km if old and not repeat else car.km or "")
     cost, d = field(
         "cost", "Стоимость, ₽", str(Decimal(old.cents) / 100) if old else "0"
@@ -37,7 +53,14 @@ def edit(win, book, vehicle, car, key=None, repeat=False):
     interval, e = field(
         "interval", "Интервал, км", old.interval if old and old.interval else ""
     )
-    due, f = field("due", "Следующая дата", old.next_day if old and not repeat else "")
+    previous_due = old.next_day if old and not repeat else ""
+    due = date_field("due", "Следующая дата", previous_due or book.today.isoformat())
+    remind = CheckBox("По дате")
+    remind.setObjectName("byDate")
+    remind.setChecked(bool(previous_due))
+    due.setEnabled(remind.isChecked())
+    remind.toggled.connect(due.setEnabled)
+    f = column(remind, due, gap=6)
     category = select(
         "category",
         {k: k for k in CATEGORIES},
@@ -45,24 +68,29 @@ def edit(win, book, vehicle, car, key=None, repeat=False):
         "Категория работы",
     )
     note = W.QPlainTextEdit()
+    note.setTabChangesFocus(True)
+    note.setAccessibleName("Заметка о работе, до 500 знаков")
     note.setObjectName("note")
     note.setPlaceholderText("Примечание, до 500 знаков")
     note.setFixedHeight(82)
     note.setPlainText(old.note if old and not repeat else "")
 
     def save():
+        if remind.isChecked() and due.date() <= day.date():
+            raise UsbError("Дата напоминания должна быть позже даты работы.")
         job = parse(
             name.text(),
-            day.text(),
+            day.date().toString(C.Qt.ISODate),
             km.text(),
             category.currentText(),
             cost.text(),
             note.toPlainText(),
             interval.text(),
-            due.text(),
+            due.date().toString(C.Qt.ISODate) if remind.isChecked() else "",
         )
         book.save(vehicle, job, None if repeat else key, key if repeat else None)
         win.category = "Все"
+        win.spending_period = "all"
         return lambda: win.extra("care", vehicle=vehicle)
 
     line = column if win.metrics.phone else row
@@ -218,6 +246,26 @@ def service(win, cards, records, book, vehicle):
         lambda: win.extra("care", vehicle=choice.currentData())
     )
     jobs = book.entries(vehicle)
+    periods = {
+        "all": "За всё время",
+        "year": f"За {book.today.year} год",
+        "month": book.today.strftime("За %m.%Y"),
+    }
+    period = select(
+        "spendingPeriod", periods, win.spending_period, "Период работ и расходов"
+    )
+
+    def set_period():
+        win.spending_period = period.currentData()
+        win.extra("care", vehicle=vehicle)
+
+    period.currentIndexChanged.connect(set_period)
+    prefix = {
+        "all": "",
+        "year": book.today.isoformat()[:4],
+        "month": book.today.isoformat()[:7],
+    }[win.spending_period]
+    jobs = {k: j for k, j in jobs.items() if j.day.startswith(prefix)}
     selected = {k: j for k, j in jobs.items() if win.category in ("Все", j.category)}
     total = sum(j.cents for j in selected.values())
     options = {"Все": "Все категории"}
@@ -225,10 +273,7 @@ def service(win, cards, records, book, vehicle):
         options[cat] = (
             cat
             + " · "
-            + str(
-                sum(j.cents for j in jobs.values() if j.category == cat) / Decimal(100)
-            )
-            + " ₽"
+            + money(sum(j.cents for j in jobs.values() if j.category == cat))
         )
 
     def filter_by(k):
@@ -284,8 +329,9 @@ def service(win, cards, records, book, vehicle):
     )
     body = panel(win, left, "История работ · " + str(len(selected)), True)
     body.setSpacing(6)
+    body.addWidget(period)
     if not selected:
-        body.addWidget(paragraph("Работ в этой категории пока нет."))
+        body.addWidget(paragraph("За выбранный период таких работ нет."))
     for i, (key, j) in enumerate(selected.items()):
         text = j.remaining(car.km, book.today)[0]
         body.addWidget(
@@ -294,7 +340,7 @@ def service(win, cards, records, book, vehicle):
                 width - 2 * (win.metrics.pad + 1),
                 "job:" + str(key),
                 j.name,
-                f"{j.day} · {j.km} км · {j.cost} · {text}",
+                f"{'.'.join(reversed(j.day.split('-')))} · {j.km} км · {j.cost} · {text}",
                 "tool",
                 "amber",
                 lambda k=key: job_details(win, cards, records, book, vehicle, k),
@@ -303,13 +349,14 @@ def service(win, cards, records, book, vehicle):
                 bottom=11,
             )
         )
-    budget = panel(win, left, "Расходы · " + str(Decimal(total) / 100) + " ₽")
+    budget = panel(win, left, "Расходы · " + money(total))
     for cat in CATEGORIES:
         cost = sum(j.cents for j in selected.values() if j.category == cat)
         if not any(j.category == cat for j in selected.values()):
             continue
         budget.addWidget(paragraph(options[cat], 14, "text", 22))
         bar = W.QProgressBar()
+        bar.setAccessibleName(options[cat])
         bar.setTextVisible(False)
         bar.setRange(0, 1000)
         bar.setValue(round(cost * 1000 / max(total, 1)))
@@ -322,7 +369,21 @@ def service(win, cards, records, book, vehicle):
         budget.addWidget(paragraph("Нет расходов по этому фильтру."))
     due = panel(win, right, "Напоминания")
     jobs = book.scheduled(vehicle, car.km)
+    group = None
     for k, j in jobs:
+        past = (j.due is not None and car.km is not None and j.due < car.km) or (
+            j.next_day and j.next_day < book.today.isoformat()
+        )
+        title = (
+            "Срок прошёл"
+            if past
+            else "Ближайшие работы"
+            if j.remaining(car.km, book.today)[1]
+            else "Позже"
+        )
+        if group != title:
+            due.addWidget(paragraph(title, tone="text", height=28))
+            group = title
         due.addWidget(
             Reminder(
                 win,

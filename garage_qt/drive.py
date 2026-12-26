@@ -30,6 +30,7 @@ from .design import (
     icon,
     label,
     row,
+    responsive,
     table,
 )
 from .plots import Chart, LABELS, UNITS_LIST
@@ -73,17 +74,24 @@ class Drive(W.QWidget):
             ],
             next(i for i, t in enumerate(trips) if t["id"] == w.trip.id),
         )
+        self.select.setAccessibleName("Учебная поездка")
         self.select.activated.connect(lambda i: w.choose(trips[i]["id"]))
         self.shots = btn("Снимки", self.history)
         self.shot_count()
-        toolbar = row(
-            label("Поездка", "muted"),
-            (self.select, 1),
-            btn("Импорт", self.import_trip),
-            btn("JSON", lambda: self.export("json")),
-            btn("CSV", lambda: self.export("csv")),
-            self.shots,
-            btn("Снимок", self.snapshot),
+        toolbar = responsive(
+            w,
+            row(label("Поездка", "muted"), (self.select, 1)),
+            responsive(
+                w,
+                row(
+                    btn("Импорт", self.import_trip),
+                    btn("JSON", lambda: self.export("json")),
+                    btn("CSV", lambda: self.export("csv")),
+                ),
+                row(self.shots, btn("Снимок", self.snapshot)),
+                limit=460,
+            ),
+            limit=630,
         )
         self.layout_main.addLayout(toolbar)
         if self.large:
@@ -165,7 +173,7 @@ class Drive(W.QWidget):
         )
 
     def mini(self):
-        items = row(gap=11)
+        items = responsive(self.win, gap=11)
         for i, name in enumerate(LABELS[:3]):
             tint = self.win.theme.colors[i]
             value = label("", "metric")
@@ -198,7 +206,7 @@ class Drive(W.QWidget):
     def monitor(self):
         w = self.win
         i = w.metric_index
-        buttons = row()
+        buttons = responsive(w, limit=580)
         for k, name in enumerate(LABELS[:3]):
             b = btn(name, lambda n=k: self.choose_metric(n))
             b.setCheckable(True)
@@ -218,14 +226,17 @@ class Drive(W.QWidget):
         self.extent = label("", "muted")
         self.chart.zoomed.connect(self.zoom_info)
         self.zoom_info(600)
-        head = row(
-            self.current,
-            self.where,
+        head = responsive(
+            w,
+            row(self.current, self.where),
             None,
             self.extent,
-            btn("−", lambda: self.chart.zoom(1.5)),
-            btn("+", lambda: self.chart.zoom(0.67)),
-            btn("Вся запись", lambda: self.chart.set_span(0, 600)),
+            row(
+                btn("−", lambda: self.chart.zoom(1.5)),
+                btn("+", lambda: self.chart.zoom(0.67)),
+                btn("Вся запись", lambda: self.chart.set_span(0, 600)),
+            ),
+            limit=595,
         )
         self.extras = label("", "muted", True)
         note = label(
@@ -234,7 +245,7 @@ class Drive(W.QWidget):
             True,
         )
         stats = summary(self.arrays[i])
-        status = row(gap=12)
+        status = responsive(w, gap=12, limit=595)
         for title, v in (
             ("Минимум", stats.minimum),
             ("Среднее", stats.average),
@@ -273,13 +284,17 @@ class Drive(W.QWidget):
         self.time = label("", "heading")
         self.layout_main.addWidget(
             card(
-                row(
+                responsive(
+                    self.win,
                     self.play,
-                    label("00:00", "muted"),
-                    (self.slider, 1),
-                    label("10:00", "muted"),
+                    row(
+                        label("00:00", "muted"),
+                        (self.slider, 1),
+                        label("10:00", "muted"),
+                    ),
                     self.time,
-                    gap=14,
+                    gap=10,
+                    limit=405,
                 ),
                 pad=11,
             )
@@ -292,7 +307,8 @@ class Drive(W.QWidget):
             "По блокам", lambda: self.win.diagnose(Study.trip(self.win)), True
         )
         self.by_address.setObjectName("byAddress")
-        bar = row(
+        bar = responsive(
+            self.win,
             label("Двигатель", "heading"),
             label(self.record.ecu, "muted"),
             None,

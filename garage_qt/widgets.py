@@ -11,18 +11,23 @@ L = TOKENS["layout"]
 class Layout:
     width: int
     height: int
+    dense: bool = False
 
     @property
     def compact(self):
-        return self.width > L["mobileMax"] and self.height <= L["compactMaxHeight"]
+        return self.dense or (
+            self.width > L["mobileMax"] and self.height <= L["compactMaxHeight"]
+        )
 
     phone = property(lambda s: s.width <= L["phoneMax"])
     mobile = property(lambda s: s.width <= L["mobileMax"])
     narrow = property(lambda s: s.width <= L["railNarrowMax"])
     wide = property(lambda s: s.width >= L["railWideMin"])
     stacked = property(lambda s: s.width <= L["twoMetricsMax"])
-    pad = property(lambda s: 16 if s.phone else 17 if s.narrow else 21)
-    gap = property(lambda s: 14 if s.phone else 17)
+    pad = property(
+        lambda s: 13 if s.dense else 16 if s.phone else 17 if s.narrow else 21
+    )
+    gap = property(lambda s: 10 if s.dense else 14 if s.phone else 17)
 
     @property
     def rail(self):

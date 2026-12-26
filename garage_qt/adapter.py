@@ -60,7 +60,11 @@ class Adapter(W.QDialog):
         if parent.testAttribute(C.Qt.WA_DontShowOnScreen):
             self.setAttribute(C.Qt.WA_DontShowOnScreen)
         self.setWindowTitle("Garage · USB ELM327")
-        self.resize(810, min(650, self.screen().availableGeometry().height() - 60))
+        screen = self.screen().availableGeometry()
+        self.resize(
+            min(830, parent.width(), screen.width() - 30),
+            min(670, parent.height(), screen.height() - 60),
+        )
         self.ports = ()
         self.verified = None
         self.busy = False
@@ -72,12 +76,15 @@ class Adapter(W.QDialog):
         self.port = combo([], -1, "Выберите порт")
         self.baud = combo(BAUDS, -1, "Скорость, бит/с")
         self.profile = combo(PROFILES.values(), -1, "Ручная подпись")
+        self.port.setAccessibleName("Порт USB ELM327")
+        self.baud.setAccessibleName("Скорость USB, бит/с")
+        self.profile.setAccessibleName("Модель для ручной подписи")
         self.remember = CheckBox("Узнать машину по VIN")
         self.remember.setToolTip(
             "Только при согласии. Сохраняется локальный признак, без самого VIN."
         )
         self.remember.setEnabled(not parent.private)
-        self.old = CheckBox("Старый журнал")
+        self.old = CheckBox("Журнал с ручным выбором машины")
         self.old.toggled.connect(self.legacy)
         self.profile.hide()
         self.port.currentIndexChanged.connect(self.changed)
@@ -85,7 +92,7 @@ class Adapter(W.QDialog):
         self.profile.currentIndexChanged.connect(self.controls)
         self.scan_button = btn("Список портов", self.scan)
         self.probe_button = btn("Проверить адаптер", self.probe, True)
-        self.maps = btn("Прочитать список", self.poll)
+        self.maps = btn("Список параметров", self.poll)
         self.basic = btn("Считать данные", lambda: self.poll(basic=True), True)
         self.bookmark = btn("Заметил проблему", self.mark)
         self.recording = None
@@ -94,17 +101,31 @@ class Adapter(W.QDialog):
         self.export = btn("Сохранить отчёт", self.save)
         self.note = label("", "muted", True)
         self.result = text_area(120)
+        self.result.setAccessibleName("Результат проверки USB")
         self.result.setPlainText(
             "Порты не запрашивались. Для просмотра результатов откройте «История»."
         )
         self.stop_button = btn("Отменить", self.stop)
         self.close_button = btn("Закрыть", self.reject)
-        lay = W.QVBoxLayout(self)
+        frame = W.QVBoxLayout(self)
+        scroll = W.QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(W.QFrame.NoFrame)
+        pane = W.QWidget()
+        lay = W.QVBoxLayout(pane)
+        lay.setContentsMargins(2, 2, 2, 2)
+        self.lines = []
+
+        def line(*items):
+            layout = row(*items)
+            self.lines.append(layout)
+            return layout
+
         arrange(
             lay,
             card(
                 label("1    Проверка адаптера", "heading"),
-                row(
+                line(
                     self.scan_button, (self.port, 1), (self.baud, 1), self.probe_button
                 ),
                 label(
@@ -114,15 +135,27 @@ class Adapter(W.QDialog):
                 ),
             ),
             card(
-                label("2    Однократное чтение с автомобиля", "heading"),
-                row(self.remember, None, self.maps, self.basic, self.capture),
+                label("2    Чтение с автомобиля", "heading", True),
+                line(self.remember, None, self.maps, self.basic, self.capture),
                 self.note,
             ),
-            row(self.old, (self.profile, 1), None, self.history, self.export),
+            line(self.old, (self.profile, 1), None, self.history, self.export),
             (self.result, 1),
-            row(self.bookmark, None, self.stop_button, self.close_button),
         )
+        scroll.setWidget(pane)
+        frame.addWidget(scroll, 1)
+        frame.addLayout(line(self.bookmark, None, self.stop_button, self.close_button))
         self.legacy(False)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        for layout in getattr(self, "lines", ()):
+            limit = 465 if layout is self.lines[-1] else 770
+            layout.setDirection(
+                W.QBoxLayout.TopToBottom
+                if self.width() < limit
+                else W.QBoxLayout.LeftToRight
+            )
 
     def legacy(self, shown):
         if not shown:
@@ -161,11 +194,19 @@ class Adapter(W.QDialog):
                 and (not self.old.isChecked() or chosen)
                 and self.verified is not None
             )
-        self.note.setText(
-            "Разовое чтение требует отдельного подтверждения. Стирания ошибок нет."
-            if self.verified
-            else "Перед каждым чтением проверьте адаптер. Выбирать автомобиль не требуется."
-        )
+        if not free:
+            note = "Операция выполняется. Дождитесь результата."
+        elif self.verified and self.old.isChecked() and not chosen:
+            note = "Адаптер проверен. Выберите машину для ручной подписи или отключите этот режим."
+        elif self.verified:
+            note = "Адаптер проверен. Для чтения потребуется отдельное подтверждение. Стирания ошибок нет."
+        elif self.selection():
+            note = "Порт и скорость выбраны. Проверьте адаптер перед чтением."
+        elif self.ports:
+            note = "Выберите порт и скорость по инструкции к адаптеру."
+        else:
+            note = "Начните со списка портов. Поиск не открывает порт."
+        self.note.setText(note)
 
     def changed(self):
         self.verified = None

@@ -69,8 +69,8 @@ class Hero(W.QWidget):
         self.title.setObjectName("heroTitle")
         if d:
             badge = Badge(
-                "Запись из истории" if win.archive else "Автомобиль подключён",
-                "clock" if win.archive else "ok",
+                "Учебная запись" if win.archive else "Симулятор · Демо",
+                "clock" if win.archive else "flask",
                 m.phone,
             )
             info = Button(
@@ -248,8 +248,8 @@ class Badge(W.QWidget):
         with G.QPainter(self) as p:
             p.setRenderHint(G.QPainter.Antialiasing)
             saved = self.symbol == "clock"
-            color = "#abc8ff" if saved else HERO["status"]
-            box(p, self.rect(), 7, "#2b384d" if saved else tint("#265143", 0.5))
+            color = "#abc8ff" if saved else "#dbbdff"
+            box(p, self.rect(), 7, "#2b384d" if saved else tint("#673c92", 0.42))
             mark(p, self.symbol, color, 9, self.height() / 2, 14)
             text(p, 29, self.height() / 2, self.title, color, self.size_px, True)
 
@@ -635,7 +635,10 @@ def columns(win, m):
     for i, line in enumerate(win.lab.changes(win.demo.session)[:2]):
         if i:
             changes.body.addSpacing(7)
-        changes.body.addWidget(Change(line))
+        if measure(line, 13) + 29 > right - 2 * (m.pad + 1):
+            changes.body.addWidget(label(line, "", True))
+        else:
+            changes.body.addWidget(Change(line))
     service = Panel(
         m,
         "Обслуживание",
@@ -849,7 +852,7 @@ class Overview(W.QWidget):
                 ("returnLive" if win.lab.live else "connect")
                 if win.archive
                 else "scan",
-                ("К машине" if win.lab.live else "Подключиться")
+                ("К симулятору" if win.lab.live else "Подключиться")
                 if win.archive
                 else "Повторить проверку",
                 "plug" if win.archive else "scan",

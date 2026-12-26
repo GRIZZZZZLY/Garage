@@ -57,7 +57,9 @@ def _probe():
             current = next(
                 x for x in QApplication.topLevelWidgets() if isinstance(x, Window)
             )
-            assert current.isVisible() and current.page == 0
+            assert current.isVisible() and current.page == "home"
+            assert not current.in_demo
+            current.navigate("history")
             assert "Garage " + __version__ in current.windowTitle()
             for key in ("logan", "kalina"):
                 current.switch(key)
@@ -104,7 +106,13 @@ def run(association):
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         folder = Path(tmp) / "Программа Garage"
         folder.mkdir()
-        for part in ("garage", "garage_qt", "config-examples", "examples"):
+        for part in (
+            "garage",
+            "garage_qt",
+            "garage-plan/assets",
+            "config-examples",
+            "examples",
+        ):
             shutil.copytree(
                 root / part, folder / part, ignore=shutil.ignore_patterns("__pycache__")
             )

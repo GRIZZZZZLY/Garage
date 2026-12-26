@@ -85,7 +85,7 @@ try {
     Wait-GarageProbe $proc
     $check=Get-Content -LiteralPath (Join-Path $work 'Garage-check.json') -Raw -Encoding utf8 | ConvertFrom-Json
     if (-not $check.ok -or $check.garage_version -ne $release -or $check.usb_loaded -or
-        $check.pages -ne 10 -or $check.themes -ne 3 -or
+        $check.pages -ne 10 -or $check.themes -ne 1 -or
         $check.reports -ne 4 -or -not $check.virtual_elm -or -not $check.storage -or $check.wizard_cases -ne 9) {
         throw 'Ошибка самопроверки.'
     }
@@ -112,7 +112,7 @@ try {
     if ((Test-Path -LiteralPath (Join-Path $work 'data')) -or (Test-Path -LiteralPath (Join-Path $program 'data/engine.sqlite3'))) {
         throw 'Неожиданная запись в рабочий каталог или журнал USB.'
     }
-    Write-Output 'Два запуска, десять разделов, три темы, обе машины, хранение рядом с EXE. Проверка пройдена.'
+    Write-Output 'Два запуска, десять разделов, одна тема, обе машины, хранение рядом с EXE. Проверка пройдена.'
 } finally {
     # Удаляем только собственную копию после полного завершения обоих запусков.
     if ($test -match '\\check-[0-9a-f]{32}$' -and (Split-Path -Parent $test) -eq $stage -and

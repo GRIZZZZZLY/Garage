@@ -129,7 +129,7 @@ def firmware(win, records, sid):
     demo = item.origin == "demo"
     root = page(
         win,
-        "Прошивки ЭБУ",
+        "Блоки и версии ПО",
         "Демо · вымышленные значения" if demo else "Только сведения о версиях",
         Button("fwfile", "Сохранить JSON", "save", export),
     )
@@ -201,7 +201,13 @@ def firmware(win, records, sid):
         sw = v.get("software")
         prev = old.get(key, {}).get("software")
         state = (
-            ("Совпадает" if prev == sw else "Отличается") if sw and prev else "Нет пары"
+            ("Совпадает" if prev == sw else "Отличается")
+            if sw and prev
+            else "Версия не прочитана"
+            if not sw
+            else "Нет ранней проверки"
+            if not prior
+            else "Нет прежней версии"
         )
         rows.append(
             (

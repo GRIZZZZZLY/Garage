@@ -272,6 +272,7 @@ def memo(win, record, cards, draft=None):
     sid = record.session_id
     dlg = Dialog(win, "Заметка о проверке")
     field = W.QPlainTextEdit()
+    field.setTabChangesFocus(True)
     field.setObjectName("memo")
     field.setAccessibleName("Наблюдения, до 800 знаков")
     field.setPlainText(record.memo if draft is None else draft)

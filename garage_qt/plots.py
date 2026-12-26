@@ -6,7 +6,7 @@ import pyqtgraph as pg
 
 from garage.display import UNITS
 from garage.report import _measurement
-from garage.workshop import clock, number, segments
+from garage.workshop import clock, segments
 
 LABELS = (
     "Обороты двигателя",
@@ -21,16 +21,25 @@ LABELS = (
 UNITS_LIST = (*UNITS.values(), "В", "%", "%", "%", "°C")
 
 
-def scale(values):
+def tick_text(value):
+    return f"{value:,.2f}".rstrip("0").rstrip(".").replace(",", " ").replace(".", ",")
+
+
+def scale(values, zero=True, *, divisions=6):
     actual = [v for v in values if v is not None]
-    lower = min([0, *actual])
-    upper = max([0, *actual])
-    target = max(upper - lower, 1) / 6
+    if zero or not actual:
+        actual.append(0)
+    lower, upper = min(actual), max(actual)
+    if lower == upper:
+        if not zero:
+            lower -= 1
+        upper += 1
+    target = max((upper - lower) / divisions, 0.01)
     factor = 10 ** math.floor(math.log10(target))
-    step = max(1, next(v * factor for v in (1, 2, 2.5, 5, 10) if v * factor >= target))
-    start = math.floor(lower / step)
-    end = max(start + 1, math.ceil(upper / step))
-    return [step * i for i in range(start, end + 1)]
+    step = next(v * factor for v in (1, 2, 2.5, 5, 10) if v * factor >= target)
+    start = math.floor(round(lower / step, 10))
+    end = max(start + 1, math.ceil(round(upper / step, 10)))
+    return [round(step * i, 6) for i in range(start, end + 1)]
 
 
 def interpolate(part, smooth=True, step=10):
@@ -73,7 +82,7 @@ class Overlay:
         self.axis.setTextPen(pg.mkPen(self.color))
         self.axis.setPen(pg.mkPen(primary.theme.stroke))
         self.axis.setLabel(
-            LABELS[metric] + ", " + UNITS_LIST[metric],
+            primary.axis_title(metric),
             color=self.color,
             **{"font-size": "12px"},
         )
@@ -89,7 +98,7 @@ class Overlay:
             plot.addItem(obj, ignoreBounds=True)
             obj.setZValue(2)
 
-    def update(self, start, end, pos):
+    def update(self, start, end, pos, zero=False):
         window = self.samples[start : end + 1]
         valid = [x for x in window if x is not None]
         if not valid:
@@ -97,22 +106,14 @@ class Overlay:
             self.curve.setData([], [])
             self.marker.setData([], [])
             return
-        a, b = min(valid), max(valid)
-        if a == b:
-            a, b = a - 1, b + 1
+        ticks = scale(valid, zero, divisions=4)
+        a, b = ticks[0], ticks[-1]
         low, high = self.chart.ticks[0], self.chart.ticks[-1]
 
         def convert(v):
             return low + (v - a) * (high - low) / (b - a)
 
-        self.axis.setTicks(
-            [
-                [
-                    (low + (high - low) * i / 4, number(round(a + (b - a) * i / 4, 2)))
-                    for i in range(5)
-                ]
-            ]
-        )
+        self.axis.setTicks([[(convert(v), tick_text(v)) for v in ticks]])
         xs, ys = [], []
         for part in segments(window):
             x, y = interpolate(part, self.chart.smooth, 1)
@@ -137,7 +138,16 @@ class Chart(pg.PlotWidget):
         return C.QSize(180, 115 if getattr(self, "small", False) else 254)
 
     def __init__(
-        self, theme, values, metric, *, small=False, smooth=True, gaps=None, step=10
+        self,
+        theme,
+        values,
+        metric,
+        *,
+        small=False,
+        smooth=True,
+        gaps=None,
+        step=10,
+        compact=False,
     ):
         super().__init__(background=theme.panel)
         self.theme = theme
@@ -150,6 +160,7 @@ class Chart(pg.PlotWidget):
         self.small = small
         self.color = theme.colors[metric % 4]
         self.unit = UNITS_LIST[metric]
+        self.compact = compact
         self.ticks = scale(values)
         self.begin, self.end = 0, 600
         self.selected = 0
@@ -190,7 +201,7 @@ class Chart(pg.PlotWidget):
         horizontal.setHeight(24 if small else 48)
         if not small:
             props = {"color": theme.muted, "font-size": "12px"}
-            vertical.setLabel(f"{LABELS[metric]}, {self.unit}", **props)
+            vertical.setLabel(self.axis_title(metric), **props)
             horizontal.setLabel("Время от начала записи, мин:сек", **props)
         else:
             horizontal.setLabel(
@@ -198,7 +209,7 @@ class Chart(pg.PlotWidget):
             )
             horizontal.setHeight(36)
         tickset = [self.ticks[0], self.ticks[-1]] if small else self.ticks
-        vertical.setTicks([[(v, number(v)) for v in tickset]])
+        vertical.setTicks([[(v, tick_text(v)) for v in tickset]])
         pad = (self.ticks[-1] - self.ticks[0]) * (0.12 if small else 0.05)
         p.setYRange(self.ticks[0] - pad, self.ticks[-1] + pad, padding=0)
         # У PyQtGraph при включённой сетке X обрезаются крайние подписи времени.
@@ -245,6 +256,14 @@ class Chart(pg.PlotWidget):
             )
             p.addItem(self.empty)
         self.set_span(0, 600)
+
+    def axis_title(self, metric):
+        if self.compact:
+            return UNITS_LIST[metric]
+        name = {4: "Кратк. коррекция", 5: "Длит. коррекция", 7: "Воздух на впуске"}.get(
+            metric, LABELS[metric]
+        )
+        return f"{name}, {UNITS_LIST[metric]}"
 
     def draw_series(self, smooth):
         self.smooth = smooth
@@ -315,16 +334,35 @@ class Chart(pg.PlotWidget):
         if self.empty is not None:
             self.empty.setPos(self.begin + span / 2, 0.5)
         self.getPlotItem().setXRange(self.begin, self.end, padding=0.008)
+        self.time_labels()
+        self.zoomed.emit(span)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "time_line"):
+            self.time_labels()
+
+    def time_labels(self):
+        axis = self.getPlotItem().getAxis("bottom")
+        span = self.end - self.begin
+        gap = G.QFontMetrics(axis.style["tickFont"]).horizontalAdvance("00:00") + 20
+        width = self.width() - (64 if self.small else 112)
+        if self.getAxis("right").isVisible():
+            width -= 84
+        capacity = max(1, min(2 if self.small else 8, width // gap))
+        if not self.small:
+            title = (
+                "Время, мин:сек" if width < 240 else "Время от начала записи, мин:сек"
+            )
+            if axis.labelText != title:
+                axis.setLabel(title, color=self.theme.muted, **{"font-size": "12px"})
         every = next(
-            i
-            for i in (10, 15, 20, 30, 60, 120, 300, 600)
-            if span / i <= (2 if self.small else 8)
+            i for i in (10, 15, 20, 30, 60, 120, 300, 600) if span / i <= capacity
         )
         ticks = [
             (t, clock(t)) for t in range(0, 601, every) if self.begin <= t <= self.end
         ]
-        self.getPlotItem().getAxis("bottom").setTicks([ticks])
-        self.zoomed.emit(span)
+        axis.setTicks([ticks])
 
     def zoom(self, ratio, focus=None):
         old = self.end - self.begin

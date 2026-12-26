@@ -1,129 +1,137 @@
 """Настройки пользователя и действия с учебными данными."""
 
+from pathlib import Path
 from PySide6 import QtCore as C
-from .design import THEMES, CheckBox, column, row
+from .design import CheckBox, column, row
 from .dialogs import Dialog, expand, fields_style, notice, paragraph, select
-from .widgets import Ink, Button, Action, box, mark, text, tint, widget
+from .widgets import Ink, Button, widget
 from .overview import Panel
 from .simulation import CASES, METHODS
 from .preflight import summary
 
 
-class ThemeButton(Action):
-    def __init__(self, win, theme):
-        self.option = theme
-        super().__init__(
-            "theme:" + theme.name, theme.name, lambda: win.change_theme(theme), 109
-        )
-        self.setCheckable(True)
-        self.setChecked(win.theme == theme)
-
-    def draw(self, p, t, w, h):
-        active = self.option == t
-        box(
-            p,
-            self.rect(),
-            11,
-            tint(t.amber, 0.11) if active else t.soft,
-            t.amber if active or self.underMouse() else t.stroke,
-        )
-        option = self.option
-        bg, card, accent = (
-            ("#101317", "#242931", "#ffbd51"),
-            ("#eff3f8", "#ffffff", "#ffbd51"),
-            ("#081324", "#1b2c44", "#92c6ff"),
-        )[THEMES.index(option)]
-        box(p, C.QRectF(15, 10, w - 30, 62), 9, bg)
-        a = (w - 56) / 4
-        box(p, C.QRectF(24, 20, a, 42), 4, card)
-        box(p, C.QRectF(31 + a, 20, 3 * a, 42), 4, card)
-        box(p, C.QRectF(31 + a, 57, 3 * a, 5), 2, accent)
-        text(p, 14, 88, option.name, t.text, 13, True)
-        if active:
-            mark(p, "ok", t.amber, w - 32, 88, 17)
+def storage(win):
+    dlg = Dialog(win, "Хранение и резервная копия")
+    path = paragraph(str(Path(win.settings.fileName()).parent), tone="text")
+    path.setTextFormat(C.Qt.PlainText)
+    path.setTextInteractionFlags(
+        C.Qt.TextSelectableByMouse | C.Qt.TextSelectableByKeyboard
+    )
+    path.setFocusPolicy(C.Qt.StrongFocus)
+    body = column(
+        paragraph("Папка локальных данных и настроек"),
+        path,
+        paragraph(
+            "Закройте Garage и скопируйте всю папку в безопасное место. Сохраните вместе базы, ключ и файлы настроек. Не публикуйте эту копию."
+        ),
+        paragraph(
+            "Для восстановления закройте программу, переименуйте текущую папку и положите копию на её место. Проверьте историю до удаления старой папки."
+        ),
+        paragraph(
+            "Демонстрационные проверки хранятся только в памяти и в копию не входят."
+        ),
+        dlg.action("done", "Закрыть", "check", lambda: None),
+        gap=14,
+    )
+    dlg.present(body, 485)
 
 
 def settings(win):
     m = win.metrics
-    body = column(gap=0)
-    body.setContentsMargins(m.gutter, 20 if m.compact else 24, m.gutter, 18)
+    body = column(gap=14)
+    body.setContentsMargins(m.gutter, 18, m.gutter, 16)
     body.addWidget(Ink("Настройки", 27, 34, "text", True, -1.1))
-    body.addSpacing(5)
-    body.addWidget(Ink("Параметры демонстрации и локального хранения", 13, 21, "sub"))
-    body.addSpacing(17)
-    themes = Panel(m, "Оформление", name="firstPanel")
-    themes.body.addLayout(
-        (column if m.phone else row)(*(ThemeButton(win, t) for t in THEMES), gap=16)
+    layout = column if m.stacked else row
+    display = Panel(m, "Интерфейс", name="firstPanel")
+    dense = CheckBox("Компактные отступы")
+    dense.setObjectName("density")
+    dense.setChecked(win.dense)
+    dense.toggled.connect(win.set_density)
+    scales = {k: k + " %" for k in ("100", "110", "125", "150")}
+    value = str(win.settings.value("uiScale", "100"))
+    scale = select(
+        "uiScale", scales, value if value in scales else "100", "Масштаб интерфейса"
     )
-    body.addWidget(themes)
-    body.addSpacing(17)
-    connection = Panel(m, "Подключение")
-    select_method = select("prefMethod", METHODS, win.method, "Способ по умолчанию")
-    select_method.currentIndexChanged.connect(
-        lambda: win.set_method(select_method.currentData())
+    scale.currentIndexChanged.connect(
+        lambda: win.settings.setValue("uiScale", scale.currentData())
     )
-    privacy = CheckBox(
-        "Не запоминать машину"
-        if m.stacked
-        else "Не запоминать автомобиль при новых проверках"
+    display.body.addLayout(
+        column(paragraph("Масштаб после перезапуска"), scale, dense, gap=12)
     )
-    privacy.setObjectName("privacyPref")
-    privacy.setChecked(win.private)
-    privacy.setFixedHeight(20)
-    privacy.toggled.connect(win.set_private)
-    connection.body.addLayout(
+    hardware = Panel(m, "USB ELM327")
+    usb = expand(Button("settingsUsb", "Подключение по USB", "plug", win.open_usb))
+    usb.setEnabled(not win.in_demo)
+    hardware.body.addLayout(
         column(
-            column(Ink("Способ по умолчанию", 13, 19, bold=True), select_method, gap=7),
-            privacy,
-            expand(Button("connect", "Проверить подключение", "plug", win.wizard)),
+            paragraph(
+                "Для проверки USB сначала выйдите из демо."
+                if win.in_demo
+                else "Порт и разрешение на чтение выбираются вручную."
+            ),
+            usb,
             expand(
                 Button("system", "Проверка среды", "pulse", lambda: Environment(win))
             ),
-            gap=17,
+            gap=10,
         )
     )
-    data = Panel(m, "Учебные данные")
+
+    connection = Panel(m, "Демонстрация")
+    method = select("prefMethod", METHODS, win.method, "Способ подключения в демо")
+    method.currentIndexChanged.connect(lambda: win.set_method(method.currentData()))
+    privacy = CheckBox("Не запоминать машину")
+    privacy.setObjectName("privacyPref")
+    privacy.setChecked(win.private)
+    privacy.toggled.connect(win.set_private)
+    privacy.setToolTip(
+        "Отключает распознавание машины по VIN в USB и запоминание машины в демо."
+    )
+    hardware.body.addSpacing(8)
+    hardware.body.addWidget(privacy)
+    body.addLayout(layout(display, hardware, gap=14))
+    connection.body.addLayout(
+        column(
+            paragraph("Способ связи в симуляторе"),
+            method,
+            expand(Button("connect", "Подключение в демо", "plug", win.wizard)),
+            expand(Button("examples", "Учебные сценарии", "flask", win.choose_demo)),
+            gap=10,
+        )
+    )
+    data = Panel(m, "Локальные данные")
     data.body.addLayout(
         column(
             paragraph(
-                "Сеансы демо хранятся в памяти до закрытия Garage. Настройки остаются на этом компьютере.",
-                height=42,
+                "История хранится на этом компьютере. Сеансы демо исчезнут при закрытии Garage."
             ),
             expand(
-                Button(
-                    "examples", "Демонстрационные сценарии", "flask", win.choose_demo
-                )
+                Button("storage", "Как сделать копию", "info", lambda: storage(win))
             ),
             expand(Button("helpSettings", "Как пользоваться", "help", win.help_page)),
             expand(
                 Button(
                     "resetConfirm",
-                    "Вернуть начальные примеры",
+                    "Сбросить демо",
                     "reset",
                     lambda: reset_dialog(win),
                     mode="danger",
                 )
             ),
-            gap=17,
+            gap=10,
         )
     )
-    if not m.stacked:
-        data.body.addStretch()
-        for panel in (data, connection):
-            panel.setMinimumHeight(311)
-    body.addLayout((column if m.stacked else row)(connection, data, gap=16))
-    body.addSpacing(20)
-    footer = Ink("Только симулятор · Без доступа к автомобилю", 12, 35, "sub")
-    about = Button(
-        "about",
-        "О программе и лицензиях",
-        "info",
-        win.about,
-        mode="ghost",
-        height=35,
-        size=12,
+    body.addLayout(layout(connection, data, gap=14))
+    body.addWidget(
+        Button(
+            "about",
+            "О программе и лицензиях",
+            "info",
+            win.about,
+            mode="ghost",
+            height=35,
+            size=12,
+        )
     )
-    body.addLayout(column(footer, about) if m.stacked else row(footer, about))
     body.addStretch()
     pane = widget(body, "base")
     pane.setStyleSheet(fields_style(win.theme))
@@ -244,8 +252,8 @@ def help_page(win):
             (
                 "disconnect",
                 "plug",
-                "Пройти подключение",
-                "Выберите USB или Bluetooth, подтвердите проверку адаптера и чтение.",
+                "Пройти подключение в демо",
+                "USB и Bluetooth здесь имитируются. Для настоящего USB выйдите из демо и откройте настройки.",
                 "amber",
                 win.disconnect_demo,
             ),

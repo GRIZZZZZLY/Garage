@@ -229,6 +229,9 @@ def configuration(win):
         tab("functions")
 
     if win.config_tab == "functions":
+        count = paragraph("", tone="text", height=26)
+        count.setObjectName("pendingCount")
+        root.body.addWidget(count)
         left, right = split(win, root)
         controls = panel(win, left, "Скрытые функции", True)
         controls.setSpacing(4)
@@ -248,6 +251,11 @@ def configuration(win):
 
         def update():
             lines = diff(state.current, state.draft)
+            count.setText(
+                f"Изменено параметров · {len(lines)}"
+                if lines
+                else "Правок нет · применена текущая версия"
+            )
             if lines:
                 parts = []
                 for name, change in (line.split(" · ", 1) for line in lines):
@@ -322,7 +330,10 @@ def configuration(win):
             state.draft = state.current.copy()
             tab("functions")
 
-        summary.addWidget(preview_button)
+        if win.metrics.inner < 935:
+            root.body.insertWidget(root.body.indexOf(count) + 1, preview_button)
+        else:
+            summary.addWidget(preview_button)
         summary.addWidget(Button("discard", "Отменить правки", "reset", discard))
         saved = panel(win, right, "Применённая версия")
         saved.addWidget(

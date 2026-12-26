@@ -45,10 +45,7 @@ class Theme:
     warning = property(lambda p: p.hot)
 
 
-THEMES = tuple(
-    Theme(name, **TOKENS["themes"][key])
-    for key, name in (("dark", "Гараж"), ("day", "Дневная"), ("night", "Ночная трасса"))
-)
+THEMES = (Theme("Гараж", **TOKENS["themes"]["dark"]),)
 
 
 @lru_cache(maxsize=1)
@@ -164,6 +161,9 @@ def btn(text, fn=None, primary=False):
 class CheckBox(W.QCheckBox):
     """Контрастная отметка на светлом и тёмном фоне."""
 
+    def hitButton(self, pos):
+        return self.rect().contains(pos)
+
     def paintEvent(self, event):
         super().paintEvent(event)
         if self.isChecked():
@@ -209,6 +209,7 @@ class Choice(W.QComboBox):
 def combo(items, index=0, placeholder=""):
     w = Choice()
     w.setPlaceholderText(placeholder)
+    w.setAccessibleName(placeholder or "Выбор значения")
     w.addItems([str(i) for i in items])
     w.setCurrentIndex(index)
     w.setSizeAdjustPolicy(W.QComboBox.AdjustToMinimumContentsLengthWithIcon)
@@ -237,6 +238,22 @@ def row(*items, gap=9):
     return arrange(line, *items)
 
 
+def responsive(win, *items, limit=660, gap=9):
+    """Переносим ряд целиком, не пересоздавая редакторы и таймеры."""
+    line = row(*items, gap=gap)
+    line.setProperty("breakpoint", limit)
+    reflow(line, win.metrics.inner)
+    return line
+
+
+def reflow(line, width):
+    line.setDirection(
+        W.QBoxLayout.TopToBottom
+        if width < line.property("breakpoint")
+        else W.QBoxLayout.LeftToRight
+    )
+
+
 def column(*items, gap=8):
     line = W.QVBoxLayout()
     line.setContentsMargins(0, 0, 0, 0)
@@ -256,6 +273,7 @@ def card(*items, pad=16, gap=10, selected=False):
 def text_area(height=210):
     w = W.QPlainTextEdit()
     w.setReadOnly(True)
+    w.setAccessibleName("Результат")
     w.setMinimumHeight(height)
     return w
 
@@ -263,6 +281,7 @@ def text_area(height=210):
 def table(heads, rows=(), height=195):
     w = W.QTableWidget(0, len(heads))
     w.setHorizontalHeaderLabels(heads)
+    w.setAccessibleName("Таблица · " + ", ".join(heads))
     w.horizontalHeader().setSectionResizeMode(W.QHeaderView.Stretch)
     w.horizontalHeader().setDefaultAlignment(C.Qt.AlignLeft | C.Qt.AlignVCenter)
     w.verticalHeader().hide()

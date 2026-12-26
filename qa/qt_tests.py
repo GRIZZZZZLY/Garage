@@ -23,7 +23,7 @@ from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from PySide6.QtTest import QTest
 import pyqtgraph as pg
 from garage_qt.main import Window, PAGES
-from garage_qt.design import THEMES
+from garage_qt.design import THEMES as ACTIVE_THEMES, Theme, TOKENS
 from garage_qt.inspection import Review
 from garage_qt.plots import Chart, interpolate, scale
 from garage_qt.preflight import summary
@@ -31,6 +31,13 @@ from garage_qt.preflight import summary
 sys.path.insert(0, str(ROOT / "tests"))
 import test_engine as previous
 import test_basic
+
+# Прежние палитры оставлены только для проверки перерисовки виджетов.
+THEMES = (
+    *ACTIVE_THEMES,
+    Theme("Дневная", **TOKENS["themes"]["day"]),
+    Theme("Ночная трасса", **TOKENS["themes"]["night"]),
+)
 
 APP = W.QApplication.instance() or W.QApplication([])
 APP.setStyle("Fusion")
@@ -115,6 +122,7 @@ class Desktop(previous.Base):
 
     def test_pages_themes_and_local_examples(self):
         w = self.w
+        self.assertEqual(len(ACTIVE_THEMES), 1)
         self.assertEqual(len(THEMES), 3)
         self.assertEqual(len(PAGES), 10)
         w.navigate("history")
@@ -144,7 +152,7 @@ class Desktop(previous.Base):
         w.settings.sync()
         reopened = Window(self.db, self.ini)
         self.assertFalse(reopened.smooth)
-        self.assertEqual(reopened.theme, THEMES[2])
+        self.assertEqual(reopened.theme, THEMES[0])
         reopened.deleteLater()
         self.load.assert_not_called()
         self.assertFalse(self.log.exists())

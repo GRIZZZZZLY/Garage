@@ -563,6 +563,17 @@ class Diagnosis(W.QWidget):
             if field.raw and field.status not in ("ok", "empty", "no_frame"):
                 answer += " · " + field.text
             rows.append((q, answer))
+
+        def copy_answers():
+            lines = [source + " · " + protocol + " · " + b.address]
+            lines.extend(q + " → " + reply for q, reply in rows)
+            W.QApplication.clipboard().setText("\n".join(lines))
+            self.win.notify("Скопированы ответы блока " + b.address)
+
+        body.addWidget(
+            Button("copyAnswers", "Копировать ответы", "clip", copy_answers, height=37)
+        )
+        body.addSpacing(10)
         body.addLayout(
             table(
                 self.t,

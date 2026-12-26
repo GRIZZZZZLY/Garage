@@ -1,5 +1,6 @@
 """Настольное окно Garage. Учебная сцена изолирована от библиотеки и журнала USB."""
 
+import os
 import sqlite3
 import sys
 from contextlib import closing
@@ -22,6 +23,8 @@ from .design import (
     confirm,
     details,
     register_fonts,
+    responsive,
+    reflow,
 )
 from .drive import Drive
 from .diagnosis import Diagnosis
@@ -90,9 +93,16 @@ class Window(W.QMainWindow):
         super().__init__()
         self.lib = library
         self.settings = C.QSettings(str(preferences), C.QSettings.IniFormat)
-        self.theme = next(
-            (p for p in THEMES if p.name == self.settings.value("theme")), THEMES[0]
-        )
+        # Старые display.ini могут содержать названия прежних палитр.
+        self.theme = THEMES[0]
+        self.dense = self.settings.value("dense", False, type=bool)
+        self.questions = {}
+        self.cleared_chats = {}
+        self.report_options = {}
+        self.timeline_zero = self.settings.value("fromZero", False, type=bool)
+        self.chart_only = False
+        self.history_facets = {}
+        self.spending_period = "all"
         self.smooth = self.settings.value("smooth", True, type=bool)
         self.owner_reminders = []
         self.lab = Simulation()
@@ -131,7 +141,7 @@ class Window(W.QMainWindow):
         default = C.QSize(1320, 870)
         size = self.settings.value("windowSize", default, type=C.QSize)
         self.resize(size.boundedTo(screen.size() - C.QSize(32, 54)))
-        self.metrics = Layout(self.width(), self.height())
+        self.metrics = Layout(self.width(), self.height(), self.dense)
         self.shell = Shell(self)
         self.tabs = self.shell.tabs
         self.stack = W.QStackedWidget()
@@ -182,11 +192,13 @@ class Window(W.QMainWindow):
         super().resizeEvent(event)
         if not hasattr(self, "shell"):
             return
-        m = Layout(self.width(), self.height())
+        m = Layout(self.width(), self.height(), self.dense)
         if self.metrics == m:
             return
         self.metrics = m
         self.shell.resize(m)
+        self.shell.refresh()
+        self.reflow_library()
         if (
             self.page in ("home", "settings")
             or getattr(self.active, "modern", False)
@@ -194,6 +206,21 @@ class Window(W.QMainWindow):
             or (isinstance(self.active, Inspections) and not self.active.detail)
         ):
             self.redraw(preserve=True)
+
+    def reflow_library(self):
+        for area in (self.normal, self.training):
+            content = area.widget()
+            if content and content.property("library"):
+                for line in content.findChildren(W.QBoxLayout):
+                    if line.property("breakpoint"):
+                        reflow(line, self.metrics.inner)
+
+    def set_density(self, dense):
+        self.settings.setValue("dense", dense)
+        self.dense = dense
+        self.metrics = Layout(self.width(), self.height(), dense)
+        self.shell.resize(self.metrics)
+        self.redraw(preserve=True)
 
     def load_car(self, profile):
         self.car = self.lib.car(profile)
@@ -245,7 +272,6 @@ class Window(W.QMainWindow):
     def change_theme(self, theme):
         if self.theme != theme:
             self.theme = theme
-            self.settings.setValue("theme", theme.name)
             self.apply_theme()
             for chart in self.stack.findChildren(Chart):
                 chart.recolor(theme)
@@ -271,9 +297,6 @@ class Window(W.QMainWindow):
                 item.update()
         if self.page == "settings":
             self.active.setStyleSheet(fields_style(theme))
-            for item in self.active.findChildren(W.QAbstractButton):
-                if item.objectName().startswith("theme:"):
-                    item.setChecked(item.text() == theme.name)
 
     def set_private(self, enabled):
         self.private = enabled
@@ -286,9 +309,6 @@ class Window(W.QMainWindow):
             self.lab.close()
             self.archive = self.demo is not None
             self.shell.refresh()
-
-    def quick_theme(self):
-        self.change_theme(THEMES[0] if self.theme == THEMES[1] else THEMES[1])
 
     def extra(self, page, *, sid=None, vehicle=None):
         self.target_car = vehicle
@@ -399,7 +419,7 @@ class Window(W.QMainWindow):
             content = self.active = Overview(self)
         else:
             title = label(PAGES[self.page][0], "title")
-            header = row(title, None)
+            header = responsive(self, title, None, limit=655)
             if self.in_demo:
                 self.active = Preview(self)
             else:
@@ -407,16 +427,27 @@ class Window(W.QMainWindow):
                 if self.page in ("reports", "care", "fw", "tune"):
                     header.addWidget(
                         btn(
-                            "Семь настроек" if self.page == "tune" else "Мой журнал",
+                            "Панель симулятора"
+                            if self.page == "tune"
+                            else "Мой журнал",
                             lambda: self.extra(self.page),
                             True,
                         )
                     )
-                name = "Учебная библиотека · " + PROFILES[self.car.profile]
-                header.addWidget(btn(name, lambda: self.navigate("history")))
+                from .dialogs import select
+
+                profile = select(
+                    "libraryProfile", PROFILES, self.car.profile, "Учебный автомобиль"
+                )
+                profile.setFixedWidth(186)
+                profile.currentIndexChanged.connect(
+                    lambda: self.switch(profile.currentData())
+                )
+                header.addWidget(profile)
             body = column(header, (self.active, 1), gap=12)
             body.setContentsMargins(17, 12, 17, 12)
             content = widget(body, "base")
+            content.setProperty("library", True)
         area.setWidget(content)
         area.verticalScrollBar().setValue(old_pos if preserve else 0)
         if focus_key:
@@ -507,7 +538,16 @@ class Window(W.QMainWindow):
 
     def reset_demo(self):
         self.lab.reset()
-        self.chats = {k: v for k, v in self.chats.items() if isinstance(k, int)}
+        for cache in (
+            self.questions,
+            self.cleared_chats,
+            self.report_options,
+            self.chats,
+        ):
+            for key in list(cache):
+                if not isinstance(key, int):
+                    del cache[key]
+        self.history_facets.pop(True, None)
         self.pairs = {k: v for k, v in self.pairs.items() if isinstance(k, int)}
         self.target_car = self.target_sid = None
         self.category = "Все"
@@ -714,6 +754,13 @@ class Window(W.QMainWindow):
 
 
 def run(path, *, inspections=False):
+    if not W.QApplication.instance() and "QT_SCALE_FACTOR" not in os.environ:
+        prefs = C.QSettings(
+            str(Path(path).with_name("display.ini")), C.QSettings.IniFormat
+        )
+        scale = str(prefs.value("uiScale", "100"))
+        if scale in ("110", "125", "150"):
+            os.environ["QT_SCALE_FACTOR"] = str(int(scale) / 100)
     app = W.QApplication.instance() or W.QApplication(sys.argv[:1])
     register_fonts()
     app.setStyle("Fusion")

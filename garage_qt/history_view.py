@@ -4,7 +4,7 @@ from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from garage import history
 from garage.usb import UsbError
 from .design import column, row
-from .dialogs import fields_style, paragraph, select
+from .dialogs import Dialog, fields_style, paragraph, select
 from .overview import Panel, Entry
 from .overview_data import number
 from .widgets import Button, Ink, box, mark, measure, text, tint
@@ -222,8 +222,10 @@ class History(W.QWidget):
             m,
             "Проверки",
             name="firstPanel",
-            badge=(f"{len(self.records)} всего", "sub"),
         )
+        self.count = paragraph("", tone="text")
+        self.count.setObjectName("resultCount")
+        panel.body.itemAt(0).layout().addWidget(self.count)
         self.body.insertWidget(1, panel)
         self.search = W.QLineEdit()
         self.search.setObjectName("find")
@@ -247,6 +249,33 @@ class History(W.QWidget):
             if m.inner < 640
             else row((self.search, 1), (self.filter, 1), gap=16)
         )
+        period, status = w.history_facets.get(self.key, ("all", "all"))
+        months = sorted({r.started[:7] for r in self.records if r.time}, reverse=True)
+        dates = {"all": "Все даты", **{k: k[5:] + "." + k[:4] for k in months}}
+        self.period = select(
+            "historyPeriod",
+            dates,
+            period if period in dates else "all",
+            "Месяц проверки",
+        )
+        self.state = select(
+            "historyStatus",
+            {
+                "all": "Все результаты",
+                "codes": "С кодами",
+                "clean": "Кодов нет",
+                "partial": "Неполное чтение",
+            },
+            status,
+            "Результат проверки",
+        )
+        self.compare = Button("compareHistory", "Сравнить", "compare", self.pick_pair)
+        panel.body.addSpacing(9)
+        panel.body.addLayout(
+            (column if m.inner < 630 else row)(self.period, self.state, self.compare)
+        )
+        self.period.currentIndexChanged.connect(self.refresh)
+        self.state.currentIndexChanged.connect(self.refresh)
         panel.body.addSpacing(7)
         self.rows = column(gap=0)
         panel.body.addLayout(self.rows)
@@ -341,6 +370,34 @@ class History(W.QWidget):
         query = self.search.text()
         self.win.history_filter[self.key] = (query, key)
         results = history.filtered(self.records, query, None if key == "none" else key)
+        period, status = self.period.currentData(), self.state.currentData()
+        self.win.history_facets[self.key] = (period, status)
+        results = [
+            r
+            for r in results
+            if (period == "all" or (r.time and r.started[:7] == period))
+            and (
+                status == "all"
+                or (status == "codes" and r.codes)
+                or (
+                    status == "clean"
+                    and r.status == "ok"
+                    and r.result
+                    and r.result.clean
+                )
+                or (
+                    status == "partial"
+                    and (
+                        r.status != "ok"
+                        or not r.result
+                        or not (r.codes or r.result.clean)
+                    )
+                )
+            )
+        ]
+        self.results = results
+        self.compare.setEnabled(bool(results))
+        self.count.setText(f"{len(results)} из {len(self.records)}")
         if not results:
             message = (
                 "Записей не найдено. Измените запрос или фильтр."
@@ -353,7 +410,7 @@ class History(W.QWidget):
                 self.rows.addWidget(
                     HistoryRow(self.win, item, self.open_record, item is results[-1])
                 )
-        if query or key != "all":
+        if query or key != "all" or period != "all" or status != "all":
             self.rows.addWidget(
                 Button(
                     "clearHistoryFilter",
@@ -368,6 +425,48 @@ class History(W.QWidget):
     def clear(self):
         self.search.clear()
         self.filter.setCurrentIndex(0)
+        self.period.setCurrentIndex(0)
+        self.state.setCurrentIndex(0)
+
+    def pick_pair(self):
+        from .history_forms import compare
+
+        choices = [
+            (r, b.address)
+            for r in self.results
+            if r.result
+            for b in r.result.blocks
+            if any(
+                history.compatible(earlier, r, b.address) for earlier in self.records
+            )
+        ]
+        if not choices:
+            self.win.show_sheet(
+                "Сравнение",
+                "В отобранных проверках нет записи с подходящей ранней парой. Нужны та же машина, источник, протокол, адрес и общие группы ответов.",
+            )
+            return
+        dlg = Dialog(self.win, "Сравнить проверки", wide=True)
+        options = {
+            i: f"{r.name} · {r.display_date} · {addr} · № {r.session_id}"
+            for i, (r, addr) in enumerate(choices)
+        }
+        later = select("after", options, 0, "Поздняя проверка и адрес блока")
+
+        def show():
+            r, address = choices[later.currentData()]
+            compare(self.win, r, self.records, address)
+
+        dlg.present(
+            column(
+                paragraph(
+                    "Выберите позднюю проверку и блок. Раннюю проверку той же машины можно выбрать из всей совместимой истории."
+                ),
+                later,
+                dlg.action("comparePair", "К сравнению", "compare", show),
+            ),
+            310,
+        )
 
     def open_record(self, sid):
         if self.key:

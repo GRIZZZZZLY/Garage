@@ -19,7 +19,13 @@ def table(theme, headings, rows, ratios, *, narrow=False, technical=False):
             line.setContentsMargins(0, 10, 0, 10)
         for j, value in enumerate(values):
             cell = label(value, "", True)
-            cell.setTextInteractionFlags(C.Qt.TextSelectableByMouse)
+            cell.setTextFormat(C.Qt.PlainText)
+            cell.setTextInteractionFlags(
+                C.Qt.TextSelectableByMouse | C.Qt.TextSelectableByKeyboard
+            )
+            if technical and i:
+                cell.setFocusPolicy(C.Qt.StrongFocus)
+                cell.setAccessibleName(f"{headings[j]} · {value}")
             cell.setMinimumWidth(0)
             cell.setSizePolicy(W.QSizePolicy.Ignored, W.QSizePolicy.Preferred)
             size = 12 if not i or technical else 13

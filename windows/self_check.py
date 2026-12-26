@@ -44,6 +44,10 @@ def _exercise(tmp, info):
     assert "Примеры Logan и Kalina проверены" in info["preflight"]
     path = tmp / "garage.sqlite3"
     prefs = tmp / "display.ini"
+    previous = C.QSettings(str(prefs), C.QSettings.IniFormat)
+    previous.setValue("theme", "legacy")
+    previous.setValue("keep", "yes")
+    previous.sync()
     with closing(Library(path)) as db:
         w = Window(db, prefs)
         assert w.windowTitle().startswith(f"Garage {__version__} ")
@@ -106,6 +110,9 @@ def _exercise(tmp, info):
         w.navigate("monitor")
         app.processEvents()
         assert w.active.chart.samples[300] == 1500
+        assert w.findChild(W.QAbstractButton, "themeQuick") is None
+        click("includeZero")
+        assert 0 in w.active.chart.ticks
         click("mark")
         click("save")
         event = w.active.timeline.clips[0]
@@ -119,6 +126,12 @@ def _exercise(tmp, info):
         assert "Для владельца" in w.active.html
         click("report:shop")
         assert "Обмен с блоком" in w.active.html
+        click("incService")
+        w.resize(911, 512)
+        app.processEvents()
+        assert "Замена масла" in w.active.html
+        w.resize(1240, 800)
+        app.processEvents()
         to_pdf(tmp / "отчёт.pdf", w.active.html)
         w.navigate("diag")
         w.active.change("systems")
@@ -129,6 +142,9 @@ def _exercise(tmp, info):
         assert w.active.findChild(W.QComboBox, "fwSelect")
         w.navigate("assistant")
         click("ask:P0301")
+        click("clearChat")
+        assert not w.chats[w.demo.session]
+        click("undoChat")
         assert "компрессия" in w.chats[w.demo.session][0][1]
         w.navigate("tune")
         click("setting:comfort")
@@ -209,6 +225,7 @@ def _exercise(tmp, info):
         assert len(list(engine_log.DATABASE.parent.glob("*-before-v2-*.sqlite3"))) == 1
         info["migration"] = True
         Book().save(key, parse("Работа", "2026-12-25", "101", "ТО", "100,99"))
+        assert w.theme == THEMES[0] and w.settings.value("keep") == "yes"
         assert w.close()
         w.deleteLater()
         C.QCoreApplication.sendPostedEvents(None, C.QEvent.DeferredDelete)
@@ -216,10 +233,7 @@ def _exercise(tmp, info):
         assert vehicle("kalina") == {"year": "2012"}
         assert history.catalog()[0][key].km == 101
         assert all(db.car(key).snapshots()[0]["seconds"] == 330 for key in PROFILES)
-        assert (
-            C.QSettings(str(prefs), C.QSettings.IniFormat).value("theme")
-            == THEMES[-1].name
-        )
+        assert len(THEMES) == 1 and THEMES[0].name == "Гараж"
     from shutil import copy2
     from sqlite3 import Error
 
