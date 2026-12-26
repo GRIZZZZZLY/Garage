@@ -32,5 +32,7 @@ def session_title(record):
         started = datetime.fromisoformat(record["started"]).strftime("%d.%m.%Y %H:%M")
     except (ValueError, TypeError, AttributeError, RecursionError):
         return f"№ {record['id']} · повреждённая запись"
-    name = "данные" if kind == "basic" else "список"
+    name = (
+        "данные" if kind == "basic" else "мониторинг" if kind == "monitor" else "список"
+    )
     return f"№ {record['id']} · {started} · {name} · {STATE.get(record['status'], 'неизвестно')}"

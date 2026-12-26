@@ -5,7 +5,7 @@ from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from importlib import import_module
-from threading import Event
+from threading import Event, Lock
 from time import monotonic
 
 BAUDS = (9600, 19200, 38400, 57600, 115200, 230400)
@@ -168,8 +168,22 @@ def _validate(selection, baud, confirmed):
     return name
 
 
+_owner = Lock()
+
+
 @contextmanager
 def _connection(selection, baud, confirmed, cancel):
+    if not _owner.acquire(blocking=False):
+        raise UsbError("Другой сеанс уже использует адаптер.")
+    try:
+        with _usb_connection(selection, baud, confirmed, cancel) as device:
+            yield device
+    finally:
+        _owner.release()
+
+
+@contextmanager
+def _usb_connection(selection, baud, confirmed, cancel):
     name = _validate(selection, baud, confirmed)
     _check_cancel(cancel)
     current = next((p for p in available_ports() if p.name == name), None)

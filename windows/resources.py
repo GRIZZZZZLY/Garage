@@ -11,10 +11,16 @@ from garage import PROFILES
 
 ROOT = Path(__file__).resolve().parents[1]
 ICO = ROOT / "garage_qt" / "Garage.ico"
+ART = ROOT / "garage-plan" / "assets"
 
 
 def assets():
     files = [ICO, ROOT / "LICENSE"]
+    files += [ART / "tokens.json", ART / "icons.json"]
+    files += [
+        ART / "fonts" / name for name in ("Inter-400.ttf", "Inter-700.ttf", "OFL.txt")
+    ]
+    files += [ART / "art" / f"adapter{scale}.png" for scale in ("", "@2x", "@3x")]
     for key in PROFILES:
         files += [ROOT / "examples" / f"{key}-{scene}.json" for scene in SCENARIOS]
         files += [
@@ -46,6 +52,7 @@ def notices(folder):
     terms = ROOT / "windows" / "licenses"
     parts = [
         ("Garage", ROOT / "LICENSE"),
+        ("Inter (SIL Open Font License 1.1)", ART / "fonts" / "OFL.txt"),
         ("CPython", Path(sys.base_prefix) / "LICENSE.txt"),
         ("PyQtGraph", package_text("pyqtgraph", "LICENSE.txt")),
         ("NumPy", package_text("numpy", "LICENSE.txt")),
@@ -70,7 +77,7 @@ def notices(folder):
 def version_info():
     from PyInstaller.utils.win32 import versioninfo as v
 
-    version = tuple(map(int, __version__.split("."))) + (0, 1)
+    version = tuple(map(int, __version__.split("."))) + (0, 0)
     strings = {
         "CompanyName": "Garage contributors",
         "FileDescription": "Garage — диагностика и обслуживание",

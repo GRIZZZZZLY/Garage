@@ -11,7 +11,7 @@ from importlib.util import find_spec
 
 def _exercise(tmp, info):
     from PySide6 import QtCore as C, QtWidgets as W
-    from garage import engine_log, usb, PROFILES
+    from garage import __version__, engine_log, usb, PROFILES
     from garage.library import Library, ROOT, DEFAULT_DB
     from garage.inspection import save_vehicle, vehicle
     from garage.workshop import export_csv
@@ -20,6 +20,8 @@ def _exercise(tmp, info):
     from garage.elm_display import render_session
     from garage_qt.design import THEMES
     from garage_qt.main import Window, PAGES
+    from garage_qt.simulation import CASES
+    from garage_qt.adapter import Waiting
     from garage_qt.preflight import summary
 
     def blocked(*args):
@@ -44,22 +46,136 @@ def _exercise(tmp, info):
     prefs = tmp / "display.ini"
     with closing(Library(path)) as db:
         w = Window(db, prefs)
+        assert w.windowTitle().startswith(f"Garage {__version__} ")
         w.setAttribute(C.Qt.WA_DontShowOnScreen)
         w.resize(1240, 800)
         w.show()
         assert not w.windowIcon().isNull()
+        assert w.page == "home" and not w.demo and w.last is None
+        for profile in PROFILES:
+            w.enter_demo(profile)
+            app.processEvents()
+            assert w.demo.profile == profile and not w.grab().isNull()
+        info["step"] = "diagnosis"
+        w.enter_demo("logan")
+        w.navigate("diag")
+        for tab in ("codes", "values", "systems", "log"):
+            w.active.change(tab)
+            app.processEvents()
+            assert w.active.tab == tab and not w.grab().isNull()
+        a, b = w.active.result.blocks
+        assert (a.address, b.address) == ("7E8", "7E9")
+        assert a.get("010C").value == 1500 and a.get("020C00").value == 2000
+        assert a.issues[0].freeze and not a.issues[1].freeze
+        w.active.change("values", "7E9")
+        assert (
+            w.active.block.get("010D").value == 0
+            and w.active.block.cause.status == "no_frame"
+        )
+        info["diagnostic_tabs"] = 4
+        info["step"] = "history"
+        w.navigate("history")
+        app.processEvents()
+        assert len(w.active.records) >= 5
+        w.active.search.setText("P0301")
+        assert w.active.rows.count() >= 3
+        w.compare()
+        assert "openBefore" in w.sheet.actions
+        w.sheet.reject()
+        info["history"] = True
+        info["step"] = "release"
+        from garage_qt.reports import to_pdf
+        from garage_qt.systems import units
+        from garage_qt.simulation import Endpoint
+        from garage.virtual_config import PanelState
+        from garage.service import Book, parse
+        from PySide6.QtPrintSupport import QPrinter
+
+        assert QPrinter.HighResolution
+
+        def click(key):
+            btn = (
+                w.sheet.actions[key]
+                if w.sheet
+                else w.active.findChild(W.QAbstractButton, key)
+            )
+            assert btn and btn.isEnabled()
+            btn.click()
+            app.processEvents()
+
+        w.navigate("monitor")
+        app.processEvents()
+        assert w.active.chart.samples[300] == 1500
+        click("mark")
+        click("save")
+        event = w.active.timeline.clips[0]
+        assert (event.start, event.end) == (270, 330)
+        w.navigate("care")
+        assert (
+            sum(j.cents for j in w.lab.book.entries(w.demo.vehicle_id).values())
+            == 821000
+        )
+        w.navigate("reports")
+        assert "Для владельца" in w.active.html
+        click("report:shop")
+        assert "Обмен с блоком" in w.active.html
+        to_pdf(tmp / "отчёт.pdf", w.active.html)
+        w.navigate("diag")
+        w.active.change("systems")
+        click("extended")
+        click("doExtended")
+        assert units(w, w.lab.check(w.demo.session))["SRS"]["status"] == "Нет ответа"
+        w.navigate("fw")
+        assert w.active.findChild(W.QComboBox, "fwSelect")
+        w.navigate("assistant")
+        click("ask:P0301")
+        assert "компрессия" in w.chats[w.demo.session][0][1]
+        w.navigate("tune")
+        click("setting:comfort")
+        click("preview")
+        click("apply")
+        assert PanelState(w.config_path, "logan").current["comfort"]
+        assert all(Endpoint(method=m).probe() for m in ("usb", "spp", "ble"))
+        assert w.grab().devicePixelRatio() == w.devicePixelRatioF()
+        info["release"] = True
+        w.navigate("home")
+        info["step"] = "wizard"
+        for case in CASES:
+            w.wizard()
+            w.sheet.sim.setCurrentIndex(list(CASES).index(case))
+            w.sheet.actions["verify"].click()
+            assert isinstance(w.sheet, Waiting)
+            w.sheet.complete()
+            assert w.demo is None
+            if case != "absent":
+                w.sheet.actions["read"].click()
+                w.sheet.complete()
+            app.processEvents()
+            if case in ("noecu", "absent"):
+                assert w.demo is None and w.lab.live is None
+                assert "connect" in w.sheet.actions
+            else:
+                assert w.demo.kind == case and w.active.session_id == w.demo.session
+                assert (w.lab.live is None) == (case == "partial")
+            if w.sheet:
+                w.sheet.reject()
+            app.processEvents()
+        info["wizard_cases"] = len(CASES)
+        w.leave_demo()
+        assert not engine_log.DATABASE.exists()
         for key in PROFILES:
             info["step"] = key
             w.switch(key)
             assert len(w.car.trips()) == 7
-            w.navigate(0)
+            w.navigate("history")
             w.active.example()
             out = w.active.result.toPlainText()
             assert "P0301" in out and "1500" in out and "УЧЕБНЫЕ" in out
-            for i in range(len(PAGES)):
+            for i in PAGES:
                 w.navigate(i)
                 app.processEvents()
                 assert not w.grab().isNull()
+            w.navigate("reports")
             w.active.selectors[1][0].setCurrentIndex(2)
             w.active.select(1)
             for kind in ("owner", "service"):
@@ -73,7 +189,7 @@ def _exercise(tmp, info):
                 w.adapter.port.currentIndex() == -1 and not w.adapter.basic.isEnabled()
             )
             w.adapter.reject()
-            w.navigate(2)
+            w.navigate("monitor")
             for theme in THEMES:
                 w.change_theme(theme)
                 app.processEvents()
@@ -86,18 +202,50 @@ def _exercise(tmp, info):
         info["step"] = "storage"
         save_vehicle("kalina", {"year": "2012"})
         assert not vehicle("logan")
+        from garage import history
+
+        key = history.save_card(name="Проверка EXE", km=101)
+        assert engine_log.migrate() is None
+        assert len(list(engine_log.DATABASE.parent.glob("*-before-v2-*.sqlite3"))) == 1
+        info["migration"] = True
+        Book().save(key, parse("Работа", "2026-12-25", "101", "ТО", "100,99"))
         assert w.close()
         w.deleteLater()
         C.QCoreApplication.sendPostedEvents(None, C.QEvent.DeferredDelete)
     with closing(Library(path)) as db:
         assert vehicle("kalina") == {"year": "2012"}
+        assert history.catalog()[0][key].km == 101
         assert all(db.car(key).snapshots()[0]["seconds"] == 330 for key in PROFILES)
         assert (
             C.QSettings(str(prefs), C.QSettings.IniFormat).value("theme")
             == THEMES[-1].name
         )
+    from shutil import copy2
+    from sqlite3 import Error
+
+    dst = tmp / "Перенос"
+    dst.mkdir()
+    for file in (path, engine_log.DATABASE, tmp / "virtual.sqlite3"):
+        copy2(file, dst / file.name)
+    engine_log.DATABASE = dst / "engine.sqlite3"
+    with closing(Library(dst / path.name)) as moved:
+        assert moved.car("logan").snapshots()[0]["seconds"] == 330
+        assert history.catalog()[0][key].km == 101
+        assert next(iter(Book().entries(key).values())).cents == 10099
+    assert PanelState(dst / "virtual.sqlite3", "logan").current["comfort"]
+    info["moved"] = True
+    bad = tmp / "занято"
+    bad.write_text("test", encoding="utf-8")
+    try:
+        Library(bad / "garage.sqlite3")
+    except (OSError, Error):
+        assert bad.read_text(encoding="utf-8") == "test"
+        info["unavailable"] = True
+    else:
+        raise AssertionError("Ожидался отказ доступа")
     assert "garage_usb" not in sys.modules and "serial" not in sys.modules
     info.update(
+        garage_version=__version__,
         profiles=list(PROFILES),
         pages=len(PAGES),
         themes=len(THEMES),

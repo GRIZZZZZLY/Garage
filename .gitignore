@@ -25,3 +25,5 @@ display.ini
 venv/
 *.pem
 *.key
+garage-vin.key
+*.sqlite3-*

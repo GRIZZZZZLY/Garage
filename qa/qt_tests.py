@@ -116,7 +116,8 @@ class Desktop(previous.Base):
     def test_pages_themes_and_local_examples(self):
         w = self.w
         self.assertEqual(len(THEMES), 3)
-        self.assertEqual(len(PAGES), 7)
+        self.assertEqual(len(PAGES), 10)
+        w.navigate("history")
         for key in ("logan", "kalina"):
             w.switch(key)
             w.active.example()
@@ -127,15 +128,18 @@ class Desktop(previous.Base):
         self.assertIn("Порты не запрашивались", summary())
         for theme in THEMES:
             w.change_theme(theme)
-            for index in range(len(PAGES)):
+            for index in PAGES:
                 w.tabs[index].click()
                 flush()
                 self.assertEqual(w.page, index)
                 self.assertFalse(w.grab().isNull())
                 if sys.platform == "win32":
                     self.assertEqual(w.scroll.horizontalScrollBar().maximum(), 0)
-                    self.assertEqual(w.scroll.verticalScrollBar().maximum(), 0)
-        w.navigate(2)
+                    if index != "home":
+                        self.assertEqual(
+                            w.scroll.verticalScrollBar().maximum(), 0, index
+                        )
+        w.navigate("monitor")
         w.active.smoothing.setChecked(False)
         w.settings.sync()
         reopened = Window(self.db, self.ini)
@@ -147,7 +151,7 @@ class Desktop(previous.Base):
 
     def test_playback_all_frames_and_failures(self):
         w = self.w
-        w.navigate(1)
+        w.navigate("diag")
         for key in ("logan", "kalina"):
             w.switch(key)
             for item in w.car.trips():
@@ -175,12 +179,12 @@ class Desktop(previous.Base):
     def test_compact_size_and_gap_after_loss(self):
         w = self.w
         w.resize(960, 600)
-        for i in range(len(PAGES)):
+        for i in PAGES:
             w.navigate(i)
             flush()
             if sys.platform == "win32":
                 self.assertEqual(w.scroll.horizontalScrollBar().maximum(), 0, i)
-        w.navigate(2)
+        w.navigate("monitor")
         w.choose(next(t["id"] for t in w.car.trips() if t["scenario"] == "timeout"))
         page = w.active
         self.assertEqual(page.chart.gaps[300], "Обрыв связи")
@@ -209,7 +213,7 @@ class Desktop(previous.Base):
 
     def test_axes_hover_click_zoom_and_timer(self):
         w = self.w
-        w.navigate(1)
+        w.navigate("diag")
         flush()
         self.assertEqual([v.text() for v in w.active.values], ["1 500", "76", "45"])
         w.active.plots[0].seek.emit(300)
@@ -256,7 +260,7 @@ class Desktop(previous.Base):
 
     def test_import_snapshot_export_and_virtual(self):
         w = self.w
-        w.navigate(1)
+        w.navigate("diag")
         with patch.object(
             W.QFileDialog,
             "getOpenFileName",
@@ -285,7 +289,7 @@ class Desktop(previous.Base):
 
     def test_service_configuration_and_copies(self):
         w = self.w
-        w.navigate(3)
+        w.navigate("care")
         w.active.km.setText("25000")
         w.active.interval.setText("5000")
         w.active.submit()
@@ -294,7 +298,7 @@ class Desktop(previous.Base):
         with patch("garage_qt.pages.confirm", return_value=True):
             w.active.remove()
             self.assertFalse(w.car.works())
-            w.navigate(4)
+            w.navigate("tune")
             before = w.car.config()
             w.active.backup()
             ctrl = next(iter(w.active.controls.values()))
@@ -315,7 +319,7 @@ class Desktop(previous.Base):
         self.load.assert_not_called()
 
     def test_reports(self):
-        self.w.navigate(6)
+        self.w.navigate("reports")
         page = self.w.active
         page.selectors[1][0].setCurrentIndex(2)
         page.select(1)
@@ -396,6 +400,7 @@ class Desktop(previous.Base):
         self.assertEqual(self.dev.closed, 2)
         self.assertFalse(self.dev.is_open)
         d.reject()
+        self.w.navigate("history")
         page = self.w.active
         self.assertTrue(page.verify.isEnabled())
         review = Review(page, page.selected)

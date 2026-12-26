@@ -5,7 +5,7 @@ import re
 from datetime import date
 from decimal import Decimal
 
-from .engine_log import check_profile, open_log, session_row, session_rows
+from .engine_log import all_sessions, check_profile, open_log, session_row, session_rows
 from .obd import CODES, LIVE, UNITS
 from .pids import KEY_PIDS
 from .usb import UsbError
@@ -191,7 +191,12 @@ def save_review(
     instrument = _text(instrument)
     if not instrument:
         raise UsbError("Укажите название проверенного прибора или программы.")
-    fields = vehicle(profile)
+    fields = (
+        vehicle(profile)
+        if profile
+        and (row is None or "binding" not in row.keys() or row["binding"] == "legacy")
+        else {}
+    )
     if "unsupported_on" in fields:
         raise UsbError(
             "Ответ расходится с отметкой об отсутствии OBD-II. Проверьте карточку машины."
@@ -206,6 +211,8 @@ def save_review(
         day=date.today().isoformat(),
         vehicle=fields,
     )
+    if row is not None and "vehicle_id" in row.keys():
+        proof.update(vehicle_id=row["vehicle_id"], binding=row["binding"])
     matched, summary = evaluate(row, proof)
     with open_log(write=True) as db:
         db.execute(
@@ -217,13 +224,16 @@ def save_review(
 
 
 def _reviews(profile):
-    check_profile(profile)
+    if profile is not None:
+        check_profile(profile)
     with open_log() as db:
         if not _has(db, "inspections"):
             return {}
         return {
             r["session_id"]: r
-            for r in db.execute("SELECT * FROM inspections WHERE profile=?", (profile,))
+            for r in db.execute(
+                "SELECT * FROM inspections WHERE profile IS ?", (profile,)
+            )
         }
 
 
@@ -240,13 +250,27 @@ def _saved(row, review):
         raise UsbError("Не удалось проверить сохранённую сверку.") from None
 
 
+def _same_link(row, proof):
+    if "vehicle_id" not in row.keys():
+        return True
+    return (row["vehicle_id"], row["binding"]) == (
+        proof.get("vehicle_id"),
+        proof.get("binding", "legacy"),
+    )
+
+
 def saved_review(row):
     review = _reviews(row["profile"]).get(row["id"])
-    return _saved(row, review)[0] if review else None
+    if review:
+        proof = _saved(row, review)[0]
+        if _same_link(row, proof):
+            return proof
+    return None
 
 
 def progress(profile, rows):
     reviews = _reviews(profile)
+    rows = [r for r in rows if "binding" not in r.keys() or r["binding"] == "legacy"]
     fields = vehicle(profile)
     if fields.get("unsupported_on"):
         if any(r["status"] in ("ok", "partial") for r in rows):
@@ -272,12 +296,29 @@ def _changes(row, proof, reviews):
     """Ограничиваем сравнение совпадающей карточкой, протоколом и сверенным адресом."""
     address = proof["address"]
     current = eligible(row)[address]
-    for old in session_rows(row["profile"]):
+    # В старом журнале сравнивались только две явно подтверждённые сверки.
+    # После переноса дополнительно требуется одна и та же карточка.
+    modern = "vehicle_id" in row.keys() and (
+        "schema_version" not in row.keys() or row["schema_version"] == 2
+    )
+    if modern and row["vehicle_id"] is None:
+        return "Предыдущей сопоставимой сверки нет."
+    if modern:
+        from .history import check_from_row, compatible
+
+        after = check_from_row(row)
+    rows = (
+        session_rows(row["profile"]) if row["profile"] is not None else all_sessions()
+    )
+    for old in rows:
         if old["id"] >= row["id"] or old["id"] not in reviews:
+            continue
+        if modern and not compatible(check_from_row(old), after, address):
             continue
         past, matched, _ = _saved(old, reviews[old["id"]])
         if (
             not matched
+            or not _same_link(old, past)
             or old["protocol"] != row["protocol"]
             or past["address"] != address
             or past["vehicle"] != proof["vehicle"]
@@ -305,6 +346,11 @@ def review_text(row, *, private=False):
     if not review:
         return "Сверка с прибором не выполнена. Совместимость не подтверждена.", None
     proof, matched, text = _saved(row, review)
+    if not _same_link(row, proof):
+        return (
+            "Привязка изменена. Старая сверка сохранена для исходной записи. Нужна повторная сверка.",
+            None,
+        )
     if private:
         text += "\nИсточник сверки — " + proof["instrument"]
     if matched:
@@ -316,7 +362,7 @@ def mark_exported(row, token):
     with open_log(write=True) as db:
         result = db.execute(
             """UPDATE inspections SET exported=1
-            WHERE session_id=? AND profile=? AND evidence=?""",
+            WHERE session_id=? AND profile IS ? AND evidence=?""",
             (row["id"], row["profile"], token),
         )
         if not result.rowcount:

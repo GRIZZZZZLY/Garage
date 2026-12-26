@@ -16,6 +16,7 @@ from .virtual_elm import FAULTS, simulate
 
 HELP = f"""Garage {__version__} · учебные данные и возможности OBD-II
 
+python -m garage --version
 python -m garage app [--db ФАЙЛ.sqlite3] [--tk]
 python -m garage check
 python -m garage usb list
@@ -27,6 +28,12 @@ python -m garage usb read --profile logan|kalina --port ПОРТ --baud СКОР
 python -m garage usb last --profile logan|kalina
 python -m garage usb export --profile logan|kalina --output ПАПКА
 python -m garage usb replay ЗАПИСЬ.json
+python -m garage history list [--find ТЕКСТ] [--vehicle НОМЕР | --unbound]
+python -m garage history view НОМЕР
+python -m garage history compare ДО ПОСЛЕ --address АДРЕС
+python -m garage history export НОМЕР --output ПАПКА
+python -m garage history migrate
+python -m garage history recover КОПИЯ.sqlite3 --output НОВЫЙ_ФАЙЛ.sqlite3
 python -m garage report А.json Б.json --for owner|service --output ОТЧЁТ.html
     [--at-a СЕКУНДЫ] [--at-b СЕКУНДЫ] [--db ФАЙЛ.sqlite3]
 python -m garage replay ФАЙЛ.json [--at СЕКУНДЫ]
@@ -92,11 +99,31 @@ def _parse_time(values: list[str] | None, flag: str = "--at") -> int | None:
 
 def _arguments(argv: list[str] | None) -> argparse.Namespace:
     parser = Parser(allow_abbrev=False)
+    parser.add_argument("--version", action="version", version=f"Garage {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     desktop = commands.add_parser("app", allow_abbrev=False)
     desktop.add_argument("--db", type=Path)
     desktop.add_argument("--tk", action="store_true")
     commands.add_parser("check", allow_abbrev=False)
+    archive = commands.add_parser("history", allow_abbrev=False)
+    history = archive.add_subparsers(dest="action", required=True)
+    listing = history.add_parser("list", allow_abbrev=False)
+    listing.add_argument("--find", default="")
+    by = listing.add_mutually_exclusive_group()
+    by.add_argument("--vehicle", type=int)
+    by.add_argument("--unbound", action="store_true")
+    history.add_parser("view", allow_abbrev=False).add_argument("number", type=int)
+    compare = history.add_parser("compare", allow_abbrev=False)
+    compare.add_argument("before", type=int)
+    compare.add_argument("after", type=int)
+    compare.add_argument("--address", required=True)
+    history.add_parser("migrate", allow_abbrev=False)
+    recovery = history.add_parser("recover", allow_abbrev=False)
+    recovery.add_argument("backup", type=Path)
+    recovery.add_argument("--output", type=Path, required=True)
+    export = history.add_parser("export", allow_abbrev=False)
+    export.add_argument("number", type=int)
+    export.add_argument("--output", type=Path, required=True)
     usb = commands.add_parser("usb", allow_abbrev=False)
     usb_actions = usb.add_subparsers(dest="action", required=True)
     usb_actions.add_parser("list", allow_abbrev=False)
@@ -104,9 +131,12 @@ def _arguments(argv: list[str] | None) -> argparse.Namespace:
     for action in ("check", "supported", "read", "last", "export"):
         probe = usb_actions.add_parser(action, allow_abbrev=False)
         if action != "check":
-            probe.add_argument(
-                "--profile", choices=tuple(PROFILES), action="append", required=True
-            )
+            group = probe.add_mutually_exclusive_group(required=True)
+            group.add_argument("--profile", choices=tuple(PROFILES), action="append")
+            if action in ("supported", "read"):
+                group.add_argument(
+                    "--unbound", action="store_true", help="Без выбора машины, без VIN"
+                )
         if action in ("check", "supported", "read"):
             probe.add_argument("--port", action="append", required=True)
             probe.add_argument(
@@ -186,8 +216,57 @@ def _report(args: argparse.Namespace) -> str:
     return f"Учебный отчёт сохранён · {AUDIENCES[args.audience]} · {args.output.name}"
 
 
+def _history(args):
+    from . import engine_log, history, log_schema
+    from .usb_report import export_session
+
+    if args.action == "migrate":
+        path = engine_log.migrate()
+        return (
+            "Журнал уже обновлён."
+            if path is None
+            else f"Журнал обновлён. Проверенная копия — {path.name}"
+        )
+    if args.action == "recover":
+        log_schema.recover(args.backup, args.output)
+        return "Восстановленная копия проверена. Оригинал сохранён."
+    if args.action == "list":
+        records = history.catalog()[1]
+        vehicle = (
+            None
+            if args.unbound
+            else args.vehicle
+            if args.vehicle is not None
+            else "all"
+        )
+        return (
+            "\n".join(
+                f"№ {r.session_id} · {r.date} · {r.name} · карточка {r.vehicle_id or '—'} · {r.summary} · {', '.join(r.codes)}"
+                for r in history.filtered(records, args.find, vehicle)
+            )
+            or "Записей не найдено."
+        )
+    if args.action == "compare":
+        return history.comparison_text(
+            history.check_from_row(engine_log.exact_session(args.before)),
+            history.check_from_row(engine_log.exact_session(args.after)),
+            args.address.upper(),
+        )
+    row = engine_log.exact_session(args.number)
+    if args.action == "export":
+        return export_session(row["profile"], args.output, args.number)
+    return history.record_text(row)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
+    if args.command == "history":
+        try:
+            print(_history(args))
+            return 0
+        except (UsbError, ImportError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
     if args.command == "check":
         from .preflight import check_computer
 
@@ -230,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
                     read(
                         args.port[0],
                         int(args.baud[0]),
-                        args.profile[0],
+                        args.profile[0] if args.profile else None,
                         confirmed=args.confirm == 1,
                         vehicle_confirmed=args.confirm_vehicle == 1,
                         **extra,

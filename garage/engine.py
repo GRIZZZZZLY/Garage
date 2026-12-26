@@ -43,7 +43,10 @@ def _now():
 
 @dataclass
 class Session:
-    profile: str
+    profile: str | None = None
+    identify: bool = field(default=False, init=False)
+    match: object = field(default=None, init=False, repr=False)
+    session_id: int | None = field(default=None, init=False)
     started: str = field(default_factory=_now)
     version: str = __version__
     protocol: str | None = None
@@ -53,6 +56,10 @@ class Session:
     events: list[dict] = field(default_factory=list)
     basic: bool = False
     snapshot: Snapshot | None = None
+    duration: int = field(default=0, init=False)
+    trace: list = field(default_factory=list, init=False)
+    marks: list = field(default_factory=list, init=False)
+    capture: object = field(default=None, init=False, repr=False)
 
     def start(self, command):
         self.events.append({"time": _now(), "request": command, "status": "incomplete"})
@@ -62,7 +69,12 @@ class Session:
 
     def details(self):
         return {
-            "kind": "basic" if self.basic else "supported",
+            **({"trace": self.trace, "marks": self.marks} if self.duration else {}),
+            "kind": "monitor"
+            if self.duration
+            else "basic"
+            if self.basic
+            else "supported",
             "events": self.events,
             "reason": self.reason,
         }
@@ -88,8 +100,30 @@ class Session:
         return "ATPC"
 
     def summary(self):
+        if self.duration:
+            from .series import measured, rate, NAMES, PIDS
+
+            summary = [
+                "Мониторинг USB · " + self.started,
+                self.reason or "Запись завершена. Порт закрыт.",
+            ]
+            for p in self.pages:
+                for i, pid in enumerate(PIDS):
+                    if pid in p.pids:
+                        points = measured(self.trace, self.protocol, p.address, pid)
+                        freq = rate(points)
+                        summary.append(
+                            f"{p.address} · {NAMES[i]} · получено {sum(v is not None for t, v in points)} из {len(points)}"
+                            + (f" · {freq:.2f} Гц" if freq else "")
+                        )
+            return "\n".join(summary)
         if self.basic:
-            title = f"{PROFILES[self.profile]} · USB ELM327 · {self.started}\nБазовое чтение"
+            label = (
+                "Проверка автомобиля"
+                if self.match and self.match.token
+                else PROFILES.get(self.profile, "Без привязки")
+            )
+            title = f"{label} · USB ELM327 · {self.started}\nБазовое чтение"
             state = {
                 "ok": "Чтение завершено. Порт закрыт.",
                 "partial": "Не все ответы получены. Порт закрыт.",
@@ -99,9 +133,11 @@ class Session:
                 if self.snapshot
                 else "Показания, коды и стоп-кадр не проверены."
             )
+            if self.match:
+                title += "\n" + self.match.message
             return f"{title}\n{state}\n{body}"
         result = [
-            f"{PROFILES[self.profile]} · USB ELM327 · {self.started}",
+            f"{PROFILES.get(self.profile, 'Без привязки')} · USB ELM327 · {self.started}",
             "Протокол — " + PROTOCOLS.get(self.protocol, "не установлен"),
         ]
         if self.status == "ok":
@@ -206,6 +242,10 @@ def _read(device, session, cancel):
             session.accept(reply=answer[0])
             if session.basic:
                 session.snapshot = Snapshot(code, pages)
+                if session.identify:
+                    from .identity import identify
+
+                    session.match = identify(device, code, cancel)
                 while command := session.snapshot.next_request():
                     reply = _ask(device, session, command, cancel)
                     blocks = session.snapshot.record(command, reply)
@@ -214,13 +254,17 @@ def _read(device, session, cancel):
         expected = {p.address for p in pages if p.more}
         if not expected or None in expected:
             break
+    if session.duration:
+        from .series import acquire
+
+        acquire(device, session, cancel)
     _ok(device, session, "ATPC", cancel)
 
 
 def read_supported(
     selection: Port | str,
     baud: int,
-    profile: str,
+    profile: str | None = None,
     *,
     confirmed: bool = False,
     vehicle_confirmed: bool = False,
@@ -235,7 +279,7 @@ def read_supported(
 def read_basic(
     selection: Port | str,
     baud: int,
-    profile: str,
+    profile: str | None = None,
     *,
     confirmed: bool = False,
     vehicle_confirmed: bool = False,
@@ -250,20 +294,97 @@ def read_basic(
     )
 
 
-def _run(selection, baud, profile, confirmed, vehicle_confirmed, cancel, *, basic):
-    if type(profile) is not str or profile not in PROFILES:
+def read_monitor(
+    selection,
+    baud,
+    *,
+    confirmed=False,
+    vehicle_confirmed=False,
+    monitor_confirmed=False,
+    duration=60,
+    cancel=None,
+    capture=None,
+):
+    if (
+        monitor_confirmed is not True
+        or type(duration) is not int
+        or not 1 <= duration <= 600
+    ):
+        raise UsbError("Подтвердите отдельную запись от 1 до 600 секунд.")
+    return _run(
+        selection,
+        baud,
+        None,
+        confirmed,
+        vehicle_confirmed,
+        cancel,
+        basic=False,
+        duration=duration,
+        return_session=True,
+        capture=capture,
+    )
+
+
+def read_vehicle(
+    selection,
+    baud,
+    *,
+    confirmed=False,
+    vehicle_confirmed=False,
+    basic_confirmed=False,
+    remember=False,
+    cancel=None,
+):
+    """Отдельное согласие на пробу режима 09. Результат не сохраняет исходный VIN."""
+    if basic_confirmed is not True:
+        raise UsbError("Подтвердите чтение двигателя.")
+    return _run(
+        selection,
+        baud,
+        None,
+        confirmed,
+        vehicle_confirmed,
+        cancel,
+        basic=True,
+        identify=remember is True,
+        return_session=True,
+    )
+
+
+def _run(
+    selection,
+    baud,
+    profile,
+    confirmed,
+    vehicle_confirmed,
+    cancel,
+    *,
+    basic,
+    identify=False,
+    return_session=False,
+    duration=0,
+    capture=None,
+):
+    if profile is not None and (type(profile) is not str or profile not in PROFILES):
         raise UsbError("Сначала выберите автомобиль.")
     if vehicle_confirmed is not True:
         raise UsbError("Требуется отдельное подтверждение опроса автомобиля.")
     _validate(selection, baud, confirmed)
     _check_cancel(cancel)
     session = Session(profile, basic=basic)
+    session.duration = duration
+    session.capture = capture
+    session.identify = identify
     with journal(session):
         try:
             with _connection(selection, baud, confirmed, cancel) as device:
                 _read(device, session, cancel)
             partial = (
-                session.snapshot.incomplete if session.basic else session.pages[-1].more
+                any(None in x["values"].values() for x in session.trace)
+                if duration
+                else session.snapshot.incomplete
+                if session.basic
+                else session.pages[-1].more
             )
             session.status = "partial" if partial else "ok"
         except (UsbError, KeyboardInterrupt) as exc:
@@ -282,4 +403,8 @@ def _run(selection, baud, profile, confirmed, vehicle_confirmed, cancel, *, basi
             if isinstance(exc, (CloseError, KeyboardInterrupt)):
                 raise
             raise UsbError(session.summary()) from None
-    return session.summary()
+    if session.match and session.match.vehicle:
+        from .identity import attach
+
+        attach(session.session_id, session.match)
+    return session if return_session else session.summary()

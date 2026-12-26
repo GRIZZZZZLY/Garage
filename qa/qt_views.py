@@ -25,25 +25,27 @@ def render():
 
         def take(name, widget=window):
             flush()
-            path = ROOT / "qa" / ("1.1-" + name + ".png")
+            path = ROOT / "tmp" / "garage-ui" / ("legacy-" + name + ".png")
+            path.parent.mkdir(parents=True, exist_ok=True)
             if not widget.grab().save(str(path)):
                 raise OSError("Не удалось сохранить снимок")
             print(path.name, widget.width(), widget.height())
 
         take("main")
+        window.navigate("history")
         window.active.example()
         take("example")
         window.open_usb()
         take("usb", window.adapter)
         window.adapter.reject()
-        window.navigate(2)
+        window.navigate("monitor")
         for theme, name in zip(THEMES, ("garage", "day", "night")):
             window.change_theme(theme)
             take(name)
         window.change_theme(THEMES[1])
-        window.navigate(1)
+        window.navigate("diag")
         take("diagnostics")
-        window.navigate(6)
+        window.navigate("reports")
         for i, k in enumerate(("pending", "stored")):
             choice, sec = window.active.selectors[i]
             choice.setCurrentIndex(
@@ -54,7 +56,7 @@ def render():
         window.active.refresh()
         take("reports")
         window.change_theme(THEMES[0])
-        window.navigate(2)
+        window.navigate("monitor")
         window.choose(
             next(t["id"] for t in window.car.trips() if t["scenario"] == "timeout")
         )

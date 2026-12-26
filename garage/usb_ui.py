@@ -144,7 +144,7 @@ class UsbDialog:
         self.profile = ttk.Combobox(
             line,
             state="readonly",
-            values=tuple(PROFILES.values()),
+            values=(*PROFILES.values(), "Без профиля"),
             width=20,
             font=font(14),
         )
@@ -212,13 +212,13 @@ class UsbDialog:
 
     def history(self):
         i = self.profile.current()
-        if i >= 0 and not self.busy:
+        if 0 <= i < len(PROFILES) and not self.busy:
             profile = tuple(PROFILES)[i]
             self.run(lambda: last_session(profile), "Открываем журнал USB…")
 
     def save(self):
         i = self.profile.current()
-        if self.busy or i < 0:
+        if self.busy or not 0 <= i < len(PROFILES):
             return
         profile = tuple(PROFILES)[i]
         folder = filedialog.askdirectory(
@@ -236,7 +236,7 @@ class UsbDialog:
         if self.busy or i < 0 or self.verified is None:
             return
         port, baud = self.verified
-        profile = tuple(PROFILES)[i]
+        profile = (*PROFILES, None)[i]
         plan = (
             "один раз запросит список 0100, доступные обороты, температуру и скорость, "
             "коды 03, 07, 0A и стоп-кадр № 0 (режим 02). Стирания ошибок нет."
@@ -250,7 +250,7 @@ class UsbDialog:
         )
         if not messagebox.askyesno(
             "Разрешить обращение к автомобилю?",
-            f"{PROFILES[profile]} · {port.name} · {baud} бит/с\n\n"
+            f"{PROFILES.get(profile, 'Без профиля')} · {port.name} · {baud} бит/с\n\n"
             "Машина стоит, стояночный тормоз включён и владелец согласен?\n\n"
             "Garage повторно проверит адаптер, вернёт его рабочие параметры к стандартным, "
             f"включит поиск протокола OBD-II и {plan} "
@@ -275,9 +275,9 @@ class UsbDialog:
                 cancel=cancel,
                 **extra,
             ),
-            f"{PROFILES[profile]} · {port.name}\nИдёт разовое чтение данных…"
+            f"{PROFILES.get(profile, 'Без профиля')} · {port.name}\nИдёт разовое чтение данных…"
             if basic
-            else f"{PROFILES[profile]} · {port.name}\nИдёт однократное чтение карт поддержки…",
+            else f"{PROFILES.get(profile, 'Без профиля')} · {port.name}\nИдёт однократное чтение карт поддержки…",
             cancel,
         )
 
@@ -293,8 +293,16 @@ class UsbDialog:
             )
         self.profile.config(state="disabled" if self.busy else "readonly")
         chosen = self.profile.current() >= 0 and not self.busy
-        self.last.config(state="normal" if chosen else "disabled")
-        self.export.config(state="normal" if chosen else "disabled")
+        self.last.config(
+            state="normal"
+            if chosen and self.profile.current() < len(PROFILES)
+            else "disabled"
+        )
+        self.export.config(
+            state="normal"
+            if chosen and self.profile.current() < len(PROFILES)
+            else "disabled"
+        )
         ready = chosen and self.verified is not None
         self.read.config(state="normal" if ready else "disabled")
         self.basic.config(

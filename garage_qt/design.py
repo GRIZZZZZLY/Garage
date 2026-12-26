@@ -1,105 +1,103 @@
-"""Палитры, пиктограммы и общие элементы окон Garage."""
+"""Палитры, шрифты и пиктограммы настольного интерфейса Garage."""
 
+import json
 from dataclasses import dataclass
+from functools import lru_cache
+
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from PySide6.QtSvg import QSvgRenderer
+from garage.paths import ROOT
+
+ASSETS = ROOT / "garage-plan" / "assets"
+TOKENS = json.loads((ASSETS / "tokens.json").read_text(encoding="utf-8"))
+ICONS = json.loads((ASSETS / "icons.json").read_text(encoding="utf-8"))
 
 
 @dataclass(frozen=True)
 class Theme:
     name: str
     bg: str
-    panel: str
-    raised: str
-    border: str
+    rail: str
+    card: str
+    soft: str
+    field: str
+    stroke: str
+    rule: str
     text: str
-    muted: str
-    accent: str
-    contrast: str
-    colors: tuple
-    nav: str
-    warning: str
+    sub: str
+    faint: str
+    amber: str
+    mint: str
+    sky: str
+    hot: str
+    violet: str
+    btn: str
+    contrast: str = "#211906"
+
+    # Прежние страницы и графики обращаются к этим именам.
+    panel = property(lambda p: p.card)
+    raised = property(lambda p: p.soft)
+    border = property(lambda p: p.stroke)
+    muted = property(lambda p: p.sub)
+    accent = property(lambda p: p.amber)
+    colors = property(lambda p: (p.amber, p.mint, p.sky, p.violet))
+    nav = property(lambda p: p.rail)
+    warning = property(lambda p: p.hot)
 
 
-THEMES = (
-    Theme(
-        "Гараж",
-        "#151719",
-        "#202326",
-        "#2b3034",
-        "#383e43",
-        "#f3f4f4",
-        "#abb4bc",
-        "#ffc353",
-        "#201a0e",
-        ("#ffc353", "#ff896e", "#67c8f6"),
-        "#101214",
-        "#ff9877",
-    ),
-    Theme(
-        "Дневная",
-        "#eef2f6",
-        "#ffffff",
-        "#e9eff7",
-        "#d7e0ea",
-        "#142641",
-        "#526880",
-        "#1b61d1",
-        "#ffffff",
-        ("#1965db", "#c5522e", "#008577"),
-        "#132843",
-        "#b44420",
-    ),
-    Theme(
-        "Ночная трасса",
-        "#0b1020",
-        "#121c32",
-        "#1e2d48",
-        "#2e405b",
-        "#f1f5ff",
-        "#a1b4d2",
-        "#5be5df",
-        "#062229",
-        ("#5be5df", "#ffa887", "#b296ff"),
-        "#080c19",
-        "#ffac91",
-    ),
+THEMES = tuple(
+    Theme(name, **TOKENS["themes"][key])
+    for key, name in (("dark", "Гараж"), ("day", "Дневная"), ("night", "Ночная трасса"))
 )
-PATHS = {
-    "garage": "M2 10 L12 3 22 10 V21 H2 Z M6 21 V11 H18 V21 M6 14H18 M6 17H18",
-    "inspect": "M3 20V4H16V9 M7 9h5 M7 13h3 M7 17h3 M3 20h8 M13 16l3 3 6-7",
-    "engine": "M2 9v8 M2 13h3 M5 9h3l2-3h6l2 3h2v3h2v6h-3l-2 2H9l-3-3H5Z M10 3h6 M13 3v3",
-    "plot": "M2 20V4 M2 20H22 M5 15l4-6 4 3 7-8",
-    "tool": "M20 3l-4 4 1 3 3 1 3-4c1 6-3 9-8 8l-7 7-5-5 7-7C9 5 14 1 20 3Z",
-    "sliders": "M3 6h4m4 0h10 M3 12h10m4 0h4 M3 18h6m4 0h8 M7 4h4v4H7Z M13 10h4v4h-4Z M9 16h4v4H9Z",
-    "chip": "M5 5h14v14H5Z M9 9h6v6H9Z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3",
-    "report": "M5 2h10l4 4v16H5Z M14 2v5h5 M9 11h6m-6 4h6m-6 4h4",
-    "usb": "M7 3v5m10-5v5M5 8h14v4a7 7 0 0 1-14 0Z M12 19v3",
-    "speed": "M4 19a10 10 0 1 1 16 0H4 M12 15l5-7 M5 12h2 M8 7l1 2 M12 5v2",
-    "temp": "M9 14V5a3 3 0 1 1 6 0v9a5 5 0 1 1-6 0Z M12 10v8 M18 6h3m-3 4h2",
-    "rpm": "M2 13h5l3-9 4 16 3-10 2 3h3",
-    "file": "M2 6h7l3 3h9v12H2Z M3 12h17",
-    "save": "M3 3h14l4 4v14H3Z M8 3v6h8V3 M7 21v-8h10v8",
-    "car": "M3 12l3-6h12l3 6v7H3Z M3 12h18 M6 16h2m8 0h2 M5 19v2m14-2v2",
-    "play": "M6 4l13 8-13 8Z",
-    "pause": "M8 5v14 M16 5v14",
-    "clock": "M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20 M12 6v6l4 2",
-}
+
+
+@lru_cache(maxsize=1)
+def register_fonts():
+    for weight in (400, 700):
+        path = ASSETS / "fonts" / f"Inter-{weight}.ttf"
+        index = G.QFontDatabase.addApplicationFont(str(path))
+        if index < 0 or "Inter" not in G.QFontDatabase.applicationFontFamilies(index):
+            raise ValueError(f"Не удалось загрузить {path.name}")
+        if G.QFontInfo(font(14, weight == 700)).family() != "Inter":
+            raise ValueError("Шрифт Inter недоступен")
+
+
+@lru_cache(maxsize=128)
+def font(size, bold=False, spacing=0):
+    f = G.QFont(["Inter", "Segoe UI"])
+    f.setPixelSize(round(size))
+    f.setBold(bold)
+    f.setHintingPreference(G.QFont.PreferNoHinting)
+    f.setLetterSpacing(G.QFont.AbsoluteSpacing, spacing)
+    f.setFeature(G.QFont.Tag("tnum"), 1)
+    return f
+
+
+@lru_cache(maxsize=384)
+def glyph(name, color, size, dpr):
+    paths = {"plot": "pulse", "inspect": "list", "engine": "diag"}
+    d = ICONS[paths.get(name, name)]
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{d["viewBox"]}">'
+        f'<path d="{d["d"]}" stroke="{color}" stroke-width="{d["strokeWidth"]}" '
+        f'stroke-linecap="{d["cap"]}" stroke-linejoin="{d["join"]}" fill="{d["fill"]}"/></svg>'
+    )
+    px = round(size * dpr)
+    pix = G.QPixmap(px, px)
+    pix.fill(C.Qt.transparent)
+    with G.QPainter(pix) as painter:
+        QSvgRenderer(svg.encode()).render(painter)
+    pix.setDevicePixelRatio(dpr)
+    return pix
 
 
 def icon(key, color):
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="{PATHS[key]}" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
-    pix = G.QPixmap(72, 72)
-    pix.fill(C.Qt.transparent)
-    painter = G.QPainter(pix)
-    QSvgRenderer(svg.encode()).render(painter)
-    painter.end()
-    return G.QIcon(pix)
+    return G.QIcon(glyph(key, color, 72, 1))
 
 
 def style(p):
     return f"""
-    QWidget {{font: 14px "Segoe UI";color:{p.text};}}
+    QWidget {{font: 14px "Inter";color:{p.text};}}
     QMainWindow,QDialog,QMessageBox, QWidget#base,QScrollArea {{ background:{p.bg};border:0; }}
     QLabel {{background:transparent; border:none;}}
     QLabel#title {{font-size:26px;font-weight:700;}}
@@ -109,31 +107,23 @@ def style(p):
     QLabel#eyebrow {{color:{p.muted};font-size:11px;font-weight:700;letter-spacing:1px;}}
     QLabel#badge {{color:{p.accent};font-size:12px;background:{p.raised};padding:6px 11px;border-radius:6px;font-weight:600;}}
     QLabel#warn {{color:{p.warning};}}
-    QFrame#card,QFrame#selected {{background:{p.panel};border:1px solid {p.border};border-radius:12px;}}
+    QFrame#card,QFrame#selected {{background:{p.panel};border:1px solid {p.border};border-radius:17px;}}
     QFrame#selected {{border-color:{p.accent};}}
-    QFrame#rail {{background:{p.nav};border:0;}}
-    QLabel#brand {{font-size:26px;font-weight:750;color:#ffffff;}}
-    QLabel#railtext {{font-size:11px;letter-spacing:1px;font-weight:600;color:#9aa8bb;}}
     QPushButton,QComboBox,QLineEdit,QSpinBox,QDateEdit {{
         background:{p.raised};border:1px solid {p.border};border-radius:7px;padding:7px 11px;min-height:18px;}}
     QPushButton {{font-size:13px;font-weight:600;}}
     QPushButton:hover,QComboBox:hover,QPushButton:focus,QLineEdit:focus,QComboBox:focus {{border-color:{p.accent};}}
     QPushButton:pressed {{background:{p.border};}}
-    QPushButton#primary, QPushButton:checked {{background:{p.accent};color:{p.contrast};border:1px solid {p.accent};}}
+    QPushButton#primary, QPushButton:checked {{background:{p.btn};color:{p.contrast};border:1px solid {p.accent};}}
     QPushButton#primary:hover,QPushButton:checked:hover {{border-color:{p.text};}}
     QPushButton:disabled,QPushButton#primary:disabled,QComboBox:disabled {{color:{p.muted}; background:{p.bg}; border:1px solid {p.border};}}
-    QPushButton#nav,QPushButton#profile {{text-align:left;color:#c1cbd9;background:transparent;border:0;padding:10px 12px;font-size:14px;}}
-    QPushButton#profile {{font-size:13px;}}
-    QPushButton#nav:hover,QPushButton#profile:hover {{background:#344150;}}
-    QPushButton#nav:checked {{background:{p.accent};color:{p.contrast};}}
-    QPushButton#profile:checked {{background:rgba(255,255,255,24);color:#ffffff;border:1px solid #536274;}}
     QMenu {{background:{p.panel};color:{p.text};border:1px solid {p.border};padding:4px;}}
     QMenu::item {{padding:7px 25px;}}
     QMenu::item:selected {{background:{p.raised};}}
     QComboBox {{padding-right:22px;}}
     QComboBox::drop-down {{width:22px;border:none;}}
     QAbstractItemView,QPlainTextEdit,QTextBrowser {{background:{p.panel};color:{p.text};border:1px solid {p.border};
-        border-radius:7px;selection-background-color:{p.accent};selection-color:{p.contrast};}}
+        border-radius:7px;selection-background-color:{p.btn};selection-color:{p.contrast};}}
     QComboBox QAbstractItemView {{padding:5px;min-width:180px;}}
     QPlainTextEdit,QTextBrowser {{padding:10px;}}
     QTableWidget {{gridline-color:{p.border};alternate-background-color:{p.raised};}}

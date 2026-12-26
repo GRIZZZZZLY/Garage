@@ -8,7 +8,8 @@ from tkinter import filedialog, messagebox, ttk
 
 from . import PROFILES
 from .inspection_text import SAMPLES, STEPS, session_title as _title
-from .engine_log import session_rows
+from .engine_log import session_rows, all_sessions, session_name
+from .history import record_text
 from .inspection import (
     FIELDS,
     eligible,
@@ -84,6 +85,7 @@ class Inspections:
         self.profile = app.car.profile
         self.name = PROFILES[self.profile]
         self.cards = {}
+        self.whole_log = False
         self.selected = None
         self.rows = []
         cards = row(body)
@@ -127,6 +129,8 @@ class Inspections:
         self.verify = button(line, "Сверить", self.verify_record)
         self.verify.pack(side="right", padx=(6, 0))
         button(line, "Журнал", self.refresh).pack(side="right", padx=(6, 0))
+        self.all_button = button(line, "Все машины", self.toggle_log)
+        self.all_button.pack(side="right", padx=(6, 0))
         frame = row(area)
         scroll = ttk.Scrollbar(frame)
         scroll.pack(side="right", fill="y")
@@ -203,6 +207,11 @@ class Inspections:
         self.result.config(state="disabled")
         self.result.yview_moveto(0)
 
+    def toggle_log(self):
+        self.whole_log = not self.whole_log
+        self.all_button.config(text="По профилю" if self.whole_log else "Все машины")
+        self.refresh()
+
     def refresh(self, number=None):
         self.rows = []
         self.app.status.config(
@@ -222,12 +231,19 @@ class Inspections:
                 card.config(text="Журнал недоступен", fg=WARN)
                 if profile == self.profile:
                     error = str(exc)
+        if self.whole_log and not error:
+            self.rows = all_sessions()
         self.select.config(
-            values=[_title(r) for r in self.rows],
+            values=[
+                (session_name(r) + " · " if self.whole_log else "") + _title(r)
+                for r in self.rows
+            ],
             state="readonly" if self.rows else "disabled",
         )
         if error:
             self.display(self.name, error)
+        elif number is not None and not any(r["id"] == number for r in self.rows):
+            self.display("Проверка недоступна", "Этой записи нет в журнале.")
         elif self.rows:
             i = next((i for i, r in enumerate(self.rows) if r["id"] == number), 0)
             self.select.current(i)
@@ -246,7 +262,9 @@ class Inspections:
         record = self.rows[index]
         review, _ = review_text(record, private=True)
         self.display(
-            f"{self.name}  ·  Журнал USB", record["summary"] + "\n\n" + review, record
+            f"{session_name(record)}  ·  Журнал USB",
+            record_text(record) + "\n\n" + review,
+            record,
         )
 
     def example(self):
@@ -263,7 +281,7 @@ class Inspections:
         )
         if path:
             self.display(
-                "Запись из файла  ·  " + self.name,
+                "Запись из файла",
                 replay(Path(path), profile=self.profile),
             )
 
@@ -344,23 +362,24 @@ class Inspections:
         folder = filedialog.askdirectory(
             parent=self.app.root,
             mustexist=True,
-            title=self.name + " · Выберите папку для отчёта и записи",
+            title=session_name(self.selected) + " · Выберите папку для отчёта и записи",
         )
         if folder:
             number = self.selected["id"]
-            message = export_session(self.profile, Path(folder), number)
+            message = export_session(self.selected["profile"], Path(folder), number)
             self.refresh(number)
-            messagebox.showinfo("Garage · " + self.name, message, parent=self.app.root)
+            messagebox.showinfo("Garage", message, parent=self.app.root)
 
 
 class ReviewDialog:
     def __init__(self, page, record):
         self.page = page
         self.number = record["id"]
+        self.profile = record["profile"]
         self.possible = eligible(record)
         self.previous = saved_review(record) or {}
         self.win = win = _dialog(
-            page.app.root, f"{page.name} · Сверка сеанса № {self.number}"
+            page.app.root, f"{session_name(record)} · Сверка сеанса № {self.number}"
         )
         label(
             win,
@@ -481,7 +500,7 @@ class ReviewDialog:
             return
         try:
             _, summary = save_review(
-                self.page.profile,
+                self.profile,
                 self.number,
                 address=self.address.get(),
                 pid=self.queries[self.pid.current()],

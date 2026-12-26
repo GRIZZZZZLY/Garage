@@ -8,8 +8,17 @@ from garage.display import UNITS
 from garage.report import _measurement
 from garage.workshop import clock, number, segments
 
-LABELS = ("Обороты двигателя", "Температура ОЖ", "Скорость")
-UNITS_LIST = tuple(UNITS.values())
+LABELS = (
+    "Обороты двигателя",
+    "Температура ОЖ",
+    "Скорость",
+    "Напряжение ЭБУ",
+    "Краткосрочная коррекция",
+    "Долгосрочная коррекция",
+    "Нагрузка",
+    "Температура воздуха на впуске",
+)
+UNITS_LIST = (*UNITS.values(), "В", "%", "%", "%", "°C")
 
 
 def scale(values):
@@ -24,9 +33,9 @@ def scale(values):
     return [step * i for i in range(start, end + 1)]
 
 
-def interpolate(part, smooth=True):
+def interpolate(part, smooth=True, step=10):
     """Монотонная кубическая интерполяция для равного шага, без новых экстремумов."""
-    x = [i * 10 for i, _ in part]
+    x = [i * step for i, _ in part]
     y = [v for _, v in part]
     if not smooth or len(y) < 3:
         return x, y
@@ -39,13 +48,85 @@ def interpolate(part, smooth=True):
     for i, delta in enumerate(slopes):
         for j in range(16):
             t = j / 16
-            xs.append(x[i] + 10 * t)
+            xs.append(x[i] + step * t)
             ys.append(
                 y[i]
                 + t * t * (3 - 2 * t) * delta
                 + t * (1 - t) * ((1 - t) * tangent[i] - t * tangent[i + 1])
             )
     return xs + [x[-1]], ys + [y[-1]]
+
+
+class Overlay:
+    """Общая временная шкала. Правая ось подписана в исходных единицах."""
+
+    def __init__(self, primary, metric, samples):
+        self.samples = samples
+        self.metric_index = metric
+        self.chart = primary
+        self.color = primary.theme.colors[metric % 4]
+        if self.color == primary.color:
+            self.color = primary.theme.colors[(metric + 1) % 4]
+        plot = primary.getPlotItem()
+        plot.showAxis("right")
+        self.axis = plot.getAxis("right")
+        self.axis.setTextPen(pg.mkPen(self.color))
+        self.axis.setPen(pg.mkPen(primary.theme.stroke))
+        self.axis.setLabel(
+            LABELS[metric] + ", " + UNITS_LIST[metric],
+            color=self.color,
+            **{"font-size": "12px"},
+        )
+        self.curve = pg.PlotDataItem(
+            pen=pg.mkPen(self.color, width=2, style=C.Qt.DashLine),
+            antialias=True,
+            connect="finite",
+        )
+        self.marker = pg.ScatterPlotItem(
+            size=9, pen=pg.mkPen(primary.theme.panel, width=2), brush=self.color
+        )
+        for obj in (self.curve, self.marker):
+            plot.addItem(obj, ignoreBounds=True)
+            obj.setZValue(2)
+
+    def update(self, start, end, pos):
+        window = self.samples[start : end + 1]
+        valid = [x for x in window if x is not None]
+        if not valid:
+            self.axis.setTicks([[]])
+            self.curve.setData([], [])
+            self.marker.setData([], [])
+            return
+        a, b = min(valid), max(valid)
+        if a == b:
+            a, b = a - 1, b + 1
+        low, high = self.chart.ticks[0], self.chart.ticks[-1]
+
+        def convert(v):
+            return low + (v - a) * (high - low) / (b - a)
+
+        self.axis.setTicks(
+            [
+                [
+                    (low + (high - low) * i / 4, number(round(a + (b - a) * i / 4, 2)))
+                    for i in range(5)
+                ]
+            ]
+        )
+        xs, ys = [], []
+        for part in segments(window):
+            x, y = interpolate(part, self.chart.smooth, 1)
+            if xs:
+                xs.append(start + x[0])
+                ys.append(float("nan"))
+            xs.extend(start + t for t in x)
+            ys.extend(convert(v) for v in y)
+        self.curve.setData(xs, ys)
+        current = self.samples[pos]
+        self.marker.setData(
+            [] if current is None else [pos],
+            [] if current is None else [convert(current)],
+        )
 
 
 class Chart(pg.PlotWidget):
@@ -55,14 +136,19 @@ class Chart(pg.PlotWidget):
     def sizeHint(self):
         return C.QSize(180, 115 if getattr(self, "small", False) else 254)
 
-    def __init__(self, theme, values, metric, *, small=False, smooth=True, gaps=None):
+    def __init__(
+        self, theme, values, metric, *, small=False, smooth=True, gaps=None, step=10
+    ):
         super().__init__(background=theme.panel)
         self.theme = theme
-        self.values = values
+        self.step = step
+        self.samples = values
+        # Обзор в прежнем десятисекундном разрешении остаётся доступен.
+        self.values = values[::10] if step == 1 else values
         self.gaps = gaps or {}
         self.metric_index = metric
         self.small = small
-        self.color = theme.colors[metric]
+        self.color = theme.colors[metric % 4]
         self.unit = UNITS_LIST[metric]
         self.ticks = scale(values)
         self.begin, self.end = 0, 600
@@ -137,6 +223,15 @@ class Chart(pg.PlotWidget):
             border=pg.mkPen(theme.border),
         )
         self.hint.setZValue(6)
+        self.point_label = None
+        if self.step == 1:
+            self.point_label = pg.TextItem(
+                color=theme.text,
+                fill=pg.mkBrush(theme.raised),
+                border=pg.mkPen(theme.border),
+            )
+            self.point_label.setZValue(5)
+            p.addItem(self.point_label, ignoreBounds=True)
         self.hair = pg.InfiniteLine(angle=90, pen=pg.mkPen(self.color, width=1))
         self.hair.setZValue(5)
         for obj in (self.time_line, self.marker, self.hair, self.hint):
@@ -152,12 +247,13 @@ class Chart(pg.PlotWidget):
         self.set_span(0, 600)
 
     def draw_series(self, smooth):
+        self.smooth = smooth
         p = self.getPlotItem()
         for item in self.parts:
             p.removeItem(item)
         self.parts.clear()
-        for part in segments(self.values):
-            x, y = interpolate(part, smooth)
+        for part in segments(self.samples):
+            x, y = interpolate(part, smooth, self.step)
             shade = G.QLinearGradient(0, self.ticks[0], 0, self.ticks[-1])
             for fraction, alpha in ((0, 3), (1, 65)):
                 color = G.QColor(self.color)
@@ -174,15 +270,43 @@ class Chart(pg.PlotWidget):
                 )
                 self.parts.append(curve)
             if not self.small or len(x) == 1:
+                # На секундном графике отмечаем границы каждого разрыва и ряда.
+                points = (
+                    (part[0], part[-1]) if self.step == 1 and len(part) > 1 else part
+                )
                 dots = pg.ScatterPlotItem(
-                    [i * 10 for i, _ in part],
-                    [v for _, v in part],
+                    [i * self.step for i, _ in points],
+                    [v for _, v in points],
                     size=5,
                     pen=pg.mkPen(self.theme.panel, width=0.7),
                     brush=self.color,
                 )
                 p.addItem(dots)
                 self.parts.append(dots)
+
+    def recolor(self, theme):
+        """Меняем кисти без сброса времени, масштаба и таймера."""
+        self.theme = theme
+        self.color = theme.colors[self.metric_index % 4]
+        self.setBackground(theme.panel)
+        for side in ("left", "bottom"):
+            axis = self.getAxis(side)
+            axis.setPen(pg.mkPen(theme.border))
+            axis.setTextPen(pg.mkPen(theme.muted))
+            if axis.labelText:
+                axis.setLabel(
+                    axis.labelText, color=theme.muted, **{"font-size": "12px"}
+                )
+        self.time_line.setPen(pg.mkPen(theme.muted, width=1, style=C.Qt.DashLine))
+        self.hair.setPen(pg.mkPen(self.color, width=1))
+        self.marker.setBrush(self.color)
+        self.marker.setPen(pg.mkPen(theme.panel, width=2))
+        self.hint.setColor(theme.text)
+        self.hint.fill = pg.mkBrush(theme.raised)
+        self.hint.border = pg.mkPen(theme.border)
+        if self.empty is not None:
+            self.empty.setColor(theme.muted)
+        self.draw_series(self.smooth)
 
     def set_span(self, start, end):
         span = max(30, min(600, end - start))
@@ -193,7 +317,7 @@ class Chart(pg.PlotWidget):
         self.getPlotItem().setXRange(self.begin, self.end, padding=0.008)
         every = next(
             i
-            for i in (10, 20, 30, 60, 120, 300, 600)
+            for i in (10, 15, 20, 30, 60, 120, 300, 600)
             if span / i <= (2 if self.small else 8)
         )
         ticks = [
@@ -216,8 +340,23 @@ class Chart(pg.PlotWidget):
         if not self.begin <= sec <= self.end:
             span = self.end - self.begin
             self.set_span(sec - span / 2, sec + span / 2)
-        value = self.values[sec // 10]
+        value = self.samples[sec // self.step]
         self.time_line.setValue(sec)
+        if self.point_label:
+            self.point_label.setVisible(value is not None)
+            if value is not None:
+                dx = (sec - self.begin) / (self.end - self.begin)
+                self.point_label.setAnchor(
+                    (
+                        max(0, min(1, (dx - 0.1) / 0.8)),
+                        1.45
+                        if value
+                        < self.ticks[0] + 0.7 * (self.ticks[-1] - self.ticks[0])
+                        else -0.45,
+                    )
+                )
+                self.point_label.setText(f"  {_measurement(value)} {self.unit}  ")
+                self.point_label.setPos(sec, value)
         self.marker.setData(
             [] if value is None else [sec], [] if value is None else [value]
         )
@@ -228,7 +367,9 @@ class Chart(pg.PlotWidget):
         if not rect.contains(point):
             return None
         sec = self.vb.mapSceneToView(point).x()
-        return int(max(0, min(60, round(sec / 10)))) * 10
+        return (
+            int(max(0, min(len(self.samples) - 1, round(sec / self.step)))) * self.step
+        )
 
     def hide_hover(self):
         self.hint.hide()
@@ -241,7 +382,7 @@ class Chart(pg.PlotWidget):
             return
         if self.dragging:
             self.seek.emit(sec)
-        v = self.values[sec // 10]
+        v = self.samples[sec // self.step]
         val = (
             self.gaps.get(sec, "Нет данных")
             if v is None
@@ -272,7 +413,7 @@ class Chart(pg.PlotWidget):
 
     def wheelEvent(self, e):
         pos = self.nearest(e.position())
-        if self.small or pos is None:
+        if self.small or self.step == 1 or pos is None:
             e.ignore()
             return
         self.zoom(0.67 if e.angleDelta().y() > 0 else 1.5, pos)

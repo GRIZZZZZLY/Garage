@@ -64,11 +64,25 @@ def check(path):
         name.startswith("api-ms-win-") for name in names
     )
     modules = archive.open_embedded_archive("PYZ.pyz").toc
+    assert not any(Path(n).stem.startswith(("sedan", "hatch")) for n in names)
+    assert "The Inter Project Authors" in archive.extract(names["NOTICE.txt"]).decode(
+        "utf-8"
+    )
+    assert not any(
+        n.startswith("garage-plan/") and not n.startswith("garage-plan/assets/")
+        for n in names
+    )
     assert {
         "garage_usb",
         "garage.engine",
         "garage.engine_log",
         "garage_qt.main",
+        "garage_qt.overview",
+        "garage_qt.vehicle",
+        "garage_qt.adapter",
+        "garage_qt.simulation",
+        "garage_qt.dialogs",
+        "garage_qt.preferences",
         "garage_qt.plots",
         "garage.virtual_elm",
         "garage.report_html",
@@ -76,6 +90,9 @@ def check(path):
         "serial.tools.list_ports_windows",
     } <= modules.keys()
     print("Совпали 14 поездок, 4 настройки, 2 примера OBD-II, лицензия и значок.")
+    print(
+        "Сверены Inter и OFL, палитры, иконки, три размера адаптера и модуль контуров машин."
+    )
     print("Встроенные модули Windows и pySerial есть, личных баз и настроек нет.")
     print(path.name, path.stat().st_size, "байт")
     print("SHA-256", hashlib.sha256(path.read_bytes()).hexdigest())

@@ -1,0 +1,197 @@
+"""Предпросмотр, печать и обмен. Один документ используется для трёх представлений."""
+
+from PySide6 import QtGui as G, QtWidgets as W, QtCore as C
+from garage import brief, history, engine_log
+from garage.usb_report import session_data
+from garage.usb import UsbError
+from garage.pids import PROTOCOLS
+from .design import CheckBox
+from .widgets import Button
+from .dialogs import select, paragraph
+from .section import page, buttons, save_file, tabs
+from .exchange import export_json, open_session
+
+
+def to_pdf(path, html):
+    writer = G.QPdfWriter(str(path))
+    writer.setPageSize(G.QPageSize(G.QPageSize.A4))
+    writer.setResolution(150)
+    doc = G.QTextDocument()
+    doc.setHtml(html)
+    doc.print_(writer)
+    del writer
+    if not path.exists() or path.stat().st_size < 500:
+        raise UsbError("Не удалось подготовить PDF.")
+
+
+def pair(win, item, records):
+    sid, address = win.pairs.get(item.session_id, (None, None))
+    address = address or item.result.blocks[0].address
+    choices = [r for r in records if history.compatible(r, item, address)]
+    return next(
+        (r for r in choices if r.session_id == sid),
+        max(choices, key=lambda x: x.time, default=None),
+    ), address
+
+
+def reports(win, cards, records, book, target):
+    choices = {r.session_id: r for r in records if r.result}
+    root = page(
+        win,
+        "Отчёты",
+        "Автономная копия выбранной проверки",
+        Button("importSession", "Открыть JSON", "folder", lambda: open_session(win)),
+        Button("saveReport", "Сохранить HTML", "save", lambda: html(), mode="prime"),
+    )
+    if not choices or (target is not None and target not in choices):
+        root.body.addWidget(
+            paragraph("Нет проверок с полученными показаниями или кодами.")
+        )
+        root.body.itemAt(0).layout().itemAt(2).widget().setEnabled(False)
+        return root
+    current = target if target in choices else next(iter(choices))
+    choice = select(
+        "reportSelect",
+        {sid: r.name + " · " + r.display_date for sid, r in choices.items()},
+        current,
+        "Проверка",
+    )
+    shop = win.shop
+    from .section import panel
+
+    controls = panel(win, root, None, True)
+    controls.setSpacing(16)
+    area = W.QTextBrowser()
+    area.setObjectName("report")
+    area.setOpenExternalLinks(False)
+    area.setOpenLinks(False)
+    area.setStyleSheet(
+        "QTextBrowser{background:#ffffff;color:#14202e;border-radius:12px;padding:12px;}"
+    )
+    area.setTextInteractionFlags(
+        C.Qt.TextSelectableByMouse | C.Qt.TextSelectableByKeyboard
+    )
+    area.setVerticalScrollBarPolicy(C.Qt.ScrollBarAlwaysOff)
+    area.setHorizontalScrollBarPolicy(C.Qt.ScrollBarAlwaysOff)
+    area.document().documentLayout().documentSizeChanged.connect(
+        lambda size: area.setFixedHeight(max(320, int(size.height()) + 38))
+    )
+    notes = CheckBox("Заметки")
+    notes.setObjectName("incNotes")
+    care = CheckBox("Обслуживание")
+    care.setObjectName("incService")
+    warning = paragraph(
+        "Проверьте личные сведения в заметках перед отправкой.", height=24
+    )
+
+    def refresh():
+        item = choices[choice.currentData()]
+        root.session_id = item.session_id
+        win.target_sid = item.session_id
+        before, address = pair(win, item, records)
+        works = (
+            [
+                j
+                for j in book.entries(item.vehicle_id).values()
+                if item.time and j.day <= item.started[:10]
+            ]
+            if care.isChecked()
+            else []
+        )
+        root.html = brief.report(
+            item, win.shop, notes.isChecked(), works, before, address
+        )
+        warning.setText(
+            (
+                "Часть ответов не получена. Некоторые группы не прочитаны. "
+                if item.status != "ok"
+                else ""
+            )
+            + PROTOCOLS.get(item.protocol, "")
+            + " · Проверьте личные сведения перед отправкой."
+        )
+        area.setHtml(root.html)
+        area.verticalScrollBar().setValue(0)
+
+    def switch(mode):
+        win.shop = mode
+        for button, active in ((owner, not mode), (service, mode)):
+            button.mode = "plain" if active else "ghost"
+            button.update()
+        refresh()
+
+    def html():
+        data = root.html
+        save_file(win, "Garage.html", lambda p: p.write_text(data, encoding="utf-8"))
+
+    def printer():
+        from PySide6.QtPrintSupport import QPrinter, QPrintDialog
+
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setPageSize(G.QPageSize(G.QPageSize.A4))
+        if QPrintDialog(printer, win).exec() == W.QDialog.Accepted:
+            area.document().print_(printer)
+
+    def export():
+        item = choices[choice.currentData()]
+        if win.in_demo:
+            from .exchange import training_document
+
+            doc = training_document(win.lab.record(item.session_id).kind)
+        else:
+            try:
+                doc = session_data(engine_log.exact_session(item.session_id))
+            except UsbError as exc:
+                win.notify(str(exc))
+                return
+        save_file(win, "record.json", lambda path: export_json(path, doc))
+
+    owner = Button(
+        "report:owner",
+        "Для владельца",
+        "",
+        lambda: switch(False),
+        mode="ghost" if shop else "plain",
+        height=37,
+        width=130,
+    )
+    service = Button(
+        "report:shop",
+        "Для сервиса",
+        "",
+        lambda: switch(True),
+        mode="plain" if shop else "ghost",
+        height=37,
+        width=111,
+    )
+    controls.addLayout(
+        buttons(win, tabs(win, owner, service), None, notes, care, limit=730)
+    )
+    controls.addWidget(choice)
+    warning.setMinimumHeight(20)
+    root.body.addWidget(warning)
+    from .design import row
+
+    paper = row(area)
+    if win.metrics.inner > 970:
+        paper.setContentsMargins(29, 0, 29, 0)
+    root.body.addLayout(paper)
+    root.body.addLayout(
+        buttons(
+            win,
+            Button("exportSession", "Ответы JSON", "save", export),
+            None,
+            Button("print", "Печать", "print", printer),
+            Button(
+                "pdf",
+                "PDF A4",
+                "file",
+                lambda: save_file(win, "Garage.pdf", lambda p: to_pdf(p, root.html)),
+            ),
+        )
+    )
+    for signal in (choice.currentIndexChanged, notes.toggled, care.toggled):
+        signal.connect(refresh)
+    refresh()
+    root.body.addStretch()
+    return root

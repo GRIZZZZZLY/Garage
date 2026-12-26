@@ -2,11 +2,14 @@
 
 import json
 from pathlib import Path
-from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
-from PySide6.QtSvg import QSvgRenderer
+from PySide6 import QtWidgets as W
+from .vehicle import VehicleIcon
 
 from garage import PROFILES
-from garage.engine_log import session_rows
+from garage.engine_log import session_rows, all_sessions, session_name
+from garage.history import record_text, binding_history
+from .history_view import History
+from .history_forms import actions_for_owner
 from garage.inspection import (
     FIELDS,
     vehicle,
@@ -22,7 +25,8 @@ from garage.library import ROOT
 from garage.obd import CODES, LIVE, UNITS
 from garage.pids import KEY_PIDS
 from garage.usb import UsbError
-from garage.usb_report import replay, export_session
+from garage.usb_report import read_record, export_session
+from .study import Study
 from .design import (
     CheckBox,
     btn,
@@ -38,51 +42,23 @@ from .design import (
 from .preflight import summary
 
 
-def silhouette(compact, p):
-    """Условные силуэты кузова. Поколение и комплектация не предполагаются."""
-    roof = (
-        "L49 16 Q55 10 70 10 H96 Q104 10 108 15 L122 33 L124 46 L120 50"
-        if compact
-        else "L52 16 Q58 10 71 10 H91 Q99 10 108 17 L127 29 L146 31 L149 45 L144 50"
-    )
-    rear = 101 if compact else 123
-    window = (
-        "M36 29 L55 16 Q60 13 68 13 H91 Q95 13 99 16 L106 29Z"
-        if compact
-        else "M36 29 L57 16 Q60 13 68 13 H91 Q96 13 103 18 L118 29Z"
-    )
-    wheels = "".join(
-        f'<circle cx="{x}" cy="48" r="10" fill="{p.panel}"/><circle cx="{x}" cy="48" r="4" fill="{p.accent}"/>'
-        for x in (29, rear)
-    )
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 66">
-    <g fill="none" stroke="{p.border}" stroke-width="1"><path d="M1 58H154 M9 62H135 M2 22H30 M2 27H21"/></g>
-    <g stroke="{p.accent}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M6 48 L9 36 Q13 32 29 30 {roof} H9 Z" fill="{p.accent}" fill-opacity="0.13"/>
-    <path d="{window} M72 13V49 M14 41H21 M44 45H86 M63 34H68 M88 34H93" fill="{p.panel}"/>{wheels}</g></svg>"""
-    pix = G.QPixmap(312, 132)
-    pix.fill(C.Qt.transparent)
-    paint = G.QPainter(pix)
-    QSvgRenderer(svg.encode()).render(paint)
-    paint.end()
-    pix.setDevicePixelRatio(2)
-    item = label("")
-    item.setPixmap(pix)
-    item.setScaledContents(True)
-    item.setFixedSize(126, 54)
-    return item
-
-
 class Inspections(W.QWidget):
     def __init__(self, w):
         super().__init__()
         self.win = w
+        self.detail = False
+        self.whole = False
+        self.setObjectName("base")
         self.key = w.car.profile
         self.cards = {}
         self.select = combo([], -1)
         self.select.activated.connect(self.show_session)
+        self.by_address = btn(
+            "Диагностика", lambda: self.win.diagnose(self.study), True
+        )
+        self.by_address.setObjectName("byAddress")
         self.save = btn("Сохранить отчёт", self.export)
-        self.verify = btn("Сверить", self.review)
+        self._verify = btn("Сверить", self.review)
         self.result = text_area(160)
         self.heading = label("", "heading")
         self.start = W.QWidget()
@@ -94,7 +70,7 @@ class Inspections(W.QWidget):
                 "Посмотреть поездку",
                 "Учебные обороты, температура и скорость за 10 минут. Можно выбрать любую точку графика.",
                 "Мониторинг",
-                lambda: w.navigate(2),
+                lambda: w.navigate("monitor"),
             ),
             (
                 "engine",
@@ -131,22 +107,71 @@ class Inspections(W.QWidget):
             selected = key == self.key
             action = btn(
                 "Карточка машины" if selected else "Выбрать машину",
-                self.edit_vehicle if selected else lambda k=key: w.switch(k),
+                self.edit_vehicle if selected else lambda k=key: self.switch_profile(k),
             )
             cars.addWidget(
                 card(
                     row(
                         column(label(name, "heading"), status),
                         None,
-                        silhouette(key == "kalina", w.theme),
+                        VehicleIcon(key),
                     ),
                     row(action, None),
                     selected=selected,
                 ),
                 1,
             )
-        self.setLayout(
+        self.legacy = W.QWidget()
+        self.actions = W.QWidget()
+        line = row(gap=8)
+        for key, title in (
+            ("memo", "Заметка"),
+            ("assign", "Привязка"),
+            ("edit", "Карточка"),
+            ("compare", "Сравнить"),
+        ):
+            item = btn(
+                title, lambda k=key: actions_for_owner(self.win, self.selected["id"], k)
+            )
+            item.setObjectName(key)
+            line.addWidget(item)
+            if key == "edit":
+                self.edit_current = item
+        self.trace = btn("График записи", self.show_trace)
+        self.trace.hide()
+        self.open_actions = {}
+        line.addWidget(self.trace)
+        line.addStretch()
+        tools = row()
+        for key, title in (
+            ("reports", "Отчёты"),
+            ("assistant", "Помощник"),
+            ("care", "Обслуживание"),
+            ("fw", "Сведения о ПО"),
+        ):
+            item = btn(
+                title,
+                lambda k=key: w.extra(
+                    k,
+                    sid=self.selected["id"],
+                    vehicle=self.selected["vehicle_id"]
+                    if "vehicle_id" in self.selected.keys()
+                    else None,
+                ),
+            )
+            self.open_actions[key] = item
+            item.setObjectName("open:" + key)
+            tools.addWidget(item)
+        line = column(line, tools)
+        self.actions.setLayout(line)
+        self.legacy.setLayout(
             column(
+                row(
+                    btn("Вся история", lambda: w.navigate("history")),
+                    label("Журнал USB · ручные подписи", "heading"),
+                    None,
+                    btn("USB ELM327", w.connection),
+                ),
                 cars,
                 row(
                     btn("Учебный пример", self.example, True),
@@ -163,10 +188,12 @@ class Inspections(W.QWidget):
                         row(
                             label("Журнал USB", "muted"),
                             (self.select, 1),
-                            self.verify,
+                            self.by_address,
+                            self._verify,
                             self.save,
                         ),
                         self.heading,
+                        self.actions,
                         (self.start, 1),
                         (self.result, 1),
                     ),
@@ -175,10 +202,49 @@ class Inspections(W.QWidget):
                 gap=14,
             )
         )
-        self.refresh()
+        self.legacy.layout().setContentsMargins(17, 12, 17, 12)
+        self.legacy.hide()
+        self.history = History(w, self)
+        self.setLayout(column(self.history, self.legacy, gap=0))
+        self.rows = None
+        self.study = None
+
+    def switch_profile(self, key):
+        self.win.switch(key)
+        self.win.active.show_detail()
+
+    def ensure_legacy(self):
+        # Не перечитываем старую таблицу при каждом открытии или изменении
+        # размеров новой истории. Её собственный список загружается в фоне.
+        if self.rows is None:
+            self.refresh()
+
+    @property
+    def selected(self):
+        self.ensure_legacy()
+        return self._selected
+
+    @property
+    def verify(self):
+        self.ensure_legacy()
+        return self._verify
+
+    def show_detail(self):
+        self.ensure_legacy()
+        self.detail = True
+        self.history.hide()
+        self.legacy.show()
+        from PySide6.QtCore import Qt
+
+        self.win.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.win.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.win.scroll.verticalScrollBar().setValue(0)
 
     def refresh(self, number=None):
         self.rows = []
+        if number is not None:
+            self.show_detail()
+            self.whole = True
         error = ""
         for key, info in self.cards.items():
             try:
@@ -190,37 +256,81 @@ class Inspections(W.QWidget):
                 info.setText("Журнал недоступен")
                 if key == self.key:
                     error = str(exc)
+        if self.whole:
+            try:
+                self.rows = all_sessions()
+            except UsbError as exc:
+                self.rows = []
+                error = str(exc)
         self.select.clear()
-        self.select.addItems([session_title(r) for r in self.rows])
+        self.select.addItems(
+            [session_name(r) + " · " + session_title(r) for r in self.rows]
+        )
         self.select.setPlaceholderText(
             "Выберите сеанс USB" if self.rows else "Сеансов USB пока нет"
         )
         self.select.setEnabled(bool(self.rows))
-        if self.rows:
+        if number is not None and not any(r["id"] == number for r in self.rows):
+            self.display(
+                "Снимок недоступен", error or "Этой проверки больше нет в журнале."
+            )
+        elif self.rows:
             self.show_session(
                 next((i for i, r in enumerate(self.rows) if r["id"] == number), 0)
             )
         else:
             self.display("Журнал недоступен" if error else "С чего начать", error)
 
-    def display(self, title, text, record=None):
-        self.selected = record
+    def display(self, title, text, record=None, *, study=None):
+        self._selected = record
+        self.actions.setVisible(record is not None)
+        self.edit_current.setVisible(
+            record is not None
+            and "vehicle_id" in record.keys()
+            and record["vehicle_id"] is not None
+        )
         self.start.setVisible(not text)
         self.result.setVisible(bool(text))
         basic = False
+        self.trace.hide()
         if record is None:
             self.select.setCurrentIndex(-1)
         else:
             try:
+                self.trace.setVisible(bool(json.loads(record["details"]).get("trace")))
                 basic = json.loads(record["details"]).get("kind") == "basic" and bool(
                     record["protocol"]
                 )
             except (ValueError, TypeError, AttributeError, RecursionError):
                 pass
+        if basic:
+            try:
+                study = Study.journal(record, self.rows)
+            except UsbError as exc:
+                text += "\n\nРазбор по адресам недоступен. " + str(exc)
+        self.study = study
+        self.by_address.setEnabled(study is not None)
         self.save.setEnabled(basic)
-        self.verify.setEnabled(basic and record["status"] in ("ok", "partial"))
+        for key, action in self.open_actions.items():
+            action.setEnabled(
+                bool(
+                    record is not None
+                    and (
+                        "vehicle_id" in record.keys()
+                        and record["vehicle_id"] is not None
+                        if key == "care"
+                        else study and study.origin == "journal"
+                    )
+                )
+            )
+        self._verify.setEnabled(basic and record["status"] in ("ok", "partial"))
         self.heading.setText(title)
         self.result.setPlainText(text)
+
+    def show_trace(self):
+        from .monitor import trace
+
+        trace(self.win, self.selected)
 
     def show_session(self, i):
         if 0 <= i < len(self.rows):
@@ -232,35 +342,56 @@ class Inspections(W.QWidget):
                 self.display("Сверка недоступна", str(exc))
                 return
             self.display(
-                PROFILES[self.key] + "  ·  Журнал USB",
-                record["summary"] + "\n\n" + text,
+                session_name(record) + "  ·  Журнал USB",
+                record_text(record) + "\n\n" + text + self.changes(record),
                 record,
             )
 
+    def changes(self, record):
+        lines = []
+        for r in binding_history(record["id"]):
+            lines.append(
+                f"{r['changed'][:16].replace('T', ' ')} · {r['old_vehicle'] or '—'} → {r['new_vehicle'] or '—'}"
+            )
+        return (
+            "\n\nИзменения привязки · номера карточек\n" + "\n".join(lines)
+            if lines
+            else ""
+        )
+
+    def load_record(self, path, title, example=False):
+        self.show_detail()
+        try:
+            doc, text = read_record(path, profile=self.key, example=example)
+        except UsbError as exc:
+            self.display("Запись недоступна", str(exc))
+            return
+        self.display(title, text, study=Study.file(doc, title, text))
+
     def example(self):
-        self.display(
+        self.load_record(
+            ROOT / "qa" / SAMPLES[self.key],
             "Учебный пример  ·  " + PROFILES[self.key],
-            replay(ROOT / "qa" / SAMPLES[self.key], profile=self.key, example=True),
+            True,
         )
 
     def open_record(self):
         path = W.QFileDialog.getOpenFileName(
             self,
-            "Откройте record.json для " + PROFILES[self.key],
+            "Откройте record.json",
             "",
             "Запись OBD-II (*.json)",
         )[0]
         if path:
-            self.display(
-                "Запись из файла  ·  " + PROFILES[self.key],
-                replay(Path(path), profile=self.key),
-            )
+            self.load_record(Path(path), "Запись из файла")
 
     def export(self):
         number = self.selected["id"]
         path = W.QFileDialog.getExistingDirectory(self, "Папка для отчёта и записи")
         if path:
-            self.win.notify(export_session(self.key, Path(path), number))
+            self.win.notify(
+                export_session(self.selected["profile"], Path(path), number)
+            )
             self.refresh(number)
 
     def edit_vehicle(self):
@@ -315,9 +446,7 @@ class Review(W.QDialog):
         self.record = record
         self.available = eligible(record)
         self.previous = saved_review(record)
-        self.setWindowTitle(
-            f"{PROFILES[record['profile']]} · Сверка сеанса № {record['id']}"
-        )
+        self.setWindowTitle(f"{session_name(record)} · Сверка сеанса № {record['id']}")
         self.setMinimumWidth(570)
         self.form = W.QFormLayout(self)
         self.address = combo(self.available, -1, "Укажите блок двигателя")

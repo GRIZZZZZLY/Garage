@@ -1,5 +1,5 @@
 # Самопроверка и штатное открытие GUI из отдельной копии. Запускать через pwsh.
-param([Parameter(Mandatory=$true)][string]$Executable)
+param([Parameter(Mandatory=$true)][string]$Executable, [switch]$CheckHistory, [switch]$CheckRelease)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = (Get-Item -LiteralPath (Join-Path $PSScriptRoot '..')).FullName
@@ -17,7 +17,17 @@ $version = (Get-Item -LiteralPath $exe).VersionInfo
 if ($version.ProductName -ne 'Garage' -or $version.OriginalFilename -ne 'Garage.exe') {
     throw 'В файле отсутствуют свойства Garage.'
 }
-Write-Output ("Windows x64 / Garage " + $version.FileVersion)
+$source = Get-Content -LiteralPath (Join-Path $root 'garage/__init__.py') -Raw -Encoding utf8
+if ($source -notmatch '(?m)^__version__ = "(\d+\.\d+)"') { throw 'Не удалось прочитать версию Garage.' }
+$release = $Matches[1]
+$expected = "$release.0.0"
+$fileParts = $version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart, $version.FilePrivatePart
+$productParts = $version.ProductMajorPart, $version.ProductMinorPart, $version.ProductBuildPart, $version.ProductPrivatePart
+if ($version.ProductVersion -ne $release -or $version.FileVersion -ne $expected -or
+    ($fileParts -join '.') -ne $expected -or ($productParts -join '.') -ne $expected) {
+    throw "Свойства EXE расходятся с версией Garage $release."
+}
+Write-Output "Windows x64 / Garage $release / версия файла $expected"
 
 function Start-GarageProbe([string]$Arguments) {
     $psi = [System.Diagnostics.ProcessStartInfo]::new()
@@ -50,7 +60,7 @@ function Test-GarageWindow {
         # У однофайловой сборки интерфейс в дочернем процессе. Проверяем уникальный путь.
         foreach ($app in @(Get-Process -Name Garage -ErrorAction SilentlyContinue)) {
             if ($app.Path -ne $exe -or $app.MainWindowHandle -eq 0) {continue}
-            if ($app.MainWindowTitle -notlike 'Garage *Диагностика*') {continue}
+            if ($app.MainWindowTitle -notlike "Garage $release *Диагностика*") {continue}
             $loaded=@($app.Modules | Where-Object { $_.ModuleName -match '^(python3\d*|Qt6Core|Qt6Widgets|sqlite3|qwindows)\.dll$' })
             foreach ($item in $loaded) {
                 if (-not $item.FileName.StartsWith($temp + '\',[StringComparison]::OrdinalIgnoreCase)) {
@@ -74,9 +84,22 @@ try {
     $proc = Start-GarageProbe '--self-check'
     Wait-GarageProbe $proc
     $check=Get-Content -LiteralPath (Join-Path $work 'Garage-check.json') -Raw -Encoding utf8 | ConvertFrom-Json
-    if (-not $check.ok -or $check.usb_loaded -or $check.pages -ne 7 -or $check.themes -ne 3 -or
-        $check.reports -ne 4 -or -not $check.virtual_elm -or -not $check.storage) {
+    if (-not $check.ok -or $check.garage_version -ne $release -or $check.usb_loaded -or
+        $check.pages -ne 10 -or $check.themes -ne 3 -or
+        $check.reports -ne 4 -or -not $check.virtual_elm -or -not $check.storage -or $check.wizard_cases -ne 9) {
         throw 'Ошибка самопроверки.'
+    }
+    if ($CheckHistory) {
+        if ($check.diagnostic_tabs -ne 4 -or -not $check.history -or -not $check.migration) {
+            throw 'Не пройдена проверка диагностики, истории или переноса журнала.'
+        }
+        Write-Output 'Четыре вкладки диагностики, поиск, сравнение и перенос временного журнала проверены.'
+    }
+    if ($CheckRelease) {
+        if (-not $check.release -or -not $check.moved -or -not $check.unavailable) {
+            throw 'Не подтверждены новые экраны, перенос данных или обработка недоступной папки.'
+        }
+        Write-Output 'Новые разделы, PDF, перенос и отказ доступа к папке проверены.'
     }
     Write-Output $check.preflight
     if (Test-Path -LiteralPath (Join-Path $program 'data')) {throw 'Самопроверка затронула рабочую базу.'}
@@ -89,7 +112,7 @@ try {
     if ((Test-Path -LiteralPath (Join-Path $work 'data')) -or (Test-Path -LiteralPath (Join-Path $program 'data/engine.sqlite3'))) {
         throw 'Неожиданная запись в рабочий каталог или журнал USB.'
     }
-    Write-Output 'Два запуска, семь разделов, три темы, обе машины, хранение рядом с EXE. Проверка пройдена.'
+    Write-Output 'Два запуска, десять разделов, три темы, обе машины, хранение рядом с EXE. Проверка пройдена.'
 } finally {
     # Удаляем только собственную копию после полного завершения обоих запусков.
     if ($test -match '\\check-[0-9a-f]{32}$' -and (Split-Path -Parent $test) -eq $stage -and

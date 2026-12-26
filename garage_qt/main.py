@@ -1,4 +1,4 @@
-"""Главное окно. Прежняя библиотека SQLite используется без миграции."""
+"""Настольное окно Garage. Учебная сцена изолирована от библиотеки и журнала USB."""
 
 import sqlite3
 import sys
@@ -8,28 +8,85 @@ from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 import pyqtgraph as pg
 
 from garage import PROFILES, __version__
+from garage import engine_log
 from garage.library import Library
 from garage.paths import ROOT
 from garage.usb import UsbError
-from .design import THEMES, btn, icon, label, row, style, confirm, details
+from .design import (
+    THEMES,
+    btn,
+    label,
+    row,
+    column,
+    style,
+    confirm,
+    details,
+    register_fonts,
+)
 from .drive import Drive
+from .diagnosis import Diagnosis
+from .diagnostic_widgets import issue_dialog
+from .study import Study
 from .pages import Service, Configuration, Firmware, Reports
 from .inspection import Inspections
-from .adapter import Adapter
+from .history_view import History
+from .history_forms import edit_card, compare
+from .adapter import Adapter, Wizard, connected, failure, choose_connection
+from .simulation import Simulation, Endpoint, METHODS
+from .preferences import cases, help_page, identify, settings
+from .dialogs import fields_style
+from .overview import Overview
+from .overview_data import latest
+from .shell import Shell, PAGES
+from .widgets import Layout, widget
+from .scenes import Sheet, Preview
+from .plots import Chart
 
-PAGES = (
-    ("Проверка машин", "inspect", Inspections),
-    ("Диагностика", "engine", Drive),
-    ("Мониторинг", "plot", Drive),
-    ("Обслуживание", "tool", Service),
-    ("Конфигурация", "sliders", Configuration),
-    ("Прошивки", "chip", Firmware),
-    ("Отчёты", "report", Reports),
-)
+LEGACY = {
+    "diag": Drive,
+    "monitor": Drive,
+    "care": Service,
+    "tune": Configuration,
+    "fw": Firmware,
+    "reports": Reports,
+}
+
+
+class JournalResult(C.QObject):
+    ready = C.Signal(int, object, str)
+
+
+class ReadLatest(C.QRunnable):
+    def __init__(self, generation):
+        super().__init__()
+        self.generation = generation
+        self.result = JournalResult()
+
+    def run(self):
+        try:
+            from garage.service import Book
+            from garage import history
+
+            row = latest()
+            book = Book()
+            cards = history.catalog()[0] if book.rows else {}
+            reminders = [
+                (key, vehicle, cards[vehicle].name + " · " + job.name, text)
+                for key, vehicle, job, text in book.reminders(cards)
+            ]
+        except (UsbError, OSError, sqlite3.Error):
+            self.result.ready.emit(
+                self.generation,
+                None,
+                "Не удалось открыть журнал USB. Проверьте файл и права доступа.",
+            )
+        else:
+            self.result.ready.emit(self.generation, (row, reminders), "")
 
 
 class Window(W.QMainWindow):
     def __init__(self, library, preferences, *, inspections=True):
+        register_fonts()
         super().__init__()
         self.lib = library
         self.settings = C.QSettings(str(preferences), C.QSettings.IniFormat)
@@ -37,16 +94,106 @@ class Window(W.QMainWindow):
             (p for p in THEMES if p.name == self.settings.value("theme")), THEMES[0]
         )
         self.smooth = self.settings.value("smooth", True, type=bool)
+        self.owner_reminders = []
+        self.lab = Simulation()
+        self.pairs = {}
+        self.chats = {}
+        self.category = "Все"
+        self.shop = False
+        self.workspace = None
+        self.target_car = None
+        self.target_sid = None
+        self.pending_question = ""
+        self.config_tab = "functions"
+        self.training_config = {}
+        self.config_profile = None
+        self.config_path = Path(preferences).parent / "virtual.sqlite3"
+        self.history_filter = {True: ("", "all"), False: ("", "all")}
+        self.diagnosis = None
+        self.previous = self.care_example = None
+        self.method = self.settings.value("prefMethod", "usb")
+        if self.method not in METHODS:
+            self.method = "usb"
+        self.private = self.settings.value("privacyPref", False, type=bool)
         self.drafts = {}
-        self.page = 0 if inspections else 1
-        self.active = None
-        self.adapter = None
+        self.page = "home"
+        self.active = self.adapter = self.sheet = self.demo = None
+        self.archive = False
+        self.demo_metric = 0
+        self.generation = 0
+        self.loading = False
+        self.keyboard_focus = False
         self.load_car(library.last_profile())
         self.setWindowTitle(f"Garage {__version__}   •   Диагностика и обслуживание")
-        self.setMinimumSize(960, 600)
+        self.setWindowIcon(G.QIcon(str(ROOT / "garage_qt" / "Garage.ico")))
+        self.setMinimumSize(360, 360)
         screen = self.screen().availableGeometry()
-        self.resize(min(1320, screen.width() - 48), min(870, screen.height() - 52))
+        default = C.QSize(1320, 870)
+        size = self.settings.value("windowSize", default, type=C.QSize)
+        self.resize(size.boundedTo(screen.size() - C.QSize(32, 54)))
+        self.metrics = Layout(self.width(), self.height())
+        self.shell = Shell(self)
+        self.tabs = self.shell.tabs
+        self.stack = W.QStackedWidget()
+        self.normal, self.training = W.QScrollArea(), W.QScrollArea()
+        for scroll in (self.normal, self.training):
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(W.QFrame.NoFrame)
+            scroll.setSizePolicy(W.QSizePolicy.Ignored, W.QSizePolicy.Ignored)
+            self.stack.addWidget(scroll)
+        self.status = label("", "muted", True)
+        self.status.setTextInteractionFlags(C.Qt.TextSelectableByMouse)
+        self.scroll = self.normal
+        main = column(
+            self.shell.top, (self.stack, 1), self.status, self.shell.bottom, gap=0
+        )
+        base = widget(row(self.shell.rail, main, gap=0), "base")
+        self.setCentralWidget(base)
+        self.shell.resize(self.metrics)
+        self.apply_theme()
         self.redraw()
+        W.QApplication.instance().installEventFilter(self)
+
+    def eventFilter(self, obj, event):
+        kind = event.type()
+        if (
+            kind in (C.QEvent.KeyPress, C.QEvent.MouseButtonPress)
+            and isinstance(obj, W.QWidget)
+            and obj.window() == self
+        ):
+            self.keyboard_focus = kind == C.QEvent.KeyPress
+            if (
+                self.keyboard_focus
+                and event.key() in (C.Qt.Key_PageDown, C.Qt.Key_PageUp)
+                and (
+                    self.page in ("home", "history")
+                    or isinstance(self.active, Diagnosis)
+                )
+            ):
+                bar = self.scroll.verticalScrollBar()
+                bar.setValue(
+                    bar.value()
+                    + bar.pageStep() * (1 if event.key() == C.Qt.Key_PageDown else -1)
+                )
+                return True
+        return super().eventFilter(obj, event)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not hasattr(self, "shell"):
+            return
+        m = Layout(self.width(), self.height())
+        if self.metrics == m:
+            return
+        self.metrics = m
+        self.shell.resize(m)
+        if (
+            self.page in ("home", "settings")
+            or getattr(self.active, "modern", False)
+            or isinstance(self.active, (Diagnosis, History))
+            or (isinstance(self.active, Inspections) and not self.active.detail)
+        ):
+            self.redraw(preserve=True)
 
     def load_car(self, profile):
         self.car = self.lib.car(profile)
@@ -54,130 +201,458 @@ class Window(W.QMainWindow):
         self.trip = self.car.trip(trip)
 
     def save(self, snapshot=False):
+        if (
+            self.in_demo
+            and not snapshot
+            and self.car.position() == (self.trip.id, self.seconds, self.metric_index)
+        ):
+            return
         self.car.remember(
             self.trip.id, self.seconds, self.metric_index, snapshot=snapshot
         )
 
-    def stop(self):
+    def stop(self, finish=True):
+        if hasattr(self.active, "timeline"):
+            self.active.timer.stop()
+            if finish:
+                self.active.timeline.finish()
         if isinstance(self.active, Drive):
             self.active.pause()
 
     def switch(self, profile):
-        if self.car.profile != profile:
+        if not self.in_demo and self.car.profile != profile:
             self.stop()
             self.save()
+            self.diagnosis = None
             self.load_car(profile)
             self.redraw()
-        else:
-            self.vehicles[profile].setChecked(True)
 
     def choose(self, trip, seconds=None, metric=0):
         self.stop()
         next_trip = self.car.trip(trip)
         seconds = next_trip.record.selected_s if seconds is None else seconds
         self.car.remember(trip, seconds, metric)
+        self.diagnosis = None
         self.trip, self.seconds, self.metric_index = next_trip, seconds, metric
         self.redraw()
+
+    def apply_theme(self):
+        self.setStyleSheet(
+            style(self.theme) + f"QFrame#rule {{background:{self.theme.rule};}}"
+        )
+        self.shell.refresh()
 
     def change_theme(self, theme):
         if self.theme != theme:
             self.theme = theme
             self.settings.setValue("theme", theme.name)
-            self.redraw()
+            self.apply_theme()
+            for chart in self.stack.findChildren(Chart):
+                chart.recolor(theme)
+            for drive in self.stack.findChildren(Drive):
+                if drive.large:
+                    drive.current.setStyleSheet(
+                        f"color:{theme.colors[drive.chart.metric_index]}"
+                    )
+                else:
+                    for i, value in enumerate(drive.values):
+                        value.setStyleSheet(f"color:{theme.colors[i]}")
+            if (
+                getattr(self.active, "modern", False)
+                or isinstance(self.active, (Diagnosis, History))
+                or (isinstance(self.active, Inspections) and not self.active.detail)
+                or self.page == "home"
+                and self.demo
+                and (self.demo.partial or not self.demo.linked)
+            ):
+                self.redraw(preserve=True)
+            self.active.update()
+            for item in self.active.findChildren(W.QWidget):
+                item.update()
+        if self.page == "settings":
+            self.active.setStyleSheet(fields_style(theme))
+            for item in self.active.findChildren(W.QAbstractButton):
+                if item.objectName().startswith("theme:"):
+                    item.setChecked(item.text() == theme.name)
 
-    def navigate(self, page):
+    def set_private(self, enabled):
+        self.private = enabled
+        self.settings.setValue("privacyPref", enabled)
+
+    def set_method(self, method):
+        if method in METHODS and method != self.method:
+            self.method = method
+            self.settings.setValue("prefMethod", method)
+            self.lab.close()
+            self.archive = self.demo is not None
+            self.shell.refresh()
+
+    def quick_theme(self):
+        self.change_theme(THEMES[0] if self.theme == THEMES[1] else THEMES[1])
+
+    def extra(self, page, *, sid=None, vehicle=None):
+        self.target_car = vehicle
+        self.target_sid = sid
+        self.navigate(page, workspace=True)
+
+    def navigate(self, page, *, workspace=False):
+        if page not in PAGES:
+            raise ValueError("Раздел не найден")
+        if page == "diag" and not self.in_demo:
+            if (
+                isinstance(self.active, Inspections)
+                and self.active.detail
+                and self.active.study
+            ):
+                self.diagnose(self.active.study)
+                return
+            if (
+                isinstance(self.active, Diagnosis)
+                and self.active.study.origin != "trip"
+            ):
+                self.active.change("codes")
+                return
+        self.stop()
+        if not workspace:
+            self.target_sid = self.target_car = None
+        self.workspace = page if workspace or page == "assistant" else None
         self.page = page
+        self.diagnosis = None
+        if page == "diag" and self.demo:
+            study = Study.demo(self)
+            self.diagnosis = (study, "codes", study.result.blocks[0].address)
+        if page != "care":
+            self.care_example = None
         self.redraw()
 
-    def redraw(self):
-        self.stop()
-        p = self.theme
-        self.setStyleSheet(style(p))
-        mark = G.QIcon(str(ROOT / "garage_qt" / "Garage.ico"))
-        self.setWindowIcon(mark if not mark.isNull() else icon("garage", p.accent))
-        old = self.takeCentralWidget()
+    def load_latest(self):
+        self.owner_reminders = []
+        self.log_error = ""
+        self.last = None
+        self.loading = engine_log.DATABASE.is_file()
+        if self.loading:
+            read = ReadLatest(self.generation)
+            read.result.ready.connect(self.received, C.Qt.QueuedConnection)
+            C.QThreadPool.globalInstance().start(read)
+
+    @C.Slot(int, object, str)
+    def received(self, generation, record, error):
+        if generation != self.generation or self.page != "home" or self.in_demo:
+            return
+        self.loading = False
+        if isinstance(record, tuple):
+            record, self.owner_reminders = record
+        self.last, self.log_error = record, error
+        self.redraw(preserve=True)
+
+    def redraw(self, *, preserve=False):
+        self.stop(not preserve)
+        if not preserve:
+            self.generation += 1
+            self.loading = False
+        self.shell.refresh()
+        self.status.hide()
+        area = self.scroll
+        old_pos = area.verticalScrollBar().value()
+        focus = self.focusWidget()
+        focus_key = (
+            focus.objectName()
+            if preserve and focus and area.isAncestorOf(focus)
+            else ""
+        )
+        old = area.takeWidget()
         if old is not None:
             old.hide()
             old.deleteLater()
-        base = W.QWidget()
-        base.setObjectName("base")
-        self.setCentralWidget(base)
-        layout = row(gap=0)
-        base.setLayout(layout)
-        rail = W.QFrame()
-        rail.setObjectName("rail")
-        rail.setFixedWidth(204)
-        layout.addWidget(rail)
-        nav = W.QVBoxLayout(rail)
-        nav.setContentsMargins(13, 16, 13, 14)
-        nav.setSpacing(4)
-        logo = label("")
-        logo.setPixmap(self.windowIcon().pixmap(36, 36))
-        info = btn(__version__, self.about)
-        info.setToolTip("О программе и лицензиях")
-        info.setAccessibleName("О программе и лицензиях")
-        info.setStyleSheet(
-            "padding:1px 3px;color:#c1cbd9;background:transparent;font-size:12px;"
+        home = self.page == "home"
+        detail = self.page == "diag" and self.diagnosis is not None
+        history = self.page == "history"
+        area.setVerticalScrollBarPolicy(
+            C.Qt.ScrollBarAlwaysOff
+            if home or detail or history
+            else C.Qt.ScrollBarAsNeeded
         )
-        nav.addLayout(row(logo, label("Garage", "brand"), None, info))
-        nav.addSpacing(11)
-        nav.addWidget(label("АВТОМОБИЛЬ", "railtext"))
-        self.vehicles = {}
-        for profile, name in PROFILES.items():
-            b = btn(name, lambda k=profile: self.switch(k))
-            b.setObjectName("profile")
-            b.setCheckable(True)
-            b.setChecked(self.car.profile == profile)
-            b.setIcon(icon("car", "#ffffff" if b.isChecked() else "#9aa8bb"))
-            nav.addWidget(b)
-            self.vehicles[profile] = b
-        nav.addSpacing(9)
-        nav.addWidget(label("РАЗДЕЛЫ", "railtext"))
-        self.tabs = []
-        for i, (name, symbol, _) in enumerate(PAGES):
-            b = btn(name, lambda index=i: self.navigate(index))
-            b.setObjectName("nav")
-            b.setIconSize(C.QSize(19, 19))
-            b.setIcon(icon(symbol, p.contrast if self.page == i else "#b1bdcb"))
-            b.setCheckable(True)
-            b.setChecked(self.page == i)
-            self.tabs.append(b)
-            nav.addWidget(b)
-        nav.addStretch()
-        nav.addWidget(label("ОФОРМЛЕНИЕ", "railtext"))
-        self.theme_menu = btn(p.name + "    ▾")
-        self.theme_menu.setStyleSheet(
-            "text-align:left;background:#243143;border:0;color:white;"
+        area.setHorizontalScrollBarPolicy(
+            C.Qt.ScrollBarAlwaysOff
+            if home or detail or history
+            else C.Qt.ScrollBarAsNeeded
         )
-        self.theme_menu.setIcon(
-            icon("sliders", p.accent if p != THEMES[1] else "#82b5ff")
+        if self.page == "settings":
+            content = self.active = settings(self)
+        elif self.page == "monitor" and self.demo:
+            from .monitor import monitor
+
+            content = self.active = monitor(self)
+        elif self.page in ("reports", "assistant", "care", "fw", "tune") and (
+            self.workspace == self.page or self.in_demo
+        ):
+            from .workspace import section
+
+            content = self.active = section(self)
+        elif history:
+            content = self.active = History(self) if self.in_demo else Inspections(self)
+        elif detail:
+            content = self.active = Diagnosis(self)
+        elif home:
+            if not self.in_demo and not preserve:
+                self.load_latest()
+            content = self.active = Overview(self)
+        else:
+            title = label(PAGES[self.page][0], "title")
+            header = row(title, None)
+            if self.in_demo:
+                self.active = Preview(self)
+            else:
+                self.active = LEGACY[self.page](self)
+                if self.page in ("reports", "care", "fw", "tune"):
+                    header.addWidget(
+                        btn(
+                            "Семь настроек" if self.page == "tune" else "Мой журнал",
+                            lambda: self.extra(self.page),
+                            True,
+                        )
+                    )
+                name = "Учебная библиотека · " + PROFILES[self.car.profile]
+                header.addWidget(btn(name, lambda: self.navigate("history")))
+            body = column(header, (self.active, 1), gap=12)
+            body.setContentsMargins(17, 12, 17, 12)
+            content = widget(body, "base")
+        area.setWidget(content)
+        area.verticalScrollBar().setValue(old_pos if preserve else 0)
+        if focus_key:
+            item = content.findChild(W.QWidget, focus_key)
+            if item:
+                item.setFocus()
+
+    def notify(self, text):
+        self.status.setText(text)
+        self.status.setVisible(bool(text))
+
+    def show_sheet(self, title, body, *actions):
+        if self.sheet is None:
+            self.sheet = Sheet(self, title, body, actions)
+            self.sheet.open()
+
+    def more(self):
+        actions = [
+            (k, PAGES[k][0], lambda page=k: self.navigate(page))
+            for k in tuple(PAGES)[4:]
+        ]
+        self.show_sheet(
+            "Ещё", "Разделы Garage", *actions, ("help", "Справка", self.help_page)
         )
-        self.theme_menu.clicked.connect(self.pick_theme)
-        nav.addWidget(self.theme_menu)
-        main = W.QVBoxLayout()
-        main.setContentsMargins(21, 17, 21, 10)
-        main.setSpacing(13)
-        layout.addLayout(main, 1)
-        title = label(PAGES[self.page][0], "title")
-        badge = label(
-            "Локальный журнал" if not self.page else "Симулятор  ·  Учебные данные",
-            "badge",
-        )
-        usb = btn("USB ELM327", self.open_usb, primary=self.page == 0)
-        usb.setIcon(icon("usb", p.contrast if not self.page else p.text))
-        main.addLayout(row(title, badge, None, usb, gap=13))
-        self.scroll = W.QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(W.QFrame.NoFrame)
-        main.addWidget(self.scroll, 1)
-        self.status = label("", "muted")
-        self.status.setWordWrap(True)
-        self.status.setTextInteractionFlags(C.Qt.TextSelectableByMouse)
-        main.addWidget(self.status)
-        self.notify("")
-        self.active = PAGES[self.page][2](self)
-        self.active.setObjectName("base")
-        self.scroll.setWidget(self.active)
+
+    @property
+    def in_demo(self):
+        return self.previous is not None
+
+    def help_page(self):
+        if not self.sheet:
+            help_page(self)
+
+    def connection(self):
+        if self.sheet or self.adapter:
+            return
+        if not self.in_demo:
+            choose_connection(self)
+        elif self.lab.live:
+            connected(self)
+        else:
+            self.wizard()
+
+    def wizard(self):
+        if self.sheet or self.adapter:
+            return
+        if not self.in_demo or self.demo or self.lab.live:
+            self.disconnect_demo()
+        e = self.lab.endpoint
+        Wizard(self, Endpoint(self.method, e.port, e.baud, e.case))
+
+    def scenarios(self):
+        if self.in_demo:
+            self.choose_demo()
+        else:
+            self.enter_demo("logan")
+
+    def choose_demo(self):
+        if not self.sheet and not self.adapter:
+            cases(self)
+
+    def start_demo(self):
+        if not self.in_demo:
+            self.stop()
+            self.previous = (
+                self.page,
+                self.active,
+                self.status.text(),
+                self.status.isVisible(),
+                self.diagnosis,
+                self.workspace,
+                self.target_sid,
+                self.target_car,
+            )
+            self.scroll = self.training
+            self.stack.setCurrentWidget(self.scroll)
+
+    def disconnect_demo(self):
+        if self.adapter:
+            return
+        self.start_demo()
+        self.lab.close()
+        if self.lab.live is not None or self.lab.verified is not None:
+            raise RuntimeError("Учебный канал не закрыт")
+        self.demo = None
+        self.archive = False
+        self.navigate("home")
+
+    def reset_demo(self):
+        self.lab.reset()
+        self.chats = {k: v for k, v in self.chats.items() if isinstance(k, int)}
+        self.pairs = {k: v for k, v in self.pairs.items() if isinstance(k, int)}
+        self.target_car = self.target_sid = None
+        self.category = "Все"
+        self.history_filter[True] = ("", "all")
+        if self.in_demo:
+            self.enter_demo("logan")
+        else:
+            self.notify("Начальные примеры демо восстановлены.")
+
+    def enter_demo(self, profile):
+        self.example({"logan": "log", "kalina": "ok"}[profile])
+
+    def example(self, key):
+        """Явный выбор готового результата без ожидания и без доступа к устройству."""
+        if self.adapter or self.sheet:
+            return
+        self.start_demo()
+        self.lab.select(Endpoint(method=self.method, case=key))
+        if not self.lab.verify():
+            failure(self, True)
+            return
+        sid = self.lab.finish(self.lab.begin(), self.private)
+        if sid is None:
+            failure(self, False)
+            return
+        self.show_result(sid)
+
+    def show_result(self, sid, *, archive=False):
+        self.target_car = self.target_sid = None
+        self.shop = False
+        self.config_profile = None
+        self.demo = self.lab.record(sid)
+        self.archive = archive or sid != self.lab.live
+        self.demo_metric = 0
+        self.navigate("home")
+        if not archive and self.demo.binding == "fresh":
+            identify(self)
+
+    def leave_demo(self, page=None):
+        if not self.in_demo:
+            return
+        if self.sheet:
+            self.sheet.reject()
+        self.stop()
+        self.lab.close()
+        self.demo = None
+        self.archive = False
+        self.scroll = self.normal
+        self.stack.setCurrentWidget(self.scroll)
+        (
+            self.page,
+            self.active,
+            status,
+            visible,
+            self.diagnosis,
+            self.workspace,
+            self.target_sid,
+            self.target_car,
+        ) = self.previous
+        self.previous = None
+        old = self.training.takeWidget()
+        old.deleteLater()
+        if not page and isinstance(self.active, Diagnosis):
+            self.redraw(preserve=True)
+        elif page or self.page in ("home", "settings"):
+            self.navigate(page or "home")
+        else:
+            self.shell.refresh()
+            self.notify(status if visible else "")
+
+    def repeat(self):
+        if self.sheet:
+            return
+        if self.demo and not self.archive and self.demo.session == self.lab.live:
+            Wizard.consent(self)
+        else:
+            self.wizard()
+
+    def open_metric(self, index):
+        self.demo_metric = index
+        self.navigate("monitor")
+
+    def car_info(self):
+        d = self.demo
+        if not d.linked:
+            if d.binding != "private":
+                identify(self)
+            return
+        edit_card(self, self.lab.cards[d.vehicle_id])
+
+    def diagnose(self, study, tab="codes", address=None):
+        if self.in_demo != (study.origin == "demo"):
+            return
+        self.stop()
+        self.page = "diag"
+        self.diagnosis = (study, tab, address or study.result.blocks[0].address)
+        self.redraw()
+
+    def return_to_record(self):
+        study = self.diagnosis[0]
+        if study.origin == "trip":
+            self.navigate("diag")
+        else:
+            self.navigate("history")
+            if study.origin == "journal":
+                self.active.refresh(study.session)
+            else:
+                self.active.show_detail()
+                self.active.display(*study.original, study=study)
+
+    def issue(self, a):
+        issue_dialog(self, Study.demo(self), a)
+
+    def systems(self):
+        self.diagnose(Study.demo(self), "systems")
+
+    def compare(self, address=None):
+        compare(self, self.lab.check(self.demo.session), self.lab.catalog()[1], address)
+
+    def reminder(self):
+        if not self.sheet:
+            from .workspace import reminders
+
+            reminders(self)
+
+    def job(self, key=None):
+        from .care import job_details
+
+        cards, records = self.lab.catalog()
+        job_details(self, cards, records, self.lab.book, self.demo.vehicle_id, key)
+
+    def open_demo_record(self, sid=None):
+        self.show_result(sid or self.demo.session, archive=True)
+
+    def return_live(self):
+        if self.lab.live:
+            self.show_result(self.lab.live)
+        else:
+            self.navigate("home")
+
+    def open_record(self, record):
+        if self.in_demo:
+            return
+        self.navigate("history")
+        self.active.refresh(record.session)
 
     def about(self):
         self.stop()
@@ -189,25 +664,9 @@ class Window(W.QMainWindow):
             text += notices.read_text(encoding="utf-8")
         details(self, "О программе и лицензиях", text)
 
-    def pick_theme(self):
-        menu = W.QMenu(self)
-        for t in THEMES:
-            swatch = G.QPixmap(14, 14)
-            swatch.fill(G.QColor(t.accent))
-            action = menu.addAction(G.QIcon(swatch), t.name)
-            action.triggered.connect(lambda _, v=t: self.change_theme(v))
-        menu.exec(self.theme_menu.mapToGlobal(C.QPoint(0, -menu.sizeHint().height())))
-        menu.deleteLater()
-
-    def notify(self, text):
-        self.status.setText(
-            text
-            or f"{PROFILES[self.car.profile]}     /     Локальные данные     /     Без подключения к автомобилю"
-        )
-
     def open_usb(self):
         self.stop()
-        if self.adapter is not None:
+        if self.in_demo or self.sheet or self.adapter is not None:
             return
         dlg = Adapter(self)
         self.adapter = dlg
@@ -218,10 +677,18 @@ class Window(W.QMainWindow):
         dlg = self.adapter
         self.adapter = None
         dlg.deleteLater()
+        if self.page == "home":
+            self.redraw()
         if isinstance(self.active, Inspections):
-            self.active.refresh()
+            if self.active.detail:
+                self.active.refresh()
+            else:
+                self.redraw()
 
     def closeEvent(self, event):
+        if self.sheet:
+            self.sheet.reject()
+        self.lab.close()
         if self.adapter is not None:
             self.adapter.reject()
             if self.adapter is not None:
@@ -238,14 +705,20 @@ class Window(W.QMainWindow):
             ):
                 event.ignore()
                 return
+        if not self.isMaximized():
+            self.settings.setValue("windowSize", self.size())
         self.settings.sync()
+        self.generation += 1
+        W.QApplication.instance().removeEventFilter(self)
         event.accept()
 
 
 def run(path, *, inspections=False):
     app = W.QApplication.instance() or W.QApplication(sys.argv[:1])
+    register_fonts()
     app.setStyle("Fusion")
     app.setApplicationName("Garage")
+    app.setApplicationVersion(__version__)
     app.setOrganizationName("Garage")
     pg.setConfigOptions(antialias=True, useOpenGL=False)
     translations = []

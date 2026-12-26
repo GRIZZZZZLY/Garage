@@ -17,6 +17,7 @@ from garage.workshop import (
     export_trip,
     export_csv,
 )
+from .study import Study
 from .design import (
     CheckBox,
     arrange,
@@ -51,7 +52,7 @@ class Drive(W.QWidget):
     def __init__(self, window):
         super().__init__()
         self.win = w = window
-        self.large = w.page == 2
+        self.large = w.page == "monitor"
         self.record = w.trip.record
         self.arrays = [series(self.record, i) for i in range(3)]
         self.settings = w.car.config().settings
@@ -146,7 +147,7 @@ class Drive(W.QWidget):
 
     def choose_metric(self, index):
         self.win.metric_index = index
-        self.win.navigate(2)
+        self.win.navigate("monitor")
 
     def chart_for(self, i, small=False):
         gaps = {
@@ -165,7 +166,7 @@ class Drive(W.QWidget):
 
     def mini(self):
         items = row(gap=11)
-        for i, name in enumerate(LABELS):
+        for i, name in enumerate(LABELS[:3]):
             tint = self.win.theme.colors[i]
             value = label("", "metric")
             value.setStyleSheet(f"color:{tint};")
@@ -198,7 +199,7 @@ class Drive(W.QWidget):
         w = self.win
         i = w.metric_index
         buttons = row()
-        for k, name in enumerate(LABELS):
+        for k, name in enumerate(LABELS[:3]):
             b = btn(name, lambda n=k: self.choose_metric(n))
             b.setCheckable(True)
             b.setChecked(k == i)
@@ -287,10 +288,15 @@ class Drive(W.QWidget):
 
     def diagnostic(self):
         self.summary = label("", "badge", True)
+        self.by_address = btn(
+            "По блокам", lambda: self.win.diagnose(Study.trip(self.win)), True
+        )
+        self.by_address.setObjectName("byAddress")
         bar = row(
             label("Двигатель", "heading"),
             label(self.record.ecu, "muted"),
             None,
+            self.by_address,
             btn("Проверка ПК", lambda: check_pc(self)),
             btn("Виртуальный ELM327", self.virtual),
         )

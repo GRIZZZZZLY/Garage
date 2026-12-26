@@ -1,0 +1,358 @@
+"""Чтение восьми параметров. Время каждой точки отсчитывается от начала опроса."""
+
+from dataclasses import dataclass, field
+import csv
+import json
+from pathlib import Path
+from statistics import fmean
+from time import monotonic, sleep
+from threading import Lock
+import re
+from .json_file import check_local, read_json
+from .obd import _frame, _isotp, _require
+from .pids import lines
+from .usb import _check_cancel, _response, UsbError
+from .history import clean
+
+PIDS = (12, 5, 13, 66, 6, 7, 4, 15)
+UNITS = ("об/мин", "°C", "км/ч", "В", "%", "%", "%", "°C")
+NAMES = (
+    "Обороты",
+    "Температура ОЖ",
+    "Скорость",
+    "Напряжение ЭБУ",
+    "Краткая коррекция",
+    "Длительная коррекция",
+    "Нагрузка",
+    "Воздух на впуске",
+)
+_WIRE = {pid: f"01{pid:02X}\r".encode("ascii") for pid in PIDS}
+
+
+def decode(pid, protocol, reply, expected):
+    _require(pid in PIDS and expected)
+    values = {}
+    if reply != ["NO DATA"]:
+        for line in reply:
+            address, data = _frame(line, protocol)
+            _require(address in expected and address not in values)
+            if protocol in ("6", "7", "8", "9"):
+                data = _isotp([data])
+            _require(
+                len(data) == (4 if pid in (12, 66) else 3)
+                and data[:2] == bytes((65, pid))
+            )
+            n = int.from_bytes(data[2:], "big")
+            if pid == 12:
+                n /= 4
+            elif pid == 66:
+                n /= 1000
+            elif pid in (5, 15):
+                n -= 40
+            elif pid in (6, 7):
+                n = (n - 128) * 100 / 128
+            elif pid == 4:
+                n = n * 100 / 255
+            values[address] = n
+    return {a: values.get(a) for a in sorted(expected)}
+
+
+class Capture:
+    """Обработчик кнопки не читает порт и не обращается к SQLite."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.start = None
+        self.marks = []
+
+    def mark(self):
+        with self.lock:
+            if self.start is None or len(self.marks) >= 256:
+                return False
+            self.marks.append(round(monotonic() - self.start, 6))
+            return True
+
+
+def acquire(device, session, cancel):
+    capture = session.capture or Capture()
+    with capture.lock:
+        start = capture.start = monotonic()
+    try:
+        _acquire(device, session, cancel, start)
+    finally:
+        with capture.lock:
+            capture.start = None
+            session.marks = list(capture.marks)
+
+
+def _acquire(device, session, cancel, start):
+    plan = {
+        pid: {p.address for p in session.pages if pid in p.pids and p.address}
+        for pid in PIDS
+    }
+    plan = {pid: addresses for pid, addresses in plan.items() if addresses}
+    if not plan:
+        raise UsbError("Блоки не заявили доступных параметров.")
+    for _ in range(2400):
+        for pid, addresses in plan.items():
+            _check_cancel(cancel)
+            if monotonic() - start >= session.duration:
+                return
+            wire = _WIRE[pid]
+            if device.write(wire) != len(wire):
+                raise UsbError("Передача прервана.")
+            reply = lines(
+                f"01{pid:02X}", _response(device, cancel, 3, 2048), allow_no_data=True
+            )
+            values = decode(pid, session.protocol, reply, addresses)
+            session.trace.append(
+                dict(t=round(monotonic() - start, 6), pid=pid, raw=reply, values=values)
+            )
+            # Не чаще четырёх запросов в секунду, без одновременных запросов.
+            if cancel is None:
+                sleep(0.25)
+            elif cancel.wait(0.25):
+                _check_cancel(cancel)
+
+
+def measured(trace, protocol, address, pid):
+    points = []
+    for item in trace:
+        if item["pid"] == pid and address in item["values"]:
+            answer = decode(pid, protocol, item["raw"], set(item["values"]))
+            points.append((item["t"], answer[address]))
+    return points
+
+
+def rate(points):
+    times = [t for t, v in points if v is not None]
+    return (
+        (len(times) - 1) / (times[-1] - times[0])
+        if len(times) > 1 and times[-1] > times[0]
+        else None
+    )
+
+
+def stats(values):
+    actual = [v for v in values if v is not None]
+    return (
+        *((min(actual), fmean(actual), max(actual)) if actual else (None, None, None)),
+        len(values) - len(actual),
+    )
+
+
+@dataclass
+class Clip:
+    kind: str
+    text: str
+    at: int
+    start: int
+    end: int
+    pending: bool = False
+
+
+@dataclass
+class Timeline:
+    position: int = 300
+    limit: int = 600
+    live: bool = False
+    running: bool = False
+    start: int | None = None
+    clips: list = field(default_factory=list)
+    span: int = 600
+    second: int | None = None
+    speed: int = 1
+
+    def mark(self, text="", point=False):
+        at = self.position
+        clip = Clip(
+            "Снимок" if point else "Событие",
+            clean(text, 240, multiline=True),
+            at,
+            at if point else max(0, at - 30),
+            at if point else min(self.limit, at + 30),
+            not point and self.live and self.limit < min(600, at + 30),
+        )
+        self.clips.append(clip)
+        return clip
+
+    def advance(self):
+        self.position = min(600, self.position + (1 if self.live else self.speed))
+        if self.live:
+            self.limit = self.position
+            for clip in self.clips:
+                if clip.pending:
+                    clip.end = min(self.limit, clip.at + 30)
+                    clip.pending = clip.end < clip.at + 30 and self.limit < 600
+        if self.position == 600:
+            self.finish()
+
+    def finish(self):
+        self.running = False
+        if self.start is not None:
+            self.clips.append(Clip("Запись", "", self.start, self.start, self.position))
+            self.start = None
+        for clip in self.clips:
+            clip.pending = False
+
+    def seek(self, t):
+        if self.start is not None or self.live:
+            raise UsbError(
+                "Для перемотки завершите запись и переключитесь на просмотр."
+            )
+        self.position = max(0, min(self.limit, int(t)))
+
+    def flow(self):
+        self.finish()
+        self.live = not self.live
+        self.running = self.live
+        self.limit = self.position = 0 if self.live else 600
+        self.speed = 1
+
+
+def series_doc(rows, clip=None, limit=600):
+    start, end = (clip.start, clip.end) if clip else (0, limit)
+    return dict(
+        format="garage.series.v1",
+        source="fixture",
+        start=start,
+        end=end,
+        note=clip.text if clip else "",
+        at=clip.at if clip else start,
+        points=[[i, *rows[i]] for i in range(start, end + 1)],
+    )
+
+
+def validate(doc):
+    if (
+        not isinstance(doc, dict)
+        or set(doc) != {"format", "source", "start", "end", "at", "note", "points"}
+        or doc["format"] != "garage.series.v1"
+        or doc["source"] != "fixture"
+        or any(type(doc[k]) is not int for k in ("at", "start", "end"))
+        or not 0 <= doc["start"] <= doc["at"] <= doc["end"] <= 600
+        or not isinstance(doc["points"], list)
+        or len(doc["points"]) != doc["end"] - doc["start"] + 1
+    ):
+        raise UsbError("Неверная учебная серия.")
+    clean(doc["note"], 240, multiline=True)
+    for t, p in enumerate(doc["points"], doc["start"]):
+        if (
+            not isinstance(p, list)
+            or len(p) != 9
+            or type(p[0]) is not int
+            or p[0] != t
+            or any(
+                v is not None
+                and (type(v) not in (int, float) or not -100 <= v <= 20000)
+                for v in p[1:]
+            )
+        ):
+            raise UsbError("Повреждённая точка ряда.")
+    return doc
+
+
+def trace_document(protocol, trace, marks=()):
+    return dict(
+        format="garage.trace.v1",
+        source="usb",
+        protocol=protocol,
+        points=trace,
+        marks=list(marks),
+    )
+
+
+def check_trace(doc):
+    _require(
+        isinstance(doc, dict)
+        and set(doc) == {"format", "source", "protocol", "points", "marks"}
+        and doc["format"] == "garage.trace.v1"
+        and doc["source"] == "usb"
+    )
+    protocol = doc["protocol"]
+    _require(protocol in ("3", "4", "5", "6", "7", "8", "9"))
+    pattern = (
+        r"7E[89A-F]"
+        if protocol in ("6", "8")
+        else r"18DAF1[0-9A-F]{2}"
+        if protocol in ("7", "9")
+        else r"[0-9A-F]{2}"
+    )
+    _require(isinstance(doc["points"], list) and 1 <= len(doc["points"]) <= 2400)
+    _require(
+        isinstance(doc["marks"], list)
+        and len(doc["marks"]) <= 256
+        and all(type(t) in (float, int) and 0 <= t <= 610 for t in doc["marks"])
+    )
+    last = -1
+    for p in doc["points"]:
+        _require(isinstance(p, dict) and set(p) == {"t", "pid", "raw", "values"})
+        _require(type(p["t"]) in (int, float) and last < p["t"] <= 610 and p["t"] >= 0)
+        last = p["t"]
+        _require(type(p["pid"]) is int and p["pid"] in PIDS)
+        _require(isinstance(p["raw"], list) and 1 <= len(p["raw"]) <= 32)
+        values = p["values"]
+        _require(
+            isinstance(values, dict)
+            and 1 <= len(values) <= 32
+            and all(
+                re.fullmatch(pattern, a) and (v is None or type(v) in (float, int))
+                for a, v in values.items()
+            )
+        )
+        _require(decode(p["pid"], protocol, p["raw"], set(values)) == values)
+    return doc
+
+
+def cut(doc, at):
+    points = [p for p in doc["points"] if at - 30 <= p["t"] <= at + 30]
+    _require(points, "В этом интервале нет показаний.")
+    return trace_document(doc["protocol"], points, [at])
+
+
+def save_trace(path, doc):
+    check_local(path)
+    check_trace(doc)
+    csv_mode = path.suffix.lower() == ".csv"
+    with path.open(
+        "x", encoding="utf-8-sig" if csv_mode else "utf-8", newline=""
+    ) as out:
+        if csv_mode:
+            writer = csv.writer(out, delimiter=";")
+            writer.writerow(
+                ["USB · с", "Адрес", "PID", "Параметр", "Единицы", "Значение"]
+            )
+            for p in doc["points"]:
+                i = PIDS.index(p["pid"])
+                for address, value in p["values"].items():
+                    writer.writerow(
+                        [p["t"], address, f"{p['pid']:02X}", NAMES[i], UNITS[i], value]
+                    )
+        else:
+            json.dump(doc, out, allow_nan=False)
+    if not csv_mode and check_trace(read_json(path, max_bytes=6_000_000)) != doc:
+        raise UsbError("Не удалось проверить сохранённые показания.")
+
+
+def save(path, doc):
+    validate(doc)
+    path = Path(path)
+    check_local(path)
+    with path.open(
+        "x",
+        encoding="utf-8-sig" if path.suffix.lower() == ".csv" else "utf-8",
+        newline="",
+    ) as out:
+        if path.suffix.lower() == ".csv":
+            writer = csv.writer(out, delimiter=";")
+            writer.writerow(
+                ["Учебные данные · с", *(f"{n}, {u}" for n, u in zip(NAMES, UNITS))]
+            )
+            writer.writerows(doc["points"])
+        else:
+            json.dump(doc, out, ensure_ascii=False, allow_nan=False)
+    if (
+        path.suffix.lower() != ".csv"
+        and validate(read_json(path, max_bytes=512000)) != doc
+    ):
+        raise UsbError("Повторная проверка не пройдена.")

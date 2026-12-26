@@ -16,6 +16,7 @@ from .pids import parse_pages
 from .usb import UsbError
 
 FORMAT = "garage.obd.v1"
+UNLABELLED = "garage.obd.v2"
 _FIELDS = {
     "format",
     "profile",
@@ -56,13 +57,26 @@ def _lines(data):
 
 def decode(doc):
     """Пересчитываем всё из ответов. Готовых значений и команд для устройства в файле нет."""
+    _check(isinstance(doc, dict))
+    if str(doc.get("format", "")).startswith("garage.prototype."):
+        raise UsbError("Учебный формат прототипа не поддерживается для записей OBD-II.")
     fields = _FIELDS | {"failure"} if doc.get("status") == "error" else _FIELDS
-    _check(set(doc) == fields and doc["format"] == FORMAT)
-    for key in ("profile", "protocol", "version", "source", "status"):
+    _check(set(doc) == fields)
+    for key in ("protocol", "version", "source", "status"):
         _check(isinstance(doc[key], str))
-    _check(doc["profile"] in PROFILES and doc["protocol"] in tuple("3456789"))
+    if doc["format"] == FORMAT:
+        _check(isinstance(doc["profile"], str) and doc["profile"] in PROFILES)
+    else:
+        _check(
+            doc["format"] == UNLABELLED
+            and doc["profile"] is None
+            and doc["source"] == "usb"
+        )
+    _check(doc["protocol"] in tuple("3456789"))
     _check(re.fullmatch(r"[0-9]{1,3}\.[0-9]{1,3}(?:\.[0-9]{1,3})?", doc["version"]))
     _check(doc["source"] in ("usb", "fixture") and doc["status"] in _STATES)
+    if doc["status"] == "error":
+        _check(isinstance(doc["failure"], str) and doc["failure"] in _FAILURES)
     pages = parse_pages(0, _lines(doc["support"]))
     shot = Snapshot(doc["protocol"], pages)
     responses = doc["responses"]
@@ -83,7 +97,6 @@ def render(doc):
     state = _STATES[doc["status"]]
     if doc["status"] == "error":
         cause = doc["failure"]
-        _check(isinstance(cause, str) and cause in _FAILURES)
         step = shot.next_request()
         state += "\n" + _FAILURES[cause] + (f" · {step}" if step else "")
     source = (
@@ -91,28 +104,36 @@ def render(doc):
     )
     return "\n".join(
         [
-            PROFILES[doc["profile"]] + " · " + source,
+            PROFILES.get(doc["profile"], "Без указания машины") + " · " + source,
             "Garage " + doc["version"] + " · " + state,
             shot.render(),
         ]
     )
 
 
-def replay(path: Path, *, profile=None, example=False):
+def read_record(path: Path, *, profile=None, example=False):
     try:
         doc = read_json(path, max_bytes=131072)
         text = render(doc)
         if example and doc["source"] != "fixture":
             raise UsbError("Вместо учебного примера выбран файл другого источника.")
-        if profile is not None and doc["profile"] != profile:
+        if (
+            doc["profile"] is not None
+            and profile is not None
+            and doc["profile"] != profile
+        ):
             raise UsbError(
                 f"Эта запись относится к {PROFILES[doc['profile']]}. Выберите эту машину."
             )
-        return "Из файла · без подключения к автомобилю\n" + text.replace(
+        return doc, "Из файла · без подключения к автомобилю\n" + text.replace(
             "\nGarage ", "\nВерсия записи · Garage ", 1
         )
     except (ValueError, OSError):
         raise UsbError("Не удалось прочитать локальный файл записи OBD-II.") from None
+
+
+def replay(path: Path, *, profile=None, example=False):
+    return read_record(path, profile=profile, example=example)[1]
 
 
 def session_data(row):
@@ -139,10 +160,16 @@ def _document(row):
         )
     events = [e for e in info["events"] if e["status"] == "ok"]
     first = next(e for e in events if e["request"] == "0100")
+    # Исправленная привязка и подпись старого профиля остаются локальными.
+    profile = (
+        row["profile"]
+        if "binding" not in row.keys() or row["binding"] == "legacy"
+        else None
+    )
     doc = {
-        "format": FORMAT,
+        "format": FORMAT if profile is not None else UNLABELLED,
         "version": row["version"],
-        "profile": row["profile"],
+        "profile": profile,
         "source": "usb",
         "protocol": row["protocol"],
         "status": row["status"],
@@ -213,7 +240,9 @@ def export_session(profile, target: Path, number=None):
 
     try:
         check_local(target)
-        folder = Path(mkdtemp(prefix=f"Garage-{profile}-", dir=target))
+        folder = Path(
+            mkdtemp(prefix=f"Garage-{doc['profile'] or 'session'}-", dir=target)
+        )
         for name, body in (("record.json", record), ("report.html", report)):
             with (folder / name).open("x", encoding="utf-8", newline="\n") as file:
                 file.write(body)
