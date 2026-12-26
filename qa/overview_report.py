@@ -61,7 +61,7 @@ def main():
 PAGE = """<!doctype html>
 <html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file:">
-<title>Garage · /*TITLE*/</title>
+<title>Garage Lab · /*TITLE*/</title>
 <style>
 *{box-sizing:border-box} body{margin:0 auto;max-width:2100px;background:#101317;color:#f4f6f9;font:15px/1.5 'Segoe UI',sans-serif;padding:24px 3vw}
 h1{font-size:26px;margin:0} header,nav,footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -73,7 +73,7 @@ img{width:100%;height:auto}#front{position:absolute;inset:0;clip-path:inset(0 0 
 input{width:100%;accent-color:#ffbd51;cursor:ew-resize}
 footer{padding:10px 0}#hint{max-width:95ch}button:focus-visible,select:focus-visible{outline:2px solid #91baff;outline-offset:3px}
 </style>
-<header><h1>Garage <strong> / </strong> /*TITLE*/</h1><span>Этап /*STAGE*/ · Windows · Учебные данные</span></header>
+<header><h1>Garage Lab <strong> / </strong> /*TITLE*/</h1><span>Этап /*STAGE*/ · Windows · Учебные данные</span></header>
 <nav><select id="scene" aria-label="Сценарий"></select><select id="size" aria-label="Размер окна"></select>
 <button data-mode="slide">Шторка</button><button data-mode="pair">Рядом</button><button data-mode="qt">Приложение</button><button data-mode="ref">Эталон</button><button data-mode="diff">Разница</button></nav>
 <p id="info"></p>
@@ -101,7 +101,7 @@ function render(){
  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
  const heading={slide:'Слева эталон, справа Qt. Передвигайте ползунок под снимком.',pair:'Слева эталон, справа Qt.',diff:'Светлым показаны различия, усиленные в четыре раза.',qt:'Приложение Qt.',ref:'HTML-прототип.'};
  $('#info').textContent=heading[mode]+(d.issues.length?' Вне допуска — '+d.issues.join(', ')+'.':' Геометрия в допуске локального эталона.')+' Доля пикселей с разницей более 24 по одному из каналов — '+d.pixels_delta_over_24_percent.toLocaleString('ru')+' %.';
- $('#hint').textContent=d.hint||(scene.value==='unplugged'?'На чистом запуске журнал пуст. У прототипа уже есть вымышленная запись. Определение по VIN пока недоступно.':'В Garage машина показана одноцветным контуром. В исходном прототипе сохранён цветной рисунок.'+(d.kit?.length?' При ширине 1024 пикселя локальный браузер переносит оба описания кодов. В исходных измерениях комплекта переносится только одно.':''));
+ $('#hint').textContent=d.hint||(scene.value==='unplugged'?'На чистом запуске журнал пуст. У прототипа уже есть вымышленная запись. Определение по VIN пока недоступно.':'В Garage Lab машина показана одноцветным контуром. В исходном прототипе сохранён цветной рисунок.'+(d.kit?.length?' При ширине 1024 пикселя локальный браузер переносит оба описания кодов. В исходных измерениях комплекта переносится только одно.':''));
 }
 slider.oninput=()=>{$('#front').style.clipPath='inset(0 0 0 '+slider.value+'%)';$('#split').style.left=slider.value+'%'};
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;render()});

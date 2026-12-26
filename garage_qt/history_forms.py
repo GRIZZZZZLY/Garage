@@ -127,6 +127,172 @@ def submit(dlg, body, save, *, sid=None, height=589, title="Сохранить",
     dlg.present(body, height)
 
 
+def first_record(win, record):
+    """Номер сеанса зафиксирован до фонового чтения. Без VIN и обмена."""
+    if (
+        win.sheet
+        or win.in_demo
+        or win.private
+        or record.origin != "journal"
+        or record.binding == "private"
+    ):
+        return
+    ticket = win.selection.ticket
+
+    def ready(value, error):
+        if win.sheet or win.in_demo or win.private or ticket != win.selection.ticket:
+            return
+        if error:
+            win.notify(error)
+            return
+        first_form(win, record, value[0])
+
+    background(win, history.catalog, ready)
+
+
+def first_form(win, r, cards):
+    from .design import CheckBox
+
+    bound = r.vehicle_id is not None
+    dlg = Dialog(
+        win, "Пробег и заметка" if bound else "Сохранить первую проверку", wide=True
+    )
+    options = card_options(cards)
+    if not bound:
+        options = {
+            "new": "Создать карточку автомобиля",
+            "none": "Оставить проверку без привязки",
+            **options,
+        }
+    choice = select(
+        "firstCar",
+        options,
+        r.vehicle_id if bound else "new",
+        "Привязать к существующему автомобилю или создать карточку",
+    )
+    choice.setEnabled(not bound)
+
+    def field(key, hint, limit=45):
+        item = W.QLineEdit()
+        item.setAccessibleName(hint)
+        item.setPlaceholderText(hint)
+        item.setObjectName(key)
+        item.setMaxLength(limit)
+        item.setFixedHeight(39)
+        return item
+
+    name = field("name", "Название автомобиля")
+    make = field("make", "Марка")
+    model = field("model", "Модель")
+    year = field("year", "Год выпуска", 4)
+    engine = field("engine", "Двигатель", 80)
+    km = field("km", "Неизвестен")
+    if r.km is not None:
+        km.setText(str(r.km))
+    memo = W.QPlainTextEdit()
+    memo.setObjectName("memo")
+    memo.setTabChangesFocus(True)
+    memo.setAccessibleName("Заметка владельца")
+    memo.setPlaceholderText("До 800 знаков, без VIN и личных данных")
+    memo.setPlainText(r.memo)
+    memo.setFixedHeight(79)
+
+    def named(field):
+        return column(paragraph(field.accessibleName(), 12), field, gap=3)
+
+    extra = widget(
+        column(
+            named(name),
+            row(named(make), named(model)),
+            row(named(year), named(engine)),
+            gap=6,
+        )
+    )
+    extra.setVisible(not bound)
+    error = label("", "warn", True)
+    confirm = CheckBox("Подтверждаю этот пробег")
+    confirm.setObjectName("confirmKm")
+    error.hide()
+    confirm.hide()
+
+    def reset():
+        extra.setVisible(choice.currentData() == "new")
+        confirm.setChecked(False)
+        confirm.hide()
+        error.hide()
+
+    km.textChanged.connect(reset)
+    choice.currentIndexChanged.connect(reset)
+    body = column(
+        paragraph(
+            f"Проверка № {r.session_id} уже в истории. Это точка для сравнения, а не подтверждение исправности.",
+            14,
+            "text",
+        ),
+        paragraph(
+            "Автомобиль · выберите карточку по номеру" if not bound else "Автомобиль"
+        ),
+        choice,
+        extra,
+        paragraph("Пробег на дату проверки, км · вручную"),
+        km,
+        paragraph("Заметка владельца"),
+        memo,
+        error,
+        confirm,
+        gap=8,
+    )
+
+    def finish(_, message):
+        if win.sheet is not dlg:
+            return
+        dlg.setEnabled(True)
+        if message:
+            error.setText(message)
+            error.show()
+            confirm.setVisible(message == history.MILEAGE_WARNING)
+            dlg.area.ensureWidgetVisible(error)
+            return
+        dlg.accept()
+        win.open_session(r.session_id)
+
+    def save():
+        value = km.text().strip()
+        if value and (len(value) > 7 or not value.isascii() or not value.isdecimal()):
+            finish(None, "Пробег — целое число от 0 до 9 999 999 км.")
+            return
+        key = choice.currentData()
+        data = dict(
+            km=int(value) if value else None,
+            memo=memo.toPlainText(),
+            confirm=confirm.isChecked(),
+        )
+        if key == "new":
+            data["new"] = dict(
+                name=name.text(),
+                make=make.text(),
+                model=model.text(),
+                year=year.text(),
+                engine=engine.text(),
+            )
+        elif key != "none":
+            data["vehicle_id"] = key
+        dlg.setEnabled(False)
+        background(dlg, lambda: history.save_first(r, **data), finish)
+
+    dlg.footer(
+        body,
+        "saveFirst",
+        "Сохранить",
+        "check",
+        save,
+        134,
+        cancel="Заполнить позже",
+        validate=True,
+    )
+    dlg.present(body, 700)
+
+
 def edit_card(win, car=None):
     if win.sheet:
         return
@@ -267,7 +433,7 @@ def assign(win, record, cards):
         body = column(
             notice(
                 win.theme,
-                "Прочитан новый учебный VIN •••• 6712. Имя останется в демо до закрытия Garage. Данные можно заполнить позже.",
+                "Прочитан новый учебный VIN •••• 6712. Имя останется в демо до закрытия Garage Lab. Данные можно заполнить позже.",
                 "mint",
                 "car",
                 72,

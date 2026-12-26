@@ -137,7 +137,7 @@ class Adapter61(WizardCase):
         self.assertFalse(store.history("model"))
         self.assertEqual(self.dev.sent, ["ATI"])
 
-    def test_G61_11_compare_bound(self):
+    def prepare_pair(self):
         from garage import history, engine
 
         device = Wire()
@@ -169,6 +169,15 @@ class Adapter61(WizardCase):
             ]
         car = history.bind(a.session_id, new={"name": "Учебная машина"})
         history.bind(b.session_id, car)
+        return a, b
+
+    def test_G61_11_compare_bound(self):
+        from garage import history, review_store, review, engine_log
+
+        a, b = self.prepare_pair()
+        for session in (a, b):
+            item = history.check_from_row(engine_log.exact_session(session.session_id))
+            review_store.save(item, review.Context(phase="warm", mode="idle"))
         before = list(self.dev.bytes)
         self.w.set_mode(True)
         card = AdapterCard(self.w)
@@ -183,6 +192,65 @@ class Adapter61(WizardCase):
         selector.setCurrentIndex(1)
         flush()
         self.assertIn("Сравнение ограничено", texts(card))
+        self.assertEqual(before, self.dev.bytes)
+
+    def check_pair(self):
+        self.prepare_pair()
+        before = list(self.dev.bytes)
+        self.w.set_mode(True)
+        card = AdapterCard(self.w)
+        flush()
+        selector = card.findChild(W.QComboBox, "compareChecks")
+        selector.setCurrentIndex(1)
+        flush()
+        self.assertIn(meter.NEED_CONDITIONS, texts(card))
+        self.assertEqual(texts(card).count("3,33 Гц"), 2)
+        card.actions["clarifyConditions"].click()
+        flush()
+        dlg = self.w.sheet
+        for key in ("phase0", "phase1", "mode0", "mode1"):
+            box = dlg.findChild(W.QComboBox, key)
+            box.setCurrentIndex(
+                box.findData("warm" if key.startswith("phase") else "idle")
+            )
+        dlg.findChild(W.QAbstractButton, "saveConditions").click()
+        flush()
+        self.assertIs(card, self.w.sheet)
+        self.assertEqual(selector.currentIndex(), 1)
+        self.assertIn("Условия сопоставимы", texts(card))
+        self.assertEqual(before, self.dev.bytes)
+        return card
+
+    def test_G611_07_edit(self):
+        card = self.check_pair()
+        self.assertEqual(texts(card).count("Прогретый двигатель"), 2)
+
+    def test_G611_08_reopen(self):
+        self.check_pair().reject()
+        flush()
+        w = self.open()
+        w.adapter_model = True
+        card = AdapterCard(w)
+        flush()
+        card.findChild(W.QComboBox, "compareChecks").setCurrentIndex(1)
+        flush()
+        self.assertIn("Условия сопоставимы", texts(card))
+        card.actions["clarifyConditions"].click()
+        flush()
+        self.assertEqual(texts(w.sheet).count("Условия указаны владельцем"), 2)
+        w.sheet.reject()
+        flush()
+        card.reject()
+
+    def test_G611_09_cancel_offline(self):
+        card = self.check_pair()
+        before = list(self.dev.bytes)
+        card.actions["clarifyConditions"].click()
+        flush()
+        self.w.sheet.findChild(W.QComboBox, "phase1").setCurrentIndex(0)
+        QTest.keyClick(self.w.sheet, C.Qt.Key_Escape)
+        flush()
+        self.assertIn("Условия сопоставимы", texts(card))
         self.assertEqual(before, self.dev.bytes)
 
     def test_G61_12_preview_clipboard_file(self):

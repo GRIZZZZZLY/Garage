@@ -155,7 +155,7 @@ def evaluate(row, proof):
     matched = diff <= tolerance
     summary = [
         f"ЭБУ двигателя · {address} · сверка {proof['day']}",
-        f"{KEY_PIDS[LIVE[pid]]} · Garage {values[pid]}, прибор {reference}, разница {diff}, допуск {tolerance} {UNITS[LIVE[pid]]}",
+        f"{KEY_PIDS[LIVE[pid]]} · Garage Lab {values[pid]}, прибор {reference}, разница {diff}, допуск {tolerance} {UNITS[LIVE[pid]]}",
     ]
     if set(proof["codes"]) != values.keys() & CODES.keys():
         raise UsbError("Сверьте все доступные группы кодов выбранного блока.")

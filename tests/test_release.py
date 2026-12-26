@@ -37,7 +37,7 @@ class Offline(Base):
         with redirect_stdout(output), self.assertRaises(SystemExit) as result:
             main(["--version"])
         self.assertEqual(result.exception.code, 0)
-        self.assertEqual(output.getvalue().strip(), f"Garage {__version__}")
+        self.assertEqual(output.getvalue().strip(), f"Garage Lab {__version__}")
 
     def test_intervals(self):
         tl = series.Timeline()

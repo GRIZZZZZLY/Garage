@@ -1,20 +1,32 @@
-"""Векторный знак Garage и значок Windows с отдельным рисунком для малых размеров."""
+"""Векторный знак Garage Lab и значок Windows с отдельным рисунком для малых размеров."""
 
 import struct
 from pathlib import Path
-from PySide6.QtCore import QByteArray, QBuffer, QIODevice, Qt
+from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QRectF, Qt
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtSvg import QSvgRenderer
 
 HERE = Path(__file__).resolve().parent
 SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
 SMALL = b"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-<rect x="0" y="0" width="32" height="32" rx="7" fill="#1a2028"/>
-<path d="M4 24V11L16 4 28 11V24" stroke="#ffbf48" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-<path d="M7 25V18L9 16 11 12H21L23 16 25 18V25H21V23H11V25Z" fill="#ffb431"/>
-<path d="M12 16L13 14H19L20 16Z M7 19H25V22H7Z" fill="#1a2028"/>
-<path d="M8 19H12V21H8Z M20 19H24V21H20Z" fill="#fff"/>
+<rect width="32" height="32" rx="7" fill="#171c24"/>
+<path d="M3 23V17L6 14 9 9Q16 8 23 9L26 14 29 17V23M4 14H28" stroke="#f7f9fc" stroke-width="2.4" stroke-linejoin="round" fill="none"/>
+<path d="M6 19H13L15 17 18 23 20 19H26" fill="none" stroke="#ffba42" stroke-width="2.4" stroke-linejoin="round"/>
 </svg>"""
+
+
+def make_mark():
+    """Из той же геометрии готовим знак без подложки для окон и печати."""
+    svg = QSvgRenderer(str(HERE / "Garage.svg"))
+    if not svg.elementExists("pulse-car"):
+        raise ValueError("Нет контура Garage Lab")
+    image = QImage(960, 480, QImage.Format_ARGB32_Premultiplied)
+    image.fill(Qt.transparent)
+    with QPainter(image) as p:
+        svg.render(p, "pulse-car", QRectF(0, 0, 960, 480))
+    mark = image.scaled(240, 120, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+    if not mark.save(str(HERE.parent / "garage" / "brand.png")):
+        raise OSError("Не удалось сохранить логотип Garage Lab")
 
 
 def render(size):
@@ -37,6 +49,7 @@ def render(size):
 
 
 def make():
+    make_mark()
     header = struct.pack("<HHH", 0, 1, len(SIZES))
     images = b""
     for size in SIZES:

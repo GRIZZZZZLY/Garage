@@ -27,6 +27,10 @@ ISSUES = {
     "changed": "Порт пропал или устройство изменилось",
     "driver": "Драйвер недоступен",
     "busy": "Порт занят или доступ запрещён",
+    "occupied": "Порт занят другой программой",
+    "access": "Доступ запрещён",
+    "open": "Не удалось открыть порт",
+    "speed": "Скорость отклонена драйвером",
     "lock": "Другой сеанс использует адаптер",
     "write": "Запрос передан не полностью",
     "transport": "Сбой обмена",
@@ -280,6 +284,23 @@ def metrics(check):
     )
 
 
+NEED_CONDITIONS = "Для корректного сравнения укажите, был ли двигатель прогрет и в каком режиме он работал во время обеих проверок."
+DIFFERENT_CONDITIONS = "Не совпадают условия и режим работы двигателя."
+
+
+def known_conditions(pair):
+    from .review import MODE, PHASE
+
+    return (
+        isinstance(pair, (tuple, list))
+        and len(pair) == 2
+        and all(
+            isinstance(v, str) and v and v in options
+            for v, options in zip(pair, (PHASE, MODE))
+        )
+    )
+
+
 def compare(a, b, vehicle_a, vehicle_b, conditions_a=None, conditions_b=None):
     if a.source != b.source:
         return "Разные источники данных."
@@ -287,9 +308,9 @@ def compare(a, b, vehicle_a, vehicle_b, conditions_a=None, conditions_b=None):
         return "Нужны две записи мониторинга."
     if not vehicle_a or vehicle_a != vehicle_b:
         return "Нужна привязка обеих проверок к одной машине."
-    if conditions_a != conditions_b:
-        return "Не совпадают условия и режим работы двигателя."
-    if not a.protocol or a.protocol != b.protocol:
+    if a.sid is not None and a.sid == b.sid:
+        return "Выберите две разные записи."
+    if not a.protocol or a.protocol != b.protocol or not a.addresses or not b.addresses:
         return "Протоколы различаются или не подтверждены."
     if a.addresses != b.addresses:
         return "Разные адреса блоков."
@@ -302,6 +323,10 @@ def compare(a, b, vehicle_a, vehicle_b, conditions_a=None, conditions_b=None):
     x, y = metrics(a), metrics(b)
     if x["points"].keys() != y["points"].keys():
         return "Не совпадают запрошенные параметры по адресам."
+    if not known_conditions(conditions_a) or not known_conditions(conditions_b):
+        return NEED_CONDITIONS
+    if tuple(conditions_a) != tuple(conditions_b):
+        return DIFFERENT_CONDITIONS
     if not any(
         x["points"][k][2] is not None and y["points"][k][2] is not None
         for k in x["points"]

@@ -46,6 +46,7 @@ class Entry:
     raw_tests: tuple = ()
     markers: tuple = ()
     adapter: object = None
+    discovery: str = ""
 
 
 @dataclass(frozen=True)
@@ -196,11 +197,15 @@ def summary(r, *, list_codes=True):
         return "Запись датчиков. Коды ошибок не запрашивались."
     if not r.result or not r.result.blocks:
         return "Ответы по группам кодов недоступны."
-    fields = [b.get(q) for b in r.result.blocks for q in obd.CODES]
-    got = sum(f.status in ("ok", "empty") for f in fields)
-    incomplete = got < len(fields) or r.status != "ok"
+    from .conclusion import make
+
+    view = make(r)
+    if not view.blocks:
+        return view.explanation
+    got = view.read
+    incomplete = view.partial
     head = "Проверка неполная. " if incomplete else ""
-    head += f"Получено ответов по группам кодов — {got} из {len(fields)}."
+    head += f"Получено ответов по группам кодов — {got} из {3 * len(view.blocks)}."
     if r.codes:
         if list_codes:
             head += " Получены коды " + ", ".join(dtc(q) for q in r.codes) + "."
@@ -508,8 +513,8 @@ def render(
     out = [INTRO, ""] if intro else []
     out += [
         "--- НАЧАЛО ДАННЫХ ---",
-        "Garage Diagnostic Log / 1",
-        f"Garage {__version__} · машина A · проверок {len(unique)}",
+        "Garage Lab Diagnostic Log / 1",
+        f"Garage Lab {__version__} · машина A · проверок {len(unique)}",
         "Диагностические ответы из записи. Время относительно начала. Это не захват шины.",
     ]
     if focus:
@@ -583,9 +588,30 @@ def render(
             )
         if x.symptom:
             out.append(review.SYMPTOMS[x.symptom][0] + " · " + x.detail)
-        if entry.adapter and entry.adapter.mode in ("info", "probe"):
+        if entry.discovery:
+            require(
+                entry.discovery in ("absent", "driver")
+                and r.kind == "attempt"
+                and not entry.events
+                and entry.adapter is None
+            )
+            out.append(
+                (
+                    "Доступных портов нет."
+                    if entry.discovery == "absent"
+                    else "Ошибка получения списка портов."
+                )
+                + " Порт не открывался. Запросов автомобилю не было."
+            )
+        elif entry.adapter and entry.adapter.mode in ("info", "probe"):
             out.append("Запросов автомобилю не было.")
         else:
+            from .conclusion import make
+
+            overview = make(r)
+            out.append(overview.title)
+            if overview.blocks:
+                out.extend((overview.counts, overview.limitations[0]))
             out.append(summary(r))
         if x.mark is not None:
             out.append("Отметка условий · " + numeric(x.mark) + " с")
@@ -622,7 +648,7 @@ def render(
             from .adapter_report import export
 
             out.extend(export(entry.adapter))
-        elif not entry.events:
+        elif not entry.events and not entry.discovery:
             out.append(
                 "Журнал обмена не сохранён. Отсутствующие байты и время не восстанавливались."
             )
@@ -650,7 +676,13 @@ def render(
         for mark in entry.markers:
             out.append("Отметка · " + numeric(mark) + " с")
             c["метки"] += 1
-        require(entry.events or entry.trace or r.result or entry.adapter is not None)
+        require(
+            entry.discovery
+            or entry.events
+            or entry.trace
+            or r.result
+            or entry.adapter is not None
+        )
         c["сеансы"] += 1
     require(c["события"] == sum(len(e.events) for e in unique.values()))
     require(c["группы"] == 3 * c["блоки"])

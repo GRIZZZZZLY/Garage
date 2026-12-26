@@ -1,4 +1,4 @@
-"""Оконная точка входа для Garage.exe. Произвольные параметры не передаются в Garage."""
+"""Оконная точка входа для Garage Lab.exe. Произвольные параметры не передаются в Garage Lab."""
 
 import sys
 import sqlite3
@@ -7,13 +7,13 @@ from multiprocessing import freeze_support
 
 
 def error(text):
-    windll.user32.MessageBoxW(None, text, "Garage", 0x10)
+    windll.user32.MessageBoxW(None, text, "Garage Lab", 0x10)
     return 1
 
 
 def main():
     freeze_support()
-    windll.shell32.SetCurrentProcessExplicitAppUserModelID("Garage.Desktop")
+    windll.shell32.SetCurrentProcessExplicitAppUserModelID("GarageLab.Desktop")
     if sys.argv[1:] == ["--self-check"]:
         from windows.self_check import check
 
@@ -25,14 +25,14 @@ def main():
         return run(DEFAULT_DB, inspections=True)
     except (OSError, sqlite3.Error):
         return error(
-            "Не удалось открыть файлы Garage. Скопируйте Garage.exe в локальную папку "
+            "Не удалось открыть файлы Garage Lab. Скопируйте Garage Lab.exe в локальную папку "
             "с правом записи. Если рядом есть папка data, сохраните её вместе с программой."
         )
     except ValueError as exc:
         return error(str(exc))
     except Exception:
         return error(
-            "Не удалось запустить Garage. Проверьте копию программы и доступ к папке data."
+            "Не удалось запустить Garage Lab. Проверьте копию программы и доступ к папке data."
         )
 
 

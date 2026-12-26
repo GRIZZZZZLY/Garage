@@ -57,6 +57,16 @@ def summary(item):
             return "2 кода"
         if len(item.codes) == 1 and item.result.issues[0].request == "07":
             return "1 ожидающий код"
+    if item.result and item.origin == "journal":
+        from garage.conclusion import make
+
+        c = make(item)
+        if c.partial:
+            return ("Остановлено" if item.status == "cancelled" else "Частично") + (
+                f" · кодов {len(c.issues)}"
+                if c.issues
+                else f" · групп {c.read}/{3 * len(c.blocks)}"
+            )
     return item.summary
 
 
@@ -322,6 +332,20 @@ class History(W.QWidget):
         self.filter.currentIndexChanged.connect(self.refresh)
         self.search.textChanged.connect(self.refresh)
         self.refresh(restore=True)
+        focus = getattr(w, "history_focus", None)
+        if focus is not None:
+            w.history_focus = None
+            if not any(r.session_id == focus for r in self.results):
+                self.clear()
+            for index, item in enumerate(self.results):
+                if item.session_id == focus:
+                    self.pages.setCurrentIndex(index // self.PAGE_SIZE)
+                    button = self.findChild(W.QPushButton, "open:" + str(focus))
+                    if button:
+                        C.QTimer.singleShot(
+                            0, button, lambda: button.setFocus(C.Qt.TabFocusReason)
+                        )
+                    break
         cars = Panel(
             m, "Автомобили", link=("newCard", "Добавить", "add", lambda: edit_card(w))
         )

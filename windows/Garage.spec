@@ -7,6 +7,7 @@ from PyInstaller.utils.hooks import copy_metadata
 
 root = Path(SPECPATH).parent
 sys.path.insert(0, str(root))
+from garage import APP_NAME
 from windows.resources import ICO, assets, notices, version_info
 
 data = list(assets()) + copy_metadata("pyserial")
@@ -81,7 +82,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="Garage",
+    name=APP_NAME,
     debug=False,
     strip=False,
     upx=False,

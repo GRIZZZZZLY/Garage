@@ -1,10 +1,10 @@
-"""Явный состав ресурсов Garage.exe, свойства файла и уведомления о лицензиях."""
+"""Явный состав ресурсов Garage Lab.exe, свойства файла и уведомления о лицензиях."""
 
 from importlib.metadata import distribution
 from pathlib import Path
 import sys
 
-from garage import __version__
+from garage import APP_NAME, __version__
 from garage.inspection_text import SAMPLES
 from garage.source import SCENARIOS
 from garage import PROFILES
@@ -16,7 +16,10 @@ ART = ROOT / "garage-plan" / "assets"
 
 REFERENCE = ROOT / "garage" / "reference"
 TERMS = (
-    ("gor3a · vehicle-makes-models · autoevolution.com · ODbL 1.0", "vehicles-ODbL.txt"),
+    (
+        "gor3a · vehicle-makes-models · autoevolution.com · ODbL 1.0",
+        "vehicles-ODbL.txt",
+    ),
     ("Pavel Arkhipov · OBDScanner · MIT", "OBDScanner-LICENSE.txt"),
     ("OBDex · CC0 1.0", "OBDex-LICENSE-DATA.txt"),
     ("opencars · vin-decoder-api · MIT", "vin-decoder-api-LICENSE.txt"),
@@ -38,7 +41,7 @@ def assets():
     files += [
         ART / "fonts" / name for name in ("Inter-400.ttf", "Inter-700.ttf", "OFL.txt")
     ]
-    files += [ART / "art" / f"adapter{scale}.png" for scale in ("", "@2x", "@3x")]
+    files += [ROOT / "garage_qt" / "adapter-lab.png", ROOT / "garage" / "brand.png"]
     for key in PROFILES:
         files += [ROOT / "examples" / f"{key}-{scene}.json" for scene in SCENARIOS]
         files += [
@@ -69,7 +72,7 @@ def notices(folder):
     file = folder / "NOTICE.txt"
     terms = ROOT / "windows" / "licenses"
     parts = [
-        ("Garage", ROOT / "LICENSE"),
+        (APP_NAME, ROOT / "LICENSE"),
         *((title, REFERENCE / "notices" / name) for title, name in TERMS),
         ("Inter (SIL Open Font License 1.1)", ART / "fonts" / "OFL.txt"),
         ("CPython", Path(sys.base_prefix) / "LICENSE.txt"),
@@ -84,7 +87,11 @@ def notices(folder):
         ("GNU GPL v3", terms / "GPL-3.0.txt"),
         ("Загрузчик PyInstaller", package_text("pyinstaller", "COPYING.txt")),
     ]
-    text = (ROOT / "windows" / "components.txt").read_text(encoding="utf-8")
+    text = (
+        (ROOT / "windows" / "components.txt")
+        .read_text(encoding="utf-8")
+        .replace("{garage_version}", __version__)
+    )
     for title, path in parts:
         text += (
             "\n\n" + title + "\n" + "─" * 56 + "\n" + path.read_text(encoding="utf-8")
@@ -98,13 +105,13 @@ def version_info():
 
     version = tuple(map(int, __version__.split("."))) + (0, 0)
     strings = {
-        "CompanyName": "Garage contributors",
-        "FileDescription": "Garage — диагностика и обслуживание",
+        "CompanyName": APP_NAME,
+        "FileDescription": "Garage Lab — диагностика и обслуживание",
         "FileVersion": ".".join(map(str, version)),
-        "InternalName": "Garage",
+        "InternalName": APP_NAME,
         "LegalCopyright": "Garage contributors · MIT",
-        "OriginalFilename": "Garage.exe",
-        "ProductName": "Garage",
+        "OriginalFilename": f"{APP_NAME}.exe",
+        "ProductName": APP_NAME,
         "ProductVersion": __version__,
     }
     return v.VSVersionInfo(

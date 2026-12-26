@@ -121,10 +121,12 @@ class Context:
     right: float = 610
     recorded: str = ""
     event_stamp: str = ""
+    conditions_source: str = ""
 
     def __post_init__(self):
         if not (
             self.goal in GOALS
+            and self.conditions_source in ("", "owner")
             and self.phase in PHASE
             and self.first_phase in PHASE
             and self.mode in MODE

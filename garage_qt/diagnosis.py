@@ -282,7 +282,11 @@ class Diagnosis(W.QWidget):
             if n < 5
             else f"Ответили {n} блоков"
         )
-        line = count + " OBD-II."
+        from .log_preview import item_for
+        from garage.conclusion import make
+
+        conclusion = make(item_for(win, self.study))
+        line = conclusion.title + ". " + count + " OBD-II."
         stored = [a.code for a in self.result.issues if a.request == "03"]
         if stored:
             line += (
@@ -306,8 +310,6 @@ class Diagnosis(W.QWidget):
                     + ", ".join(missing)
                     + "."
                 )
-        if self.result.clean:
-            line += " В прочитанных группах кодов нет."
         line += " ABS и подушки безопасности не проверялись."
         if self.result.issues:
             line += " Откройте код для подробностей."

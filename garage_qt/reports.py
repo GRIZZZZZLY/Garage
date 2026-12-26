@@ -1,7 +1,7 @@
 """Предпросмотр, печать и обмен. Один документ используется для трёх представлений."""
 
 from PySide6 import QtGui as G, QtWidgets as W, QtCore as C
-from garage import brief, history, engine_log
+from garage import APP_NAME, __version__, brief, history, engine_log
 from garage.usb_report import session_data
 from garage.usb import UsbError
 from garage.pids import PROTOCOLS
@@ -12,12 +12,18 @@ from .section import session_title, page, buttons, save_file, tabs
 from .exchange import export_json, open_session
 
 
+def short_document(item):
+    return brief.short_report(item)
+
+
 def to_pdf(path, html):
     writer = G.QPdfWriter(str(path))
+    writer.setCreator(f"{APP_NAME} {__version__}")
     writer.setPageSize(G.QPageSize(G.QPageSize.A4))
     writer.setResolution(150)
     doc = G.QTextDocument()
     doc.setHtml(html)
+    writer.setTitle(doc.metaInformation(G.QTextDocument.DocumentTitle) or APP_NAME)
     doc.print_(writer)
     del writer
     if not path.exists() or path.stat().st_size < 500:
@@ -163,15 +169,19 @@ def reports(win, cards, records, book, target):
             if care.isChecked() or cost.isChecked()
             else []
         )
-        root.html = brief.report(
-            item,
-            win.shop,
-            notes.isChecked(),
-            works if care.isChecked() else (),
-            analysis=analysis,
-            expenses=cost.isChecked(),
-            event=linked if care.isChecked() else None,
-            costs=works if cost.isChecked() and not care.isChecked() else (),
+        root.html = (
+            short_document(item)
+            if win.short_report
+            else brief.report(
+                item,
+                win.shop,
+                notes.isChecked(),
+                works if care.isChecked() else (),
+                analysis=analysis,
+                expenses=cost.isChecked(),
+                event=linked if care.isChecked() else None,
+                costs=works if cost.isChecked() and not care.isChecked() else (),
+            )
         )
         warning.setText(
             (item.summary + " · " if item.status == "ok" else "")
@@ -186,17 +196,27 @@ def reports(win, cards, records, book, target):
         area.setHtml(root.html)
         area.verticalScrollBar().setValue(0)
 
-    def switch(mode):
-        win.shop = mode
-        for button, active in ((owner, not mode), (service, mode)):
+    def switch(mode, *, refresh_document=True):
+        win.short_report = mode == "short"
+        win.shop = mode is True
+        for field in (notes, care, cost):
+            field.setVisible(not win.short_report)
+        for button, active in (
+            (owner, mode is False),
+            (service, mode is True),
+            (short, win.short_report),
+        ):
             button.mode = "plain" if active else "ghost"
             button.setChecked(active)
             button.update()
-        refresh()
+        if refresh_document:
+            refresh()
 
     def html():
         data = root.html
-        save_file(win, "Garage.html", lambda p: p.write_text(data, encoding="utf-8"))
+        save_file(
+            win, "Garage Lab.html", lambda p: p.write_text(data, encoding="utf-8")
+        )
 
     def printer():
         from PySide6.QtPrintSupport import QPrinter, QPrintDialog
@@ -238,7 +258,15 @@ def reports(win, cards, records, book, target):
         height=37,
         width=111,
     )
-    for button, selected in ((owner, not shop), (service, shop)):
+    short = Button(
+        "report:short", "Краткое заключение", "file", lambda: switch("short"), height=37
+    )
+    controls.addWidget(short)
+    for button, selected in (
+        (owner, not shop),
+        (service, shop),
+        (short, win.short_report),
+    ):
         button.setCheckable(True)
         button.setChecked(selected)
     controls.addLayout(
@@ -268,7 +296,9 @@ def reports(win, cards, records, book, target):
                 "pdf",
                 "PDF A4",
                 "file",
-                lambda: save_file(win, "Garage.pdf", lambda p: to_pdf(p, root.html)),
+                lambda: save_file(
+                    win, "Garage Lab.pdf", lambda p: to_pdf(p, root.html)
+                ),
             ),
         )
     )
@@ -276,6 +306,8 @@ def reports(win, cards, records, book, target):
     choice.currentIndexChanged.connect(restore)
     for signal in (notes.toggled, care.toggled, cost.toggled):
         signal.connect(refresh)
+    if win.short_report:
+        switch("short", refresh_document=False)
     restore()
     root.body.addStretch()
     return root

@@ -1,4 +1,4 @@
-"""Настольное окно Garage. Учебная сцена изолирована от библиотеки и журнала USB."""
+"""Настольное окно Garage Lab. Учебная сцена изолирована от библиотеки и журнала USB."""
 
 import os
 import sqlite3
@@ -8,7 +8,7 @@ from pathlib import Path
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 import pyqtgraph as pg
 
-from garage import PROFILES, __version__
+from garage import APP_NAME, PROFILES, __version__
 from garage import engine_log
 from garage.library import Library
 from garage.paths import ROOT
@@ -122,7 +122,9 @@ class Window(W.QMainWindow):
         self.lab = Simulation()
         self.pairs = {}
         self.category = "Все"
+        self.history_focus = None
         self.shop = False
+        self.short_report = False
         self.selection = Selection()
         self.closing_usb = False
         self.library_page = False
@@ -149,7 +151,9 @@ class Window(W.QMainWindow):
         self.loading = False
         self.keyboard_focus = False
         self.load_car(library.last_profile())
-        self.setWindowTitle(f"Garage {__version__}   •   Диагностика и обслуживание")
+        self.setWindowTitle(
+            f"{APP_NAME} {__version__}   •   Диагностика и обслуживание"
+        )
         self.setWindowIcon(G.QIcon(str(ROOT / "garage_qt" / "Garage.ico")))
         self.setMinimumSize(360, 360)
         screen = self.screen().availableGeometry()
@@ -406,6 +410,8 @@ class Window(W.QMainWindow):
             page if not library and page in ("reports", "care", "fw", "tune") else None
         )
         self.page = page
+        if page != "history":
+            self.history_focus = None
         self.diagnosis = None
         if page == "diag" and not library:
             study = (
@@ -634,7 +640,7 @@ class Window(W.QMainWindow):
             if self.expert or k in ("care", "settings")
         ]
         self.show_sheet(
-            "Ещё", "Разделы Garage", *actions, ("help", "Справка", self.help_page)
+            "Ещё", "Разделы Garage Lab", *actions, ("help", "Справка", self.help_page)
         )
 
     @property
@@ -750,6 +756,7 @@ class Window(W.QMainWindow):
         self.target_car = self.target_sid = None
         self.demo_report = sid
         self.shop = False
+        self.short_report = False
         self.config_profile = None
         self.demo = self.lab.record(sid)
         self.archive = archive or sid != self.lab.live
@@ -896,7 +903,7 @@ class Window(W.QMainWindow):
         notices = ROOT / "NOTICE.txt"
         if not notices.is_file():
             notices = ROOT / "THIRD_PARTY_NOTICES.md"
-        text = f"Garage {__version__}  ·  Локальная диагностика и обслуживание\n\n"
+        text = f"{APP_NAME} {__version__}  ·  Локальная диагностика и обслуживание\n\n"
         if notices.is_file():
             text += notices.read_text(encoding="utf-8")
         details(self, "О программе и лицензиях", text)
@@ -953,7 +960,7 @@ class Window(W.QMainWindow):
         except sqlite3.Error:
             if not confirm(
                 self,
-                "Закрытие Garage",
+                "Закрытие Garage Lab",
                 "Не удалось сохранить позицию. Закрыть программу без сохранения позиции?",
             ):
                 event.ignore()
@@ -978,9 +985,9 @@ def run(path, *, inspections=False):
     app = W.QApplication.instance() or W.QApplication(sys.argv[:1])
     register_fonts()
     app.setStyle("Fusion")
-    app.setApplicationName("Garage")
+    app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
-    app.setOrganizationName("Garage")
+    app.setOrganizationName(APP_NAME)
     pg.setConfigOptions(antialias=True, useOpenGL=False)
     translations = []
     for name in ("qtbase", "qt"):
@@ -1009,7 +1016,7 @@ def run(path, *, inspections=False):
                 message = "Действие не завершено. Проверьте выбранные данные."
             box = W.QMessageBox(
                 W.QMessageBox.Warning,
-                "Garage",
+                APP_NAME,
                 message,
                 parent=app.activeModalWidget() or window,
             )

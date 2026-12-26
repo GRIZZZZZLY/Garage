@@ -6,7 +6,7 @@ from .design import CheckBox, column, row
 from .dialogs import Dialog, expand, fields_style, notice, paragraph, select
 from .widgets import Ink, Button, widget
 from .overview import Panel
-from .simulation import CASES, METHODS
+from .simulation import ALL_CASES as CASES, METHODS
 from .preflight import summary
 
 
@@ -22,7 +22,7 @@ def storage(win):
         paragraph("Папка локальных данных и настроек"),
         path,
         paragraph(
-            "Закройте Garage и скопируйте всю папку в безопасное место. Сохраните вместе базы, ключ и файлы настроек. Не публикуйте эту копию."
+            "Закройте Garage Lab и скопируйте всю папку в безопасное место. Сохраните вместе базы, ключ и файлы настроек. Не публикуйте эту копию."
         ),
         paragraph(
             "Для восстановления закройте программу, переименуйте текущую папку и положите копию на её место. Проверьте историю до удаления старой папки."
@@ -186,9 +186,7 @@ class Check(C.QRunnable):
         try:
             result = summary()
         except Exception:
-            result = (
-                "Проверка не завершена. Проверьте установку Garage и файлы примеров."
-            )
+            result = "Проверка не завершена. Проверьте установку Garage Lab и файлы примеров."
         self.answer.ready.emit(result)
 
 
@@ -263,7 +261,7 @@ def cases(win):
 
 
 def help_page(win):
-    dlg = Dialog(win, "Как пользоваться Garage")
+    dlg = Dialog(win, "Как пользоваться Garage Lab")
     body = column(gap=0)
     body.addWidget(
         notice(

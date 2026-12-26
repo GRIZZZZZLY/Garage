@@ -9,7 +9,7 @@ from .dialogs import Dialog
 from .design import column, text_area
 
 from garage.json_file import read_json
-from .demo_data import build, EXTRA
+from .demo_data import build, EXTRA, EXAMPLES
 
 
 def training_document(kind):
@@ -37,6 +37,7 @@ def describe(doc):
         "fresh",
         "missing",
         "conflict",
+        *(k for k in EXAMPLES if k != "setup"),
     ):
         raise UsbError("Неизвестный сценарий.")
     expected = training_document(kind)

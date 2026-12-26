@@ -267,9 +267,9 @@ class Reports:
             parent=self.app.root,
             defaultextension=".html",
             title="Сохранить отчёт",
-            filetypes=[("Отчёт Garage", "*.html")],
+            filetypes=[("Отчёт Garage Lab", "*.html")],
             confirmoverwrite=False,
-            initialfile=f"Garage-SIM-{self.car.profile}-{self.audience}.html",
+            initialfile=f"Garage Lab-SIM-{self.car.profile}-{self.audience}.html",
         )
         if name:
             save_report(self.report, self.audience, Path(name))

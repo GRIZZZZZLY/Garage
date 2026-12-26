@@ -2,9 +2,10 @@
 
 from html import escape
 import re
-from . import __version__
+from . import APP_NAME, __version__
+from .branding import banner
 from .history import compatible, differences
-from . import review
+from . import review, conclusion
 from .obd import CODES
 from .pids import PROTOCOLS
 from .results import STATES
@@ -67,6 +68,111 @@ def owner_summary(result, analysis):
     return heading, rows
 
 
+def short_report(record, *, logo=""):
+    """Печатная сводка. Только контролируемые поля, без имён, заметок и сырых ответов."""
+    from .usb import UsbError
+    from collections import Counter
+    from .diagnostic_log import vehicle
+
+    c = conclusion.make(record)
+    if not c.blocks:
+        raise UsbError("Для заключения нужны ответы автомобиля по базовой проверке.")
+    demo = record.origin == "demo" or record.source in ("model", "fixture")
+    source_label = (
+        "ДЕМО · УЧЕБНЫЕ ДАННЫЕ"
+        if demo
+        else "Импорт записи USB"
+        if record.origin == "file"
+        else "Журнал USB"
+    )
+    car = "Автомобиль не указан"
+    if (
+        demo
+        and record.vehicle_id is not None
+        and record.result.profile in ("logan", "kalina")
+    ):
+        car = (
+            "Renault Logan II" if record.result.profile == "logan" else "Lada Kalina I"
+        )
+    elif type(c.vehicle_id) is int:
+        car = f"Автомобиль № {c.vehicle_id}"
+        vetted = vehicle(record, Counter())
+        if vetted:
+            car += " · " + vetted[0][:54]
+    if record.km is not None and type(record.km) is int:
+        car += f" · {record.km} км"
+    parts = [
+        f'<!doctype html><html lang="ru"><meta charset="utf-8"><title>{APP_NAME} {__version__} · Краткое заключение</title>'
+        """
+    <style>body{background:white;color:#192838;font:11pt Arial}
+    h1{font-size:19pt;margin:12px 0 6px}
+    h2{color:#254567;font-size:13pt;margin:11px 0 3px}
+    p{margin:2px 0;line-height:119%}
+    </style><body>""",
+        banner(source_label, logo),
+        "<h1>Результат диагностики автомобиля</h1>",
+    ]
+
+    def put(s, tag="p"):
+        parts.append(f"<{tag}>{escape(s)}</{tag}>")
+
+    def clipped(s, n):
+        return s[: n - 1] + "…" if len(s) > n else s
+
+    def more(n):
+        if n > 0:
+            put(f"Ещё записей · {n}. Полный список — в отчёте для сервиса.")
+
+    put(c.date + " · " + car)
+    put(c.title, "h2")
+    put(c.explanation)
+    put("Что удалось проверить", "h2")
+    put(c.counts)
+    for b in c.blocks[:2]:
+        groups = [
+            f"{label} · "
+            + (
+                "прочитаны"
+                if state == "ok"
+                else STATES.get(state, "отказ блока").lower()
+            )
+            for label, (_, state) in zip(
+                ("Сохранённые", "Ожидающие", "Постоянные"), b.groups
+            )
+        ]
+        put(b.address + "   /   " + "   /   ".join(groups))
+    more(len(c.blocks) - 2)
+    put(f"Диагностические коды · {len(c.issues)}", "h2")
+    if not c.issues:
+        put(
+            "В полученных ответах кодов нет."
+            if c.read
+            else "Группы кодов не прочитаны."
+        )
+    for i in c.issues[:4]:
+        put(
+            f"{i.code} · {i.address} · {conclusion.STATUS[i.request]} · "
+            + clipped(conclusion.description(i), 45)
+            + (" · есть кадр" if i.freeze else "")
+        )
+    more(len(c.issues) - 4)
+    put("Что получить не удалось", "h2")
+    for gap in c.gaps[:2]:
+        put(clipped(gap, 83))
+    more(len(c.gaps) - 2)
+    if not c.gaps:
+        put("Пропусков в запрошенных данных нет.")
+    put("Индикатор и самотесты", "h2")
+    for b in c.blocks[:2]:
+        put(b.address + " · " + b.readiness_text)
+    more(len(c.blocks) - 2)
+    put("Следующий шаг", "h2")
+    put(c.step)
+    put("Границы проверки", "h2")
+    put(" ".join(c.limitations))
+    return "".join(parts) + "</body></html>"
+
+
 def report(
     record,
     shop=False,
@@ -83,8 +189,10 @@ def report(
     result = record.result
     # В техническом варианте разделяем строки обмена и уплотняем заголовки групп.
     spacing = "p{margin:6px 0}h3{margin:11px 0}" if shop else "p{margin:3px 0}"
+    audience = "Для сервиса" if shop else "Для владельца"
     parts = [
-        '<!doctype html><html lang="ru"><meta charset="utf-8"><style>@page{size:A4;margin:16mm}body{max-width:780px;margin:20px auto;color:#14202e;background:white;font:14px Arial;line-height:1.45;overflow-wrap:anywhere}h2{color:#354559;break-after:avoid}p{line-height:18px}h1{font-size:23px}'
+        f'<!doctype html><html lang="ru"><meta charset="utf-8"><title>{APP_NAME} {__version__} · {audience}</title>'
+        "<style>@page{size:A4;margin:16mm}body{max-width:780px;margin:20px auto;color:#14202e;background:white;font:14px Arial;line-height:1.45;overflow-wrap:anywhere}h2{color:#354559;break-after:avoid}p{line-height:18px}h1{font-size:23px}"
         + spacing
         + "</style><body>"
     ]
@@ -92,10 +200,17 @@ def report(
     def put(value, tag="p"):
         parts.append(f"<{tag}>{safe(value)}</{tag}>")
 
-    put(f"Garage {__version__} · " + ("Для сервиса" if shop else "Для владельца"), "h1")
+    parts.append(banner(audience))
+    if record.origin == "demo" or record.source in ("model", "fixture"):
+        put("ДЕМО · УЧЕБНЫЕ ДАННЫЕ", "h3")
     put(source(record) + " · " + record.display_date)
     if analysis is None and result and result.blocks:
         analysis = review.analyse(record)
+    overview = conclusion.make(record, analysis)
+    put(overview.title, "h2")
+    if overview.blocks:
+        put(overview.counts)
+        put(overview.limitations[0])
     issues = []
     if analysis:
         heading, issues = (

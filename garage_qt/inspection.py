@@ -490,7 +490,7 @@ class Review(W.QDialog):
         for title, field in (
             ("Блок двигателя", self.address),
             ("Прибор или программа", self.instrument),
-            ("Показание Garage", self.pid),
+            ("Показание Garage Lab", self.pid),
             ("Значение прибора", self.reference),
             ("Допуск в тех же единицах", self.tolerance),
         ):
@@ -546,7 +546,7 @@ class Review(W.QDialog):
             field.clear()
             field.setEnabled(q in values)
             field.setPlaceholderText(
-                "Garage · " + (", ".join(values[q]) or "кодов нет")
+                "Garage Lab · " + (", ".join(values[q]) or "кодов нет")
                 if q in values
                 else "Нет данных"
             )

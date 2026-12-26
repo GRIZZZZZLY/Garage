@@ -42,7 +42,7 @@ def _result(row: Reading) -> str:
 def header(recording: Recording, mode: str) -> list[str]:
     training = " · Учебные данные" if recording.is_training else ""
     return [
-        f"Garage {__version__} · {mode}{training}",
+        f"Garage Lab {__version__} · {mode}{training}",
         f"{PROFILES[recording.profile]} ({recording.profile}) · Источник {recording.source}"
         f" · Блок {recording.ecu}",
     ]

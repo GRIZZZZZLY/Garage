@@ -166,7 +166,7 @@ class LogPreview(Dialog):
         self.source = paragraph("")
         self.source.setTextFormat(C.Qt.PlainText)
         self.volume = paragraph("Подготавливаем журнал…", 14, "text")
-        privacy = "Garage ничего не отправляет. Текст может попасть в историю буфера обмена. Вставляйте его только в сервис, которому доверяете."
+        privacy = "Garage Lab ничего не отправляет. Текст может попасть в историю буфера обмена. Вставляйте его только в сервис, которому доверяете."
         self.alert = paragraph(
             "Буфер обмена доступен другим приложениям. Возможна синхронизация.",
             13,
@@ -489,7 +489,7 @@ class LogPreview(Dialog):
             return
         data = self.payload
         path, _ = W.QFileDialog.getSaveFileName(
-            self, "Сохранить полный журнал", "Garage-log.txt", "Текст UTF-8 (*.txt)"
+            self, "Сохранить полный журнал", "Garage Lab-log.txt", "Текст UTF-8 (*.txt)"
         )
         if not path or not self.valid() or data is not self.payload:
             return

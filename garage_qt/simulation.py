@@ -8,7 +8,7 @@ from garage.usb import UsbError
 from garage.service import Book
 from garage.usb import _identify
 from garage.transports import ModelChannel
-from .demo_data import fixture, measurements
+from .demo_data import fixture, measurements, EXAMPLES
 from .overview_data import scenario, number
 
 METHODS = {"usb": "USB", "spp": "Bluetooth Classic", "ble": "Bluetooth LE"}
@@ -41,6 +41,7 @@ CASES = {
         "plug",
     ),
 }
+ALL_CASES = {**CASES, **EXAMPLES}
 INTERRUPTED = "Связь прервалась. Сохранены только полученные ответы. Ожидающие и постоянные коды не прочитаны."
 
 
@@ -56,7 +57,7 @@ class Endpoint:
             self.method not in METHODS
             or self.port not in PORTS
             or self.baud not in RATES
-            or self.case not in CASES
+            or self.case not in ALL_CASES
         ):
             raise ValueError("Неизвестный вариант учебного подключения")
 
@@ -157,10 +158,10 @@ class Simulation:
             raise ValueError("Это чтение уже завершено или отменено")
         self.pending = None
         mode = self.endpoint.case
-        if mode == "noecu":
+        if mode in ("noecu", "setup"):
             self.close()
             return None
-        d = scenario("kalina" if mode == "ok" else "logan")
+        d = scenario("kalina" if mode in ("ok", "manual") else "logan")
         if mode == "repair":
             d = replace(
                 d,
@@ -181,12 +182,23 @@ class Simulation:
                     "Остальные группы и стоп-кадр не прочитаны.",
                 ),
             )
-        if private or mode in ("fresh", "missing", "conflict"):
+        elif mode in EXAMPLES:
+            d = replace(
+                d,
+                issues=fixture(mode).issues,
+                readings=measurements(mode)[:4],
+                changes=("Учебная проверка · " + EXAMPLES[mode][1],),
+            )
+        if private or mode in ("fresh", "missing", "conflict", "manual"):
             d = replace(
                 d,
                 profile="",
                 suffix="",
-                binding="private" if private else mode,
+                binding="private"
+                if private
+                else "missing"
+                if mode == "manual"
+                else mode,
                 km=None,
                 changes=("Нет сопоставимой проверки этой машины.",),
             )
@@ -210,7 +222,7 @@ class Simulation:
         )
         self.records[sid] = d
         self.sources[sid] = self.endpoint
-        if d.partial:
+        if d.partial or mode in ("stopped", "gap"):
             self.close()
         else:
             self.live = sid

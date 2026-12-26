@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Garage · Автомобильный симулятор</title>
+<title>Garage Lab · Автомобильный симулятор</title>
 <style>
 :root{--ink:#172e32;--muted:#516875;--line:#dce4e4;--accent:#007668;--pale:#eaf7f3;--orange:#9a5009;--bad:#9d3837;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
 *{box-sizing:border-box}
@@ -13,7 +13,7 @@ header{background:#112e34;color:white}
 main,.top{max-width:1160px;margin:auto;padding:0 28px}
 .top,.row,.heading,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .top{height:74px}.brand{display:flex;align-items:center;font-size:26px;font-weight:760;letter-spacing:-.8px;gap:11px}
-.brand svg{height:35px;width:35px}
+.brand svg{height:22px;width:44px}.brand b{color:#ffba42}
 .lab{font-weight:680;letter-spacing:.1em;text-transform:uppercase;font-size:11px;color:#8cf0d2;display:flex;align-items:center;gap:9px}
 .lab:before{content:'';background:#8cf0d2;border-radius:50%;width:7px;height:7px}
 .heading{padding:27px 0 20px;align-items:end;flex-wrap:wrap}
@@ -149,10 +149,16 @@ dialog::backdrop{background:#0b252b88}dialog .actions{justify-content:flex-end;m
 </head>
 <body>
 <header><div class="top">
-<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#87e8cb"/><path d="M8 29V17L20 9l12 8v12M8 24h7l4-6 4 11 3-5h6" fill="none" stroke="#10333b" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round"/></svg>Garage</div>
+<div class="brand"><svg viewBox="0 0 208 104" aria-hidden="true">
+    <path d="M5 98V72Q5 61 14 53L24 44 43 18Q49 9 61 8Q104 4 147 8Q159 9 165 18L184 44 194 53Q203 61 203 72V98"
+          fill="none" stroke="#f7f9fc" stroke-width="10"/>
+    <path d="M5 40H17L24 44H184L191 40H203" fill="none" stroke="#f7f9fc" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M21 64L69 73 76 80H36Q31 80 28 75Z M187 64L139 73 132 80H172Q177 80 180 75Z" fill="#ffb83d"/>
+    <path d="M66 76H86L98 56 114 99 126 76H142" fill="none" stroke="#ffb83d" stroke-width="8" stroke-linejoin="round"/>
+  </svg><span>Garage <b>Lab</b></span></div>
 <span class="lab">Симулятор</span></div></header>
 <main>
-<nav class="tabs" aria-label="Разделы Garage">
+<nav class="tabs" aria-label="Разделы Garage Lab">
 <button data-view="diag" aria-pressed="true">Диагностика</button>
 <button data-view="monitor">Мониторинг</button>
 <button data-view="service">Обслуживание</button>
@@ -269,7 +275,7 @@ dialog::backdrop{background:#0b252b88}dialog .actions{justify-content:flex-end;m
 <div class="actions"><button id="decline" autofocus>Отмена</button><button id="accept" class="primary">Подтвердить</button></div>
 </dialog>
 
-<footer>Garage 0.1.1 · Учебный режим. Нет связи с автомобилем, USB и сетью.</footer>
+<footer>Garage Lab 0.1.1 · Учебный режим. Нет связи с автомобилем, USB и сетью.</footer>
 </main>
 <script>
 'use strict';
@@ -403,7 +409,7 @@ function exportData(type){
   const rows=series.flatMap(f=>f.readings.map((r,i)=>['simulator',car,sc,f.seconds,r.q,r.raw??'',r.status,i<3?(r.value??''):(r.value?.join(' ')??''),['rpm','C','km/h'][i]??'']));
   content=[columns,...rows].map(row=>row.join(',')).join('\r\n');media='text/csv;charset=utf-8'
  }
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:media}));a.download=['Garage','SIM',car,sc,step*10+'s'].join('-')+'.'+type;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:media}));a.download=['Garage Lab','SIM',car,sc,step*10+'s'].join('-')+'.'+type;
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2500);
 }
 for(const [id,title] of Object.entries(scenarios))byId('scenario').add(new Option(title,id));
@@ -628,7 +634,7 @@ byId('backup').onclick=()=>{
 byId('downloadCFG').onclick=()=>{
  const data={format:'garage.config.v1',source:'simulator',profile:car,settings:states[car].current};
  const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
- a.download='Garage-SIM-'+car+'-config.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2500);
+ a.download='Garage Lab-SIM-'+car+'-config.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2500);
  put('copyMsg','JSON содержит только применённые настройки · '+profiles[car])
 };
 byId('pickCFG').onclick=()=>byId('fileCFG').click();

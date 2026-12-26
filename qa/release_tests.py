@@ -116,8 +116,8 @@ class Release(WindowCase):
         scene(w, "owner")
         root = w.active
         self.assertIn("Для владельца", root.html)
-        self.assertIn(f"Garage {__version__}", root.html)
-        self.assertTrue(self.w.windowTitle().startswith(f"Garage {__version__} "))
+        self.assertIn(f"Garage Lab {__version__}", root.html)
+        self.assertTrue(self.w.windowTitle().startswith(f"Garage Lab {__version__} "))
         click(w, "report:shop")
         self.assertIn("Обмен с блоком", root.html)
         self.assertIn("7E9", root.html)

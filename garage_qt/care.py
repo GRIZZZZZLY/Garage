@@ -431,7 +431,7 @@ def service(win, cards, records, book, vehicle):
     right.body.addWidget(
         notice(
             win.theme,
-            "Уведомления за 1 000 км или 30 дней. Интервалы задаёт владелец. Напоминания видны только в Garage.",
+            "Уведомления за 1 000 км или 30 дней. Интервалы задаёт владелец. Напоминания видны только в Garage Lab.",
             "sub",
             "info",
             94,

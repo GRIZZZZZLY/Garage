@@ -1,4 +1,4 @@
-"""Оформление рабочего окна Garage и общие элементы Tk."""
+"""Оформление рабочего окна Garage Lab и общие элементы Tk."""
 
 import tkinter as tk
 from tkinter import ttk
@@ -157,7 +157,7 @@ def table(parent, columns, height):
 
 def text_window(root, title, content):
     win = tk.Toplevel(root)
-    win.title("Garage  ·  " + title)
+    win.title("Garage Lab  ·  " + title)
     win.geometry("910x530")
     win.transient(root)
     win.configure(bg=BG)

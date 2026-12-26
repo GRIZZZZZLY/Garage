@@ -4,6 +4,7 @@ from html import escape
 from pathlib import Path
 
 from . import PROFILES, __version__
+from .branding import logo_uri
 from .display import NAMES
 from .json_file import check_local
 from .report import (
@@ -24,7 +25,9 @@ body{margin:0;background:#eff4f5;color:#142f3e;font:16px/1.45 "Segoe UI",Arial,s
 main{max-width:920px;margin:26px auto;background:#fff;padding:34px 46px;border-top:6px solid #08786d}
 header,footer,.pair{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header{padding-bottom:18px;border-bottom:1px solid #d5e0e2}
-.brand{font-size:23px;font-weight:750;letter-spacing:-.7px;color:#073d42}
+.brand{display:inline-flex;align-items:center;gap:8px;font-size:23px;font-weight:750;letter-spacing:-.7px;color:#fff;background:#1d252f;border-radius:8px;padding:4px 10px;white-space:nowrap;print-color-adjust:exact}
+.brand b{color:#ffbe52}
+.brand::before{content:"";width:40px;height:20px;background:center/contain no-repeat url("LOGO_URI")}
 .badge{background:#dff5ee;color:#07584e;padding:5px 12px;border-radius:4px;font-size:13px;font-weight:bold}
 h1,h2,p{margin:0}h1{font-size:32px;line-height:1.2;letter-spacing:-.6px}
 h2{font-size:19px;margin-bottom:8px;line-height:1.28}
@@ -54,7 +57,7 @@ footer b{white-space:nowrap}
  body{font-size:15px;background:white}main{margin:0;padding:19px 16px}
  h1{font-size:25px}h2{font-size:18px}.brand{font-size:20px}.badge{font-size:12px}
  .summary{padding:12px}.summary strong{font-size:16px}
- .pair,footer{gap:7px;flex-wrap:wrap}
+ header,.pair,footer{gap:7px;flex-wrap:wrap}
  th,td{font-size:13px;padding:7px 5px 7px 0}
  th:last-child,td:last-child{padding-right:0}
  .metrics th:last-child,.metrics td:last-child{display:none}
@@ -109,9 +112,9 @@ def render_html(report: Report, audience: str) -> str:
         f"""<!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Garage · {vehicle} · {AUDIENCES[audience]}</title><style>{STYLE}</style></head>
-<body><main class="{audience}"><header><span class="brand">Garage</span>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Garage Lab · {vehicle} · {AUDIENCES[audience]}</title><style>{STYLE.replace("LOGO_URI", logo_uri())}</style></head>
+<body><main class="{audience}"><header><span class="brand"><span>Garage <b>Lab</b></span></span>
 <span class="badge">Симулятор · Учебные данные</span></header>
 <article><h1>{title}</h1>
 <p class="sub">{vehicle} · {AUDIENCES[audience]} · Блок двигателя{' <span class="nowrap">(test-engine)</span>' if service else ""}</p>
@@ -214,7 +217,7 @@ def render_html(report: Report, audience: str) -> str:
 <section class="short"><h2>Ближайшее обслуживание</h2>
 <p>{escape(report.maintenance)}</p></section>
 <footer><span>Только учебный блок двигателя. Код сам по себе не устанавливает причину неисправности.</span>
-<b>Garage {__version__}</b></footer></main></body></html>""")
+<b>Garage Lab {__version__}</b></footer></main></body></html>""")
     return "\n".join(parts)
 
 

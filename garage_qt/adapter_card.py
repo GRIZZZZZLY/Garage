@@ -233,7 +233,7 @@ class AdapterCard(Dialog):
                 self.comparison(body, c)
             body.addWidget(
                 paragraph(
-                    "Время обмена включает компьютер, драйвер, адаптер и ответ блока. Garage дополнительно ждёт после каждого запроса. Если показания обновляются медленно, выберите меньше датчиков."
+                    "Время обмена включает компьютер, драйвер, адаптер и ответ блока. Garage Lab дополнительно ждёт после каждого запроса. Если показания обновляются медленно, выберите меньше датчиков."
                 )
             )
         details = self.button("checkDetails", "Подробнее", "file", self.toggle)
@@ -329,9 +329,32 @@ class AdapterCard(Dialog):
         result = paragraph("", 13, "text")
         result.hide()
 
+        from garage import review
+        from .dialogs import open_child
+
+        def edit():
+            key = choice.currentData()
+            if key is None:
+                return
+            try:
+                other = store.get(self.items[key])
+                if (
+                    not other
+                    or not store.vehicle(c)
+                    or store.vehicle(c) != store.vehicle(other)
+                ):
+                    raise ValueError()
+                open_child(self, lambda: edit_conditions(self.win, (c, other), update))
+            except _ERRORS:
+                self.warn("Проверьте записи и привязку к автомобилю.")
+
+        clarify = self.button("clarifyConditions", "Уточнить условия", "edit", edit)
+        clarify.hide()
+
         def update():
             key = choice.currentData()
             result.setVisible(key is not None)
+            clarify.hide()
             if key is None:
                 result.clear()
                 return
@@ -339,25 +362,105 @@ class AdapterCard(Dialog):
                 b = store.get(self.items[key])
                 if not b:
                     raise ValueError()
+                first, second = store.conditions(c), store.conditions(b)
                 reason = check.compare(
-                    c,
-                    b,
-                    store.vehicle(c),
-                    store.vehicle(b),
-                    store.conditions(c),
-                    store.conditions(b),
+                    c, b, store.vehicle(c), store.vehicle(b), first, second
                 )
-                if reason:
-                    result.setText("Сравнение ограничено. " + reason)
-                else:
-                    result.setText(
-                        "Второй снимок\n"
-                        + "\n".join(report.speed(b))
-                        + "\nРазница во времени не указывает на причину или версию прошивки."
-                    )
+                clarify.setVisible(
+                    reason in (check.NEED_CONDITIONS, check.DIFFERENT_CONDITIONS, "")
+                )
+                lines = [
+                    "Сравнение ограничено. " + reason
+                    if reason
+                    else "Условия сопоставимы.",
+                    "Первый снимок · " + review.conditions(*first),
+                    "Второй снимок · " + review.conditions(*second),
+                    *report.speed(b),
+                ]
+                result.setText("\n".join(lines))
             except _ERRORS:
                 result.setText("Второй снимок недоступен.")
 
         choice.currentIndexChanged.connect(update)
         body.addWidget(choice)
         body.addWidget(result)
+        body.addWidget(clarify)
+
+
+def edit_conditions(win, checks, refresh):
+    from dataclasses import replace
+    from garage import engine_log, history, review, review_store
+
+    records = []
+    for c in checks:
+        item = history.check_from_row(engine_log.exact_session(c.sid))
+        if (
+            item.started != c.started
+            or not item.vehicle_id
+            or c.source != checks[0].source
+        ):
+            raise ValueError()
+        records.append((item, review_store.load(item)))
+    if records[0][0].vehicle_id != records[1][0].vehicle_id:
+        raise ValueError()
+    dlg = Dialog(win, "Уточнить условия", wide=True)
+    layout = column(
+        paragraph(
+            "Укажите условия по памяти или по своим записям. Если не уверены, оставьте поле неизвестным."
+        ),
+        gap=12,
+    )
+    fields = []
+    for index, (item, context) in enumerate(records):
+        phase = select(
+            f"phase{index}", review.PHASE, context.phase, "Прогрев двигателя"
+        )
+        mode = select(
+            f"mode{index}", review.MODE, context.mode, "Режим работы двигателя"
+        )
+        fields.append((phase, mode))
+        layout.addWidget(paragraph(stamp(store.ref(checks[index])), 15, "text"))
+        layout.addLayout((column if dlg.inner < 550 else row)((phase, 1), (mode, 1)))
+        if context.conditions_source == "owner":
+            layout.addWidget(paragraph("Условия указаны владельцем"))
+    message = paragraph(
+        "Изменения сохранятся в этих двух записях. Нового опроса не будет."
+    )
+    layout.addWidget(message)
+
+    def save():
+        try:
+            edited = []
+            for (item, prior), (phase, mode) in zip(records, fields):
+                if review_store.load(item) != prior:
+                    raise ValueError()
+                pair = phase.currentData(), mode.currentData()
+                edited.append(
+                    (
+                        item,
+                        replace(
+                            prior,
+                            phase=pair[0],
+                            mode=pair[1],
+                            conditions_source="owner" if any(pair) else "",
+                        )
+                        if pair != (prior.phase, prior.mode)
+                        else prior,
+                    )
+                )
+            review_store.save_many(edited)
+        except _ERRORS:
+            message.setText(
+                "Не удалось сохранить условия. Заново откройте пару и проверьте журнал."
+            )
+            return
+        dlg.accept()
+        refresh()
+
+    layout.addWidget(
+        expand(
+            Button("saveConditions", "Сохранить условия", "save", save, mode="prime")
+        )
+    )
+    layout.addWidget(dlg.action("backConditions", "Отмена", "", lambda: None))
+    dlg.present(layout, 525)

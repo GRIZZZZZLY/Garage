@@ -7,7 +7,7 @@ from .config import PARAMETERS, SOURCE, Comparison, Configuration
 def _header(title: str, data: Configuration | Comparison) -> list[str]:
     source = "Симулятор" if data.source == SOURCE else data.source
     return [
-        f"Garage {__version__} · {title}",
+        f"Garage Lab {__version__} · {title}",
         "",
         f"Автомобиль — {PROFILES[data.profile]}",
         f"Источник — {source}",

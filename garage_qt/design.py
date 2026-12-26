@@ -1,4 +1,4 @@
-"""Палитры, шрифты и пиктограммы настольного интерфейса Garage."""
+"""Палитры, шрифты и пиктограммы настольного интерфейса Garage Lab."""
 
 import json
 from dataclasses import dataclass
@@ -46,6 +46,24 @@ class Theme:
 
 
 THEMES = (Theme("Гараж", **TOKENS["themes"]["dark"]),)
+
+
+@lru_cache(maxsize=1)
+def brand_image():
+    image = G.QImage(str(ROOT / "garage" / "brand.png"))
+    if image.isNull():
+        raise ValueError("Недоступен логотип Garage Lab")
+    return image
+
+
+@lru_cache(maxsize=32)
+def _scaled_mark(width):
+    return brand_image().scaledToWidth(width, C.Qt.SmoothTransformation)
+
+
+def draw_brand(painter, x, cy, width):
+    image = _scaled_mark(round(width * painter.device().devicePixelRatioF()))
+    painter.drawImage(C.QRectF(x, cy - width / 4, width, width / 2), image)
 
 
 @lru_cache(maxsize=1)
@@ -324,7 +342,7 @@ def confirm(parent, title, text):
 
 def details(parent, title, text):
     dlg = W.QDialog(parent)
-    dlg.setWindowTitle("Garage · " + title)
+    dlg.setWindowTitle("Garage Lab · " + title)
     dlg.resize(810, 560)
     area = text_area()
     area.setPlainText(text)

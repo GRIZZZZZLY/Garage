@@ -46,7 +46,7 @@ class UsbDialog:
         self.closing = False
         self.quit_app = False
         self.win = tk.Toplevel(app.root)
-        self.win.title("Garage · USB ELM327")
+        self.win.title("Garage Lab · USB ELM327")
         self.win.configure(bg=BG)
         self.win.transient(app.root)
         self.win.resizable(False, False)
@@ -252,7 +252,7 @@ class UsbDialog:
             "Разрешить обращение к автомобилю?",
             f"{PROFILES.get(profile, 'Без профиля')} · {port.name} · {baud} бит/с\n\n"
             "Машина стоит, стояночный тормоз включён и владелец согласен?\n\n"
-            "Garage повторно проверит адаптер, вернёт его рабочие параметры к стандартным, "
+            "Garage Lab повторно проверит адаптер, вернёт его рабочие параметры к стандартным, "
             f"включит поиск протокола OBD-II и {plan} "
             f"Результат сохранится отдельно в журнале USB.\n\n{question}",
             parent=self.win,
@@ -329,7 +329,7 @@ class UsbDialog:
     def changed(self, _=None):
         self.verified = None
         self.note.config(
-            text="После подтверждения Garage один раз запросит версию адаптера командой ATI и закроет порт.",
+            text="После подтверждения Garage Lab один раз запросит версию адаптера командой ATI и закроет порт.",
             fg=INK,
         )
         self.controls()
@@ -353,7 +353,7 @@ class UsbDialog:
             "Проверить физический адаптер?",
             f"{selected.name} · {baud} бит/с\n\n"
             "Убедитесь, что выбран именно USB ELM327 и он получает штатное питание. "
-            "Garage откроет этот порт, отправит только ATI и закроет порт.\n\nПродолжить?",
+            "Garage Lab откроет этот порт, отправит только ATI и закроет порт.\n\nПродолжить?",
             parent=self.win,
             default="no",
         ):

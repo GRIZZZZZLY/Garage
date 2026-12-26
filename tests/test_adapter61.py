@@ -1,6 +1,5 @@
 """G61. Модель драйвера с точными байтами и раздельными часами."""
 
-from copy import deepcopy
 from dataclasses import replace
 from threading import Event
 from unittest.mock import patch
@@ -456,8 +455,11 @@ class Checks(previous.Base):
         self.dev.responses["010C"] = RPM11
         self.monitor()
         a = self.c
-        b = deepcopy(a)
-        self.assertEqual(meter.compare(a, b, 1, 1), "")
+        self.monitor()
+        b = self.c
+        self.assertNotEqual(a.sid, b.sid)
+        known = ("warm", "idle")
+        self.assertEqual(meter.compare(a, b, 1, 1, known, known), "")
         self.assertIn(
             "режим", meter.compare(a, b, 1, 1, ("cold", "idle"), ("warm", "idle"))
         )
@@ -474,6 +476,81 @@ class Checks(previous.Base):
         self.assertIn("машине", meter.compare(a, b, 1, 2))
         b.event("0100").blocks = {"7E9": "ok"}
         self.assertIn("адреса", meter.compare(a, b, 1, 1))
+
+    def conditions_pair(self):
+        self.dev.responses["010C"] = RPM11
+        self.monitor()
+        a = self.c
+        self.monitor()
+        b = self.c
+        self.assertNotEqual(a.sid, b.sid)
+        return a, b
+
+    def test_G611_01_unknown(self):
+        a, b = self.conditions_pair()
+        for value in (
+            None,
+            "",
+            ("", ""),
+            ("", "idle"),
+            ("unknown", "unknown"),
+            (None, None),
+        ):
+            self.assertEqual(
+                meter.compare(a, b, 1, 1, value, value), meter.NEED_CONDITIONS
+            )
+
+    def test_G611_02_one_unknown(self):
+        a, b = self.conditions_pair()
+        known = ("cold", "idle")
+        for pair in ((known, None), (("", ""), known)):
+            self.assertEqual(meter.compare(a, b, 1, 1, *pair), meter.NEED_CONDITIONS)
+
+    def test_G611_03_incomplete(self):
+        a, b = self.conditions_pair()
+        for value in (
+            ("warm", ""),
+            ("", "moving"),
+            ("warm", None),
+            ("warm", "unknown"),
+        ):
+            self.assertEqual(
+                meter.compare(a, b, 1, 1, value, value), meter.NEED_CONDITIONS
+            )
+
+    def test_G611_04_mode(self):
+        self.assertEqual(
+            meter.compare(
+                *self.conditions_pair(), 1, 1, ("cold", "idle"), ("cold", "moving")
+            ),
+            meter.DIFFERENT_CONDITIONS,
+        )
+
+    def test_G611_05_phase(self):
+        self.assertEqual(
+            meter.compare(
+                *self.conditions_pair(), 1, 1, ("warm", "idle"), ("cold", "idle")
+            ),
+            meter.DIFFERENT_CONDITIONS,
+        )
+
+    def test_G611_06_known(self):
+        a, b = self.conditions_pair()
+        self.assertFalse(meter.compare(a, b, 1, 1, ("cold", "idle"), ("cold", "idle")))
+        self.assertTrue(meter.compare(a, a, 1, 1, ("cold", "idle"), ("cold", "idle")))
+
+    def test_G611_10_legacy(self):
+        from garage import history, review_store
+
+        a, b = self.conditions_pair()
+        for c in (a, b):
+            r = history.check_from_row(engine_log.exact_session(c.sid))
+            self.assertEqual(review_store.load(r).phase, "")
+            self.assertEqual(store.conditions(c), ("", ""))
+        self.assertEqual(
+            meter.compare(a, b, 1, 1, store.conditions(a), store.conditions(b)),
+            meter.NEED_CONDITIONS,
+        )
 
     def test_G61_12_allowlist(self):
         self.dev.responses["ATRV"] = b"C:\\Users\\SECRET-ID COM12 XTA11111111111111"

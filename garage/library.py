@@ -122,7 +122,7 @@ class Library:
                 self._create()
             elif (app, version) != (APP_ID, 1):
                 raise ValueError(
-                    "Неизвестный формат или версия базы. Выберите другую базу Garage."
+                    "Неизвестный формат или версия базы. Выберите другую базу Garage Lab."
                 )
         except Exception:
             self.close()

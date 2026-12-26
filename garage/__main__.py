@@ -14,7 +14,7 @@ from .source import check_time, load_recording
 from .usb import BAUDS, UsbError, available_ports, check_adapter
 from .virtual_elm import FAULTS, simulate
 
-HELP = f"""Garage {__version__} · учебные данные и возможности OBD-II
+HELP = f"""Garage Lab {__version__} · учебные данные и возможности OBD-II
 
 python -m garage --version
 python -m garage app [--db ФАЙЛ.sqlite3] [--tk]
@@ -99,7 +99,9 @@ def _parse_time(values: list[str] | None, flag: str = "--at") -> int | None:
 
 def _arguments(argv: list[str] | None) -> argparse.Namespace:
     parser = Parser(allow_abbrev=False)
-    parser.add_argument("--version", action="version", version=f"Garage {__version__}")
+    parser.add_argument(
+        "--version", action="version", version=f"Garage Lab {__version__}"
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     desktop = commands.add_parser("app", allow_abbrev=False)
     desktop.add_argument("--db", type=Path)
@@ -263,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _arguments(argv)
     if args.command == "codes":
         from .codes import catalog
+
         book = catalog()
         print("Справка · без подключения к автомобилю")
         if book.warning:
@@ -392,7 +395,7 @@ def main(argv: list[str] | None = None) -> int:
             output = render_diff(compare_files(args.before, args.after))
     except sqlite3.Error:
         print(
-            "Не удалось открыть базу Garage. Проверьте путь, формат и доступ к файлу.",
+            "Не удалось открыть базу Garage Lab. Проверьте путь, формат и доступ к файлу.",
             file=sys.stderr,
         )
         return 1

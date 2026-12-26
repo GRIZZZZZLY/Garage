@@ -114,14 +114,17 @@ def issue_dialog(win, study, a):
     badge.setStyleSheet(
         f"font-size:12px;font-weight:700;padding:5px 9px;border-radius:6px;color:{tone};background:{t.soft};"
     )
-    title = paragraph(a.title, 17, "text", 26)
+    from garage.conclusion import description, MEANING
+
+    title = paragraph(description(a), 17, "text", 26)
     title.setStyleSheet("font-size:17px;font-weight:700;")
     body.addLayout(column(title, badge) if dlg.narrow else row((title, 1), badge))
     body.addSpacing(10)
     body.addWidget(
         paragraph("Обнаружено в этой проверке · " + study.caption, 13, "text")
     )
-    if entry.detail:
+    body.addWidget(paragraph(MEANING[a.request], 14, "text"))
+    if entry.detail and entry.kind != "unknown":
         body.addWidget(paragraph(entry.detail, 14, height=23))
     if catalog().warning:
         body.addWidget(paragraph(catalog().warning))

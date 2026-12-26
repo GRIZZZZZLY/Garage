@@ -152,13 +152,24 @@ def _once(device, name, cancel):
         _check_cancel(cancel)
         try:
             device.open()
-        except PermissionError:
+        except (OSError, ValueError) as exc:
+            code = getattr(exc, "winerror", None)
+            if code in (32, 33):
+                raise UsbError(
+                    "Порт занят другой программой.", status="occupied"
+                ) from None
+            if isinstance(exc, PermissionError):
+                raise UsbError(
+                    "Доступ к порту запрещён. Проверьте права и не занят ли порт другой программой.",
+                    status="access" if code == 5 or exc.errno == 13 else "busy",
+                ) from None
+            if isinstance(exc, ValueError) and "baud" in str(exc).lower():
+                raise UsbError(
+                    "Драйвер отклонил скорость порта.", status="speed"
+                ) from None
             raise UsbError(
-                "Доступ к порту запрещён. Проверьте права и не занят ли порт другой программой."
-            ) from None
-        except (OSError, ValueError):
-            raise UsbError(
-                "Не удалось открыть выбранный порт. Он занят, отключён или доступ запрещён."
+                "Не удалось открыть выбранный порт. Он занят, отключён или доступ запрещён.",
+                status="open",
             ) from None
         if not device.is_open:
             raise UsbError("Драйвер не подтвердил открытие порта.")

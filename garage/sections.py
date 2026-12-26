@@ -292,7 +292,7 @@ def configuration(app, parent):
             parent=app.root,
             defaultextension=".json",
             confirmoverwrite=False,
-            initialfile=f"Garage-SIM-{car.profile}-config.json",
+            initialfile=f"Garage Lab-SIM-{car.profile}-config.json",
             filetypes=[("Настройки", "*.json")],
         )
         if name:

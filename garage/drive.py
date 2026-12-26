@@ -205,7 +205,7 @@ class Drive:
             defaultextension="." + ext,
             confirmoverwrite=False,
             filetypes=[(kind, "*." + ext)],
-            initialfile=f"Garage-SIM-{self.record.profile}-{self.record.scenario}-{self.app.seconds}s.{ext}",
+            initialfile=f"Garage Lab-SIM-{self.record.profile}-{self.record.scenario}-{self.app.seconds}s.{ext}",
         )
         if name:
             if kind == "JSON":

@@ -38,7 +38,71 @@ def _kalina(doc):
     )
 
 
+# Готовые учебные записи используют тот же декодер, что и архив USB.
+EXAMPLES = {
+    "clean": ("Logan · без кодов", "Оба адреса ответили на все три запроса.", "ok"),
+    "manual": (
+        "Kalina I · без VIN",
+        "Привязку можно выбрать вручную в истории.",
+        "car",
+    ),
+    "saved": (
+        "Сохранённый P0301",
+        "Стоп-кадр только у соответствующего блока.",
+        "diag",
+    ),
+    "waiting": ("Ожидающий P0301", "Сохранённых кодов нет.", "clock"),
+    "permanent": ("Постоянный P0420", "Текущая причина не установлена.", "diag"),
+    "gap": ("Не все группы", "Один адрес не ответил по ожидающим кодам.", "pulse"),
+    "unknown": ("Фирменный код", "Нет подтверждённого описания для блока.", "list"),
+    "setup": ("Отказ при настройке", "Опрос автомобиля ещё не начат.", "plug"),
+    "stopped": (
+        "Проверка остановлена",
+        "Полученные ответы сохранены отдельно.",
+        "pulse",
+    ),
+    "readiness": ("Самотесты не завершены", "Кодов в ответах нет.", "list"),
+    "noframe": ("Код без стоп-кадра", "Условия регистрации неизвестны.", "diag"),
+    "many": ("Длинный список", "Учебный ответ с 32 кодами.", "file"),
+}
+TEST_FRAME = ["7E8 06 41 01 00 17 21 01"]
+
+
+def long_response():
+    payload = bytes([0x43, 32]) + b"".join(
+        (0x301 + i).to_bytes(2, "big") for i in range(32)
+    )
+    frames = [bytes((0x10, len(payload))) + payload[:6]]
+    for index, start in enumerate(range(6, len(payload), 7), 1):
+        frames.append(bytes((0x20 + index,)) + payload[start : start + 7])
+    return ["7E8 " + f.hex(" ").upper() for f in frames]
+
+
 def build(kind):
+    if kind in EXAMPLES and kind not in ("clean", "setup"):
+        if kind == "manual":
+            return build("ok")
+        doc, extra = build("log" if kind in ("saved", "gap", "stopped") else "clean")
+        rows = {row["request"]: row for row in doc["responses"]}
+        rows["07"]["reply"] = ["7E8 02 47 00", "7E9 02 47 00"]
+        if kind == "waiting":
+            rows["07"]["reply"][0] = "7E8 04 47 01 03 01"
+        elif kind == "permanent":
+            rows["0A"]["reply"][0] = "7E8 04 4A 01 04 20"
+        elif kind == "unknown":
+            rows["03"]["reply"][0] = "7E8 04 43 01 1F FE"
+        elif kind == "gap":
+            rows["07"]["reply"].pop()
+            doc["status"] = "partial"
+        elif kind == "noframe":
+            rows["03"]["reply"][0] = "7E8 04 43 01 03 01"
+        elif kind == "readiness":
+            doc["support"][0] = "7E8 06 41 00 88 18 00 00"
+        elif kind == "stopped":
+            doc.update(status="cancelled", responses=doc["responses"][:4])
+        elif kind == "many":
+            rows["03"]["reply"] = long_response() + ["7E9 02 43 00"]
+        return doc, extra
     kalina = kind == "ok"
     path = "obd-kalina.json" if kalina else "obd-sample.json"
     doc = read_json(ROOT / "qa" / path, max_bytes=131072)
@@ -84,7 +148,7 @@ def build(kind):
 @lru_cache(maxsize=10)
 def fixture(kind):
     doc, extra = build(kind)
-    result = from_document(doc)
+    result = from_document(doc, self_tests=TEST_FRAME if kind == "readiness" else None)
     first, *rest = result.blocks
     fields = first.fields.copy()
     for q, value in zip(EXTRA, extra):

@@ -241,13 +241,15 @@ def _ok(device, session, command, cancel):
 
 
 def _read(device, session, cancel):
-    session.announce("Проверяем адаптер…")
+    session.announce("Проверяем ответ адаптера…")
     session.start("ATI")
     session.accept(reply=_identify(device, cancel))
     for command in _SETUP:
         _ok(device, session, command, cancel)
 
-    session.announce("Определяем протокол и адреса OBD-II…")
+    session.announce(
+        "Устанавливаем связь с автомобилем · определяем протокол и адреса OBD-II…"
+    )
     expected = set()
     for i, command in enumerate(_MAPS):
         reply = _ask(device, session, command, cancel)
@@ -285,7 +287,7 @@ def _read(device, session, cancel):
                     if all(p.address for p in pages)
                     else "Линия не подтверждена"
                 )
-                + " · Проверяем список параметров…"
+                + " · Определяем доступные данные…"
             )
             if session.basic:
                 session.snapshot = Snapshot(code, pages)
@@ -302,7 +304,7 @@ def _read(device, session, cancel):
                         if command.startswith("01")
                         else "стоп-кадр"
                         if command.startswith("02")
-                        else "коды"
+                        else "диагностические коды"
                     )
                     session.announce(PROTOCOLS[code] + " · Читаем " + phase + "…")
                     reply = _ask(device, session, command, cancel)
@@ -317,7 +319,7 @@ def _read(device, session, cancel):
 
         addresses = plan(session.pages, (1,)).get(1)
         if addresses:
-            session.announce("Читаем лампу и самотесты с момента сброса ошибок…")
+            session.announce("Проверяем состояние самотестов и лампы…")
             session.test_reply = sample(device, session.protocol, cancel, 1, addresses)[
                 "raw"
             ]
@@ -491,6 +493,7 @@ def _run(
         try:
             with _connection(selection, baud, confirmed, cancel) as device:
                 _read(device, session, cancel)
+            session.announce("Подготавливаем результат…")
             partial = (
                 any(None in x["values"].values() for x in session.trace)
                 if duration
@@ -518,7 +521,7 @@ def _run(
             if duration and keep_partial and session.trace:
                 return session
             if (
-                session.status == "error"
+                session.status in ("error", "cancelled")
                 and return_session
                 and keep_partial
                 and session.snapshot

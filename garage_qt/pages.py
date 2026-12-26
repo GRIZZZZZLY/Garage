@@ -316,7 +316,7 @@ class Configuration(W.QWidget):
         name = W.QFileDialog.getSaveFileName(
             self,
             "Сохранить настройки",
-            f"Garage-SIM-{self.car.profile}-config.json",
+            f"Garage Lab-SIM-{self.car.profile}-config.json",
             "JSON (*.json)",
             options=W.QFileDialog.DontConfirmOverwrite,
         )[0]
@@ -534,7 +534,7 @@ class Reports(W.QWidget):
             name = W.QFileDialog.getSaveFileName(
                 self,
                 "Сохранить отчёт",
-                f"Garage-SIM-{self.win.car.profile}-{audience}.html",
+                f"Garage Lab-SIM-{self.win.car.profile}-{audience}.html",
                 "HTML (*.html)",
                 options=W.QFileDialog.DontConfirmOverwrite,
             )[0]

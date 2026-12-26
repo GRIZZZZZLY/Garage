@@ -110,7 +110,7 @@ def compare_sessions(
         raise ValueError("Сравнивать можно только записи одного учебного блока.")
     for obs in (before, after):
         if tuple(r.q for r in obs.frame.readings) != REQUESTS:
-            raise ValueError("Состав запросов не соответствует записи Garage.")
+            raise ValueError("Состав запросов не соответствует записи Garage Lab.")
     if same_trip and before.frame.seconds == after.frame.seconds:
         raise ValueError("Выберите другую поездку или другую отметку времени.")
 

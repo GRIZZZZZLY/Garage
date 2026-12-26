@@ -1,24 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <title>Garage</title>
+  <title>Garage Lab</title>
   <defs>
     <linearGradient id="slate" x1="0%" y1="0%" x2="20%" y2="100%">
-      <stop stop-color="#343f4d"/><stop offset="1" stop-color="#10151c"/>
-    </linearGradient>
-    <linearGradient id="amber" x1="0%" y1="0%" x2="20%" y2="100%">
-      <stop stop-color="#ffe396"/><stop offset=".44" stop-color="#ffc34e"/><stop offset="1" stop-color="#f9911c"/>
+      <stop stop-color="#292f3a"/><stop offset="1" stop-color="#10151c"/>
     </linearGradient>
   </defs>
-  <rect x="6" y="6" width="244" height="244" rx="54" fill="url(#slate)" stroke="#0f1419" stroke-width="4"/>
-  <rect x="10" y="10" width="236" height="236" rx="50" fill="none" stroke="#90a5bb" opacity=".22" stroke-width="3"/>
-  <path d="M37 193V91L128 39 219 91V193" stroke="url(#amber)" stroke-width="18" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-  <path d="M56 147l23-42q6-10 18-10h62q12 0 18 10l23 42v46H56Z" fill="#12171d"/>
-  <path d="M59 166q0-12 8-20l9-10 11-27q4-9 16-9h50q12 0 16 9l11 27 9 10q8 8 8 20v17q0 5-6 5H65q-6 0-6-5Z" fill="url(#amber)"/>
-  <path d="M90 134l8-21q1-2 5-2h50q4 0 5 2l8 21Z" fill="#1d2732"/>
-  <path d="M99 130l6-15h28l-9 15Z" fill="#425364"/>
-  <path d="M62 183h22v16q0 5-5 5H67q-5 0-5-5Zm110 0h22v16q0 5-5 5h-12q-5 0-5-5Z" fill="#ffb138"/>
-  <path d="M59 167h138v20H59Z" fill="#f6971c"/>
-  <path d="M59 154l34 4 8 13h54l8-13 34-4v18l-11 5H70l-11-5Z" fill="#181f27"/>
-  <path d="M65 158l22 4 4 7H71q-6 0-6-5Zm126 0-22 4-4 7h20q6 0 6-5Z" fill="#f0fcff"/>
-  <path d="M104 158h48l-8 12h-32Z" fill="#181f27"/>
-  <path d="M99 198h58" stroke="#68788a" stroke-width="6" stroke-linecap="round"/>
+  <rect x="4" y="4" width="248" height="248" rx="50" fill="url(#slate)" stroke="#555f6a" stroke-width="3"/>
+  <g id="pulse-car" transform="translate(24 76)">
+    <path d="M5 98V72Q5 61 14 53L24 44 43 18Q49 9 61 8Q104 4 147 8Q159 9 165 18L184 44 194 53Q203 61 203 72V98"
+          fill="none" stroke="#f7f9fc" stroke-width="10"/>
+    <path d="M5 40H17L24 44H184L191 40H203" fill="none" stroke="#f7f9fc" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M21 64L69 73 76 80H36Q31 80 28 75Z M187 64L139 73 132 80H172Q177 80 180 75Z" fill="#ffb83d"/>
+    <path d="M66 76H86L98 56 114 99 126 76H142" fill="none" stroke="#ffb83d" stroke-width="8" stroke-linejoin="round"/>
+  </g>
 </svg>

@@ -48,7 +48,7 @@ from .widgets import (
 
 def _dialog(root, title):
     win = tk.Toplevel(root)
-    win.title("Garage · " + title)
+    win.title("Garage Lab · " + title)
     win.configure(bg=BG, padx=22, pady=16)
     win.transient(root)
     win.resizable(False, False)
@@ -251,7 +251,7 @@ class Inspections:
         else:
             self.display(
                 self.name + "  ·  С чего начать",
-                "1. Посмотрите результат без адаптера\nНажмите «Учебный пример». Garage покажет показания, коды и стоп-кадр двух вымышленных блоков.\n\n"
+                "1. Посмотрите результат без адаптера\nНажмите «Учебный пример». Garage Lab покажет показания, коды и стоп-кадр двух вымышленных блоков.\n\n"
                 "2. Подготовьте ноутбук и автомобиль\nВыполните «Проверку ПК» и заполните известные поля карточки машины. Условия подключения перечислены в «Порядке проверки».\n\n"
                 "3. После поездки или проверки\nВыберите сеанс из журнала или откройте сохранённую запись JSON. Учебные данные не влияют на статус автомобиля.",
             )
@@ -368,7 +368,7 @@ class Inspections:
             number = self.selected["id"]
             message = export_session(self.selected["profile"], Path(folder), number)
             self.refresh(number)
-            messagebox.showinfo("Garage", message, parent=self.app.root)
+            messagebox.showinfo("Garage Lab", message, parent=self.app.root)
 
 
 class ReviewDialog:
@@ -432,7 +432,7 @@ class ReviewDialog:
         if not address:
             label(
                 self.body,
-                "Выберите адрес. Garage не определяет назначение блока автоматически.",
+                "Выберите адрес. Garage Lab не определяет назначение блока автоматически.",
                 14,
                 MUTED,
             ).pack(anchor="w", pady=8)
@@ -474,7 +474,7 @@ class ReviewDialog:
             else:
                 label(
                     self.body,
-                    q + " · " + title + " — Garage не получил список",
+                    q + " · " + title + " — Garage Lab не получил список",
                     14,
                     MUTED,
                 ).pack(anchor="w")

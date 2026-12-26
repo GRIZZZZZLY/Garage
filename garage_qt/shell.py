@@ -1,8 +1,9 @@
 """Постоянные области окна. На узком экране меню перемещается вниз."""
 
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
-from .design import column, row
-from .widgets import Action, Ink, box, mark, text, tint, widget
+from garage import APP_NAME
+from .design import column, row, draw_brand
+from .widgets import Action, Ink, box, mark, measure, text, tint, widget
 
 PAGES = {
     "home": ("Обзор", "overview"),
@@ -128,17 +129,15 @@ class Tool(Action):
         m = win.metrics
         y = h / 2
         if name == "logo":
-            mark(p, "garage", t.amber, 0 if m.mobile else 13, y, 26 if m.mobile else 31)
-            text(
-                p,
-                32 if m.mobile else 54,
-                y,
-                "Garage",
-                t.text,
-                21 if m.mobile else 25,
-                True,
-                -1,
-            )
+            start = 0 if m.mobile else 10
+            width = 32 if m.mobile else 40
+            x = start + width + (7 if m.mobile else 9)
+            size = 17 if m.mobile else 25
+            while size > 12 and measure(APP_NAME, size, True, -0.75) > w - x - 3:
+                size -= 1
+            draw_brand(p, start, y, width)
+            x += text(p, x, y, "Garage ", t.text, size, True, -0.75)
+            text(p, x, y, "Lab", t.amber, size, True, -0.75)
         elif name == "privacy":
             mark(p, "shield", t.sub, 13, y + 4, 17)
             text(
@@ -151,7 +150,7 @@ class Tool(Action):
             )
         elif name == "connection":
             title, tone = source(win)
-            if m.phone:
+            if m.phone or w < 177:
                 title = {
                     "Нет подключения": "Нет связи",
                     "Демо · Симулятор": "Демо",
@@ -168,7 +167,16 @@ class Tool(Action):
                 16,
             )
             if w > 104:
-                text(p, 32, y, title, color, 12 if m.mobile else 13, True, limit=w - 55)
+                text(
+                    p,
+                    27 if w < 124 else 32,
+                    y,
+                    title,
+                    color,
+                    12 if m.mobile else 13,
+                    True,
+                    limit=w - (46 if w < 124 else 55),
+                )
             mark(p, "down", color, w - 19, y, 13)
         elif name == "demo":
             box(p, self.rect(), 18, tint(t.sky, 0.09), tint(t.sky, 0.22))
@@ -242,7 +250,7 @@ class Shell:
         self.menu.viewport().setAutoFillBackground(False)
         self.rail.layout().addWidget(self.menu, 1)
         nav = column(gap=0)
-        self.brand = Tool("logo", "Garage", lambda: win.navigate("home"))
+        self.brand = Tool("logo", APP_NAME, lambda: win.navigate("home"))
         nav.addWidget(self.brand)
         self.tabs = {}
         self.groups = []
@@ -267,7 +275,7 @@ class Shell:
         self.foot = widget(column(self.rule, self.privacy, gap=11))
         self.foot.layout().setContentsMargins(0, 11, 0, 0)
         self.rail.layout().addWidget(self.foot)
-        self.small_logo = Tool("logo", "Garage", lambda: win.navigate("home"), 37, 102)
+        self.small_logo = Tool("logo", APP_NAME, lambda: win.navigate("home"), 37, 135)
         self.connection = Tool(
             "connection", "Подключить адаптер", win.connection, 37, 240
         )
@@ -335,7 +343,7 @@ class Shell:
         if m.phone:
             self.connection.setFixedWidth(max(36, min(196, m.inner - 248)))
         elif m.mobile:
-            self.connection.setFixedWidth(max(65, min(246, m.inner - 449)))
+            self.connection.setFixedWidth(max(65, min(246, m.inner - 482)))
         else:
             self.connection.setFixedWidth(max(100, min(320, m.inner - 477)))
         self.bell.setVisible(not m.phone)

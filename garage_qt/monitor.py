@@ -317,7 +317,7 @@ def monitor(win):
 
     def export(fmt, clip=None):
         doc = series.series_doc(rows, clip, tl.limit)
-        save_file(win, "Garage." + fmt, lambda p: series.save(p, doc))
+        save_file(win, "Garage Lab." + fmt, lambda p: series.save(p, doc))
 
     body.addSpacing(13)
     body.addLayout(

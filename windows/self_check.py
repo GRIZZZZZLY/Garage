@@ -51,10 +51,11 @@ def _exercise(tmp, info):
     with closing(Library(path)) as db:
         w = Window(db, prefs)
         assert not w.expert
+        assert w.active.hero.accessibleName() == "Проверим ваш автомобиль"
         w.set_mode(True)
         assert w.expert and len(PAGES) == 9
         info["views"] = 2
-        assert w.windowTitle().startswith(f"Garage {__version__} ")
+        assert w.windowTitle().startswith(f"Garage Lab {__version__} ")
         w.setAttribute(C.Qt.WA_DontShowOnScreen)
         w.resize(1240, 800)
         w.show()
@@ -258,6 +259,15 @@ def _exercise(tmp, info):
         )
         w.navigate("reports")
         assert "Для владельца" in w.active.html
+        assert f"Garage Lab {__version__}" in w.active.html
+        assert "data:image/png;base64," in w.active.html
+        click("report:short")
+        assert "ДЕМО · УЧЕБНЫЕ ДАННЫЕ" in w.active.html
+        assert "P0301" in w.active.html
+        assert f"Garage Lab {__version__}" in w.active.html
+        assert "data:image/png;base64," in w.active.html
+        to_pdf(tmp / "краткое.pdf", w.active.html)
+        info["owner62_pdf"] = True
         click("report:shop")
         assert "Обмен с блоком" in w.active.html
         click("incService")
@@ -313,6 +323,18 @@ def _exercise(tmp, info):
                 w.sheet.reject()
             app.processEvents()
         info["wizard_cases"] = len(CASES)
+        w.set_mode(False)
+        for scenario, text in (
+            ("clean", "В прочитанных группах кодов нет"),
+            ("saved", "Обнаружены диагностические коды"),
+            ("gap", "Получена часть данных"),
+            ("stopped", "Проверка остановлена"),
+        ):
+            w.example(scenario)
+            app.processEvents()
+            assert w.active.findChild(W.QLabel, "ownerHeading").text() == text
+        info["conclusions62"] = 4
+        w.set_mode(True)
         w.leave_demo()
         assert not engine_log.DATABASE.exists()
         for key in PROFILES:

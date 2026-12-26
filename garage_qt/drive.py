@@ -114,7 +114,7 @@ class Drive(W.QWidget):
 
     def export(self, kind):
         self.pause()
-        name = f"Garage-SIM-{self.record.profile}-{self.record.scenario}-{self.win.seconds}s.{kind}"
+        name = f"Garage Lab-SIM-{self.record.profile}-{self.record.scenario}-{self.win.seconds}s.{kind}"
         path = W.QFileDialog.getSaveFileName(
             self,
             "Сохранить новую копию",

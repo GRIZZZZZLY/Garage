@@ -1,4 +1,4 @@
-"""Настольное приложение Garage. Работает без браузера и сервера."""
+"""Настольное приложение Garage Lab. Работает без браузера и сервера."""
 
 import sqlite3
 import tkinter as tk
@@ -47,7 +47,14 @@ class GarageApp:
         self.usb_dialog = None
         self.load_car(library.last_profile())
         style(root)
-        root.title(f"Garage {__version__}   ·   Диагностика и обслуживание")
+        self.brand = tk.PhotoImage(
+            master=root, file=str(ROOT / "garage" / "brand.png")
+        ).subsample(6)
+        root.title(f"Garage Lab {__version__}   ·   Диагностика и обслуживание")
+        if root.tk.call("tk", "windowingsystem") == "win32":
+            ico = ROOT / "garage_qt" / "Garage.ico"
+            if ico.is_file():
+                root.iconbitmap(default=str(ico))
         root.geometry(
             f"{min(1200, root.winfo_screenwidth() - 40)}x{min(800, root.winfo_screenheight() - 90)}"
         )
@@ -107,7 +114,7 @@ class GarageApp:
             self.save()
         except sqlite3.Error:
             if not messagebox.askyesno(
-                "Garage",
+                "Garage Lab",
                 "Не удалось запомнить позицию поездки. Закрыть окно без её сохранения?",
                 parent=self.root,
                 default="no",
@@ -136,7 +143,7 @@ class GarageApp:
             parent=self.root,
             title="Выберите учебную поездку",
             initialdir=ROOT / "examples",
-            filetypes=[("Запись Garage", "*.json")],
+            filetypes=[("Запись Garage Lab", "*.json")],
         )
         if name:
             trip = self.car.import_trip(Path(name))
@@ -174,14 +181,9 @@ class GarageApp:
 
     def menu(self):
         mark = row(self.sidebar, padx=21, pady=(16, 15))
-        logo = tk.Canvas(mark, width=36, height=36, bg=NAV, highlightthickness=0)
-        logo.pack(side="left")
-        logo.create_arc(
-            3, 3, 33, 33, start=38, extent=321, style="arc", width=5, outline=MINT
-        )
-        logo.create_line(17, 18, 33, 18, fill=MINT, width=5)
-        logo.create_line(17, 18, 24, 10, fill=MINT, width=3)
-        label(mark, "Garage", 26, "#ffffff", True).pack(side="left", padx=10)
+        tk.Label(mark, image=self.brand, bg=NAV, borderwidth=0).pack(side="left")
+        label(mark, "Garage", 21, "#ffffff", True).pack(side="left", padx=(8, 0))
+        label(mark, " Lab", 21, "#ffba42", True).pack(side="left")
         label(self.sidebar, "АВТОМОБИЛЬ", 11, "#8baab6", True).pack(
             anchor="w", padx=25, pady=(0, 8)
         )
@@ -192,9 +194,9 @@ class GarageApp:
         )
         for i, name in enumerate(PAGES):
             self.side_item(name, i == self.page, lambda n=i: self.navigate(n), i)
-        label(self.sidebar, f"Garage {__version__}   /   SQLite", 13, "#95b3bf").pack(
-            side="bottom", anchor="w", padx=23, pady=(0, 18)
-        )
+        label(
+            self.sidebar, f"Garage Lab {__version__}   /   SQLite", 13, "#95b3bf"
+        ).pack(side="bottom", anchor="w", padx=23, pady=(0, 18))
         label(self.sidebar, "●  На этом компьютере", 13, MINT, True).pack(
             side="bottom", anchor="w", padx=23, pady=4
         )
@@ -266,14 +268,16 @@ class GarageApp:
             text = "Не удалось прочитать или сохранить файл. Проверьте путь и права доступа."
         else:
             text = "Не удалось выполнить действие. Проверьте выбранные данные и повторите попытку."
-        messagebox.showerror("Garage", text, parent=self.root)
+        messagebox.showerror("Garage Lab", text, parent=self.root)
 
 
 def run(path: Path, *, inspections=False):
     try:
         root = tk.Tk()
     except tk.TclError as exc:
-        raise ValueError("Для запуска Garage нужен графический сеанс с Tk.") from exc
+        raise ValueError(
+            "Для запуска Garage Lab нужен графический сеанс с Tk."
+        ) from exc
     root.withdraw()
     try:
         db = Library(path)

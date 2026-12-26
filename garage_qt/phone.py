@@ -48,7 +48,7 @@ class Preview(Dialog):
         self.result.setAlignment(C.Qt.AlignTop | C.Qt.AlignLeft)
         self.device = frame(
             column(
-                paragraph("GARAGE    /    Учебные данные", 13, "sky"),
+                paragraph("GARAGE LAB    /    Учебные данные", 13, "sky"),
                 self.pin,
                 self.pair,
                 self.feedback,

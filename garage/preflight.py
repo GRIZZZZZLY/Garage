@@ -64,7 +64,7 @@ def check_computer(root=None) -> tuple[bool, str]:
     """При запуске из приложения используем уже открытое окно Tk."""
     python_ok = sys.version_info >= (3, 11)
     lines = [
-        f"Garage {__version__} · Проверка ПК",
+        f"Garage Lab {__version__} · Проверка ПК",
         "",
         f"Python {sys.version.split()[0]}"
         + ("" if python_ok else " · требуется 3.11 или новее"),
@@ -87,7 +87,7 @@ def check_computer(root=None) -> tuple[bool, str]:
                 db.executescript(SCHEMA)
                 db.execute("SELECT id FROM trips LIMIT 1").fetchone()
             lines.append(
-                f"SQLite {sqlite3.sqlite_version} · схема Garage проверена в памяти"
+                f"SQLite {sqlite3.sqlite_version} · схема Garage Lab проверена в памяти"
             )
         except sqlite3.Error:
             ready = False
@@ -97,7 +97,7 @@ def check_computer(root=None) -> tuple[bool, str]:
         if failed:
             ready = False
             lines.append(
-                "Восстановите отсутствующие или повреждённые примеры из поставки Garage."
+                "Восстановите отсутствующие или повреждённые примеры из поставки Garage Lab."
             )
             lines.extend(f"  {file}" for file in failed)
 

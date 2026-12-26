@@ -43,7 +43,7 @@ from .design import (
 )
 from .dialogs import Dialog, frame, notice, pairs, paragraph, select, symbol
 from .overview_data import number
-from .simulation import CASES, METHODS, PORTS, RATES
+from .simulation import ALL_CASES as CASES, METHODS, PORTS, RATES
 from .widgets import Button, Ink
 
 
@@ -68,7 +68,7 @@ class Adapter(W.QDialog):
         super().__init__(parent)
         if parent.testAttribute(C.Qt.WA_DontShowOnScreen):
             self.setAttribute(C.Qt.WA_DontShowOnScreen)
-        self.setWindowTitle("Garage · USB ELM327")
+        self.setWindowTitle("Garage Lab · USB ELM327")
         screen = self.screen().availableGeometry()
         self.resize(
             min(830, parent.width(), screen.width() - 30),
@@ -163,6 +163,13 @@ class Adapter(W.QDialog):
         self.retry.hide()
         self.modify.hide()
         self.note = label("", "muted", True)
+        self.progress = W.QProgressBar()
+        self.progress.setRange(0, 0)
+        self.progress.setFixedHeight(6)
+        self.progress.setAccessibleName("Выполняется проверка")
+        self.progress.hide()
+        self.partial_button = btn("Открыть полученные данные", self.complete)
+        self.partial_button.hide()
         self.result = text_area(104)
         self.result.setMaximumHeight(122)
         self.result.setAccessibleName("Результат проверки USB")
@@ -290,7 +297,9 @@ class Adapter(W.QDialog):
             self.read_step,
             self.note,
             line(self.old, (self.profile, 1), None, self.history, self.export),
+            self.progress,
             (self.result, 1),
+            self.partial_button,
             self.log_button,
             line(self.modify, self.retry),
         )
@@ -375,6 +384,17 @@ class Adapter(W.QDialog):
 
     def controls(self):
         self.card_button.setEnabled(not self.busy)
+        # Одно главное действие после отказа при обращении к автомобилю.
+        help_needed = bool(
+            self.owner_mode
+            and not self.busy
+            and self.last_check
+            and self.last_check.issue
+            and self.last_check.event("0100")
+            and self.context.link != "uncertain"
+        )
+        self.card_button.setObjectName("primary" if help_needed else "myAdapter")
+        self.card_button.style().polish(self.card_button)
         free = not self.busy and self.context.link != "uncertain"
         for field in (self.baud, self.scan_button, self.profile):
             field.setEnabled(free)
@@ -384,8 +404,11 @@ class Adapter(W.QDialog):
         self.port.setEnabled(free and bool(self.ports))
         self.probe_button.setEnabled(free and self.selection() is not None)
         self.old.setEnabled(free)
-        self.probe_button.setObjectName("" if self.verified else "primary")
+        self.probe_button.setObjectName(
+            "" if self.verified or help_needed else "primary"
+        )
         self.probe_button.style().polish(self.probe_button)
+        self.manual.setVisible(self.owner_mode and not help_needed)
         self.remember.setEnabled(
             free and not self.old.isChecked() and not self.parent().private
         )
@@ -422,7 +445,11 @@ class Adapter(W.QDialog):
                 else "Подключите USB-адаптер и нажмите «Найти адаптер». Поиск не открывает порт."
             )
         if self.last_check and not self.busy and self.last_check.issue:
-            note = adapter_report.owner(self.last_check)
+            note = (
+                "Опрос остановлен. Новая проверка потребует подтверждения."
+                if self.owner_mode
+                else adapter_report.owner(self.last_check)
+            )
         elif (
             self.last_check
             and not self.busy
@@ -435,9 +462,7 @@ class Adapter(W.QDialog):
         if self.check_source == "model":
             note = adapter_check.SOURCE["model"] + " · " + note
         if self.context.link == "uncertain":
-            note = (
-                "Закрытие порта не подтверждено. Прекратите проверку и закройте Garage."
-            )
+            note = "Закрытие порта не подтверждено. Прекратите проверку и закройте Garage Lab."
         self.note.setText(note)
         if self.owner_mode:
             self.scan_button.setObjectName(
@@ -468,7 +493,10 @@ class Adapter(W.QDialog):
     def changed(self):
         self.last_check = None
         self.card_button.setText("Мой адаптер")
+        if not self.busy:
+            self.steps.setText("1   Подключить адаптер")
         self.failure_entry = None
+        self.partial_button.hide()
         self.log_button.hide()
         if self.sender() is self.baud:
             self.auto_rate = False
@@ -500,7 +528,9 @@ class Adapter(W.QDialog):
         self.port.clear()
         self.baud.setCurrentIndex(-1)
         self.start(
-            "scan", lambda: discover("usb"), "Получаем список портов без открытия…"
+            "scan",
+            lambda: discover("usb"),
+            "Ищем подключённый адаптер · без открытия портов…",
         )
 
     def probe(self):
@@ -520,7 +550,7 @@ class Adapter(W.QDialog):
         self.start(
             "probe",
             lambda: check_adapter(port, baud, confirmed=True, cancel=cancel),
-            "Проверяем адаптер…",
+            "Проверяем ответ адаптера…",
             cancel,
         )
 
@@ -671,7 +701,7 @@ class Adapter(W.QDialog):
             self,
             "Разрешить обращение к автомобилю?",
             f"{name} · {port.name} · {baud} бит/с\n\nМашина стоит, стояночный тормоз включён, владелец согласен?\n\n"
-            f"Garage повторно проверит адаптер, вернёт его рабочие параметры к стандартным, включит поиск протокола OBD-II и один раз запросит {plan}. "
+            f"Garage Lab повторно проверит адаптер, вернёт его рабочие параметры к стандартным, включит поиск протокола OBD-II и один раз запросит {plan}. "
             "Сеанс сохранится в журнале USB. Разрешить чтение?",
         ):
             self.result.setPlainText(
@@ -742,6 +772,9 @@ class Adapter(W.QDialog):
     def start(self, kind, task, caption, cancel=None):
         if self.busy:
             return
+        self.progress.show()
+        self.partial_button.hide()
+        self.stop_button.setText("Остановить")
         self.retry.hide()
         self.modify.hide()
         self.failure_entry = None
@@ -800,6 +833,7 @@ class Adapter(W.QDialog):
         except Empty:
             return
         self.timer.stop()
+        self.progress.hide()
         self.stop_button.setText("Отменить")
         if self.recording is not None:
             self.live_panel.update_points(*self.recording.snapshot())
@@ -831,10 +865,30 @@ class Adapter(W.QDialog):
         if cancelled or self.pending_close or stale:
             self.verified = None
             if not isinstance(result, CloseError):
-                result = "Операция отменена. Активного подключения нет."
+                has_data = (
+                    isinstance(result, Session)
+                    and result.snapshot
+                    and result.snapshot.results
+                )
+                if has_data:
+                    self.session = result
+                    self.partial_button.show()
+                self.steps.setText("Проверка остановлена")
+                result = "Проверка остановлена. " + (
+                    "Полученные ответы сохранены отдельно в истории."
+                    if has_data
+                    else "Активного подключения нет."
+                )
         elif ok and self.kind == "scan":
             self.scanned = True
             result = guide.found(self, result)
+            if not self.ports:
+                self.steps.setText("Не удалось подключиться к адаптеру")
+                self.failure_entry = guide.discovery("absent")
+                self.log_button.show()
+                self.scan_button.setFocus()
+            else:
+                self.steps.setText("Выберите адаптер и скорость")
             self.speed_hint.setText(result)
             self.speed_hint.setVisible(self.owner_mode and bool(self.ports))
             if self.owner_mode:
@@ -894,12 +948,20 @@ class Adapter(W.QDialog):
             self.complete()
             return
         elif not ok:
-            self.failure_entry = guide.attempt(result)
+            self.failure_entry = (
+                guide.discovery("driver")
+                if self.kind == "scan"
+                else guide.attempt(result)
+            )
             if self.last_check and self.kind in ("probe", "read", "info"):
                 if self.last_check.issue in (
                     "changed",
                     "driver",
                     "busy",
+                    "open",
+                    "occupied",
+                    "access",
+                    "speed",
                     "close",
                     "lock",
                     "transport",
@@ -918,6 +980,32 @@ class Adapter(W.QDialog):
                     if self.last_check
                     else guide.failure(result)
                 )
+            if (
+                self.owner_mode
+                and not isinstance(result, CloseError)
+                and self.kind in ("probe", "read", "scan", "info")
+            ):
+                check = self.last_check
+                if check and check.event("0100") and check.event("0100").status != "ok":
+                    self.steps.setText(
+                        "Адаптер работает. Ответ автомобиля не подтверждён"
+                    )
+                    result = (
+                        "Адаптер ответил. Автомобиль не ответил на первый запрос или ответ не удалось разобрать. "
+                        + adapter_check.ISSUES.get(
+                            check.issue, "Проверьте ответ в журнале"
+                        )
+                        + "."
+                        + "\nПроверьте питание и требования руководства автомобиля. Уточните совместимость протокола. Положение HS/MS проверяйте только после отключения."
+                    )
+                elif (
+                    not check
+                    or not check.event("ATI")
+                    or check.event("ATI").status != "ok"
+                ):
+                    self.steps.setText("Не удалось подключиться к адаптеру")
+                elif not check.event("0100") and self.kind == "read":
+                    self.steps.setText("Настройка адаптера не завершена")
             if not isinstance(result, CloseError):
                 self.retry.setText(
                     "Повторить поиск"
@@ -938,12 +1026,19 @@ class Adapter(W.QDialog):
                 self.failure_entry = adapter_store.entry(self.last_check)
                 self.log_button.show()
             self.card_button.setText(
-                "Мой адаптер · Что проверить"
+                "Что проверить"
                 if self.last_check.issue and self.last_check.event("0100")
                 else "Мой адаптер · Подробнее"
             )
         self.result.setPlainText(str(result))
         self.controls()
+        if (
+            not ok
+            and self.owner_mode
+            and self.last_check
+            and self.last_check.event("0100")
+        ):
+            self.card_button.setFocus()
         if self.kind == "info":
             self.setup_scroll.ensureWidgetVisible(self.result)
         elif self.verified:
@@ -1151,7 +1246,7 @@ class Wizard(Dialog):
         )
         content.addWidget(
             paragraph(
-                "Нажмите «Проверить адаптер», чтобы получить его версию. Все устройства и ответы смоделированы. Garage не использует USB и Bluetooth в демо-режиме.",
+                "Нажмите «Проверить адаптер», чтобы получить его версию. Все устройства и ответы смоделированы. Garage Lab не использует USB и Bluetooth в демо-режиме.",
                 height=64,
             )
         )
@@ -1204,7 +1299,7 @@ class Wizard(Dialog):
             tag(dlg, "Шаг 2 из 2 · Адаптер ответил", "mint", "ok"),
             frame(opts),
             paragraph(
-                "Garage определит протокол, запросит VIN и прочитает параметры, группы кодов и стоп-кадр. Результат останется в учебной истории.",
+                "Garage Lab определит протокол, запросит VIN и прочитает параметры, группы кодов и стоп-кадр. Результат останется в учебной истории.",
                 14,
                 "text",
                 46,
@@ -1290,14 +1385,28 @@ class Waiting(Dialog):
 
 def failure(win, adapter):
     win.disconnect_demo()
-    dlg = Dialog(win, "Адаптер не найден" if adapter else "Автомобиль не ответил")
+    setup = not adapter and win.lab.endpoint.case == "setup"
+    dlg = Dialog(
+        win,
+        "Адаптер не найден"
+        if adapter
+        else "Настройка не завершена"
+        if setup
+        else "Автомобиль не ответил",
+    )
     reason = (
         "Устройство не отвечает на проверку адаптера. Опрос машины не начат."
         if adapter
         else "ELM327 ответил. Связь с блоками автомобиля установить не удалось. Данные об ошибках не получены."
     )
+    if setup:
+        reason = (
+            "Учебный адаптер отклонил команду настройки. Опрос автомобиля не начат."
+        )
     detail = (
-        "Проверьте выбранное устройство. В демо укажите доступный порт и другой сценарий."
+        "В демо выберите другой сценарий."
+        if setup
+        else "Проверьте выбранное устройство. В демо укажите доступный порт и другой сценарий."
         if adapter
         else "Проверьте подключение и положение зажигания по инструкции автомобиля. Для повторной попытки в демо смените сценарий."
     )

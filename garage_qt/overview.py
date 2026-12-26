@@ -2,9 +2,10 @@
 
 from datetime import date
 from functools import lru_cache
+from pathlib import Path
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from .widgets import Action, Button, Ink, box, lines, mark, measure, text, tint, widget
-from .design import ASSETS, column, row, TOKENS
+from .design import column, row, TOKENS, draw_brand
 from .overview_data import METRICS, number
 from .vehicle import draw_vehicle
 from .simulation import INTERRUPTED
@@ -14,14 +15,17 @@ from .design import label
 HERO = TOKENS["hero"]
 
 
-@lru_cache(maxsize=3)
-def adapter_image(scale):
-    suffix = "" if scale == 1 else f"@{scale}x"
-    image = G.QImage(str(ASSETS / "art" / f"adapter{suffix}.png"))
+@lru_cache(maxsize=1)
+def adapter_image():
+    image = G.QImage(str(Path(__file__).with_name("adapter-lab.png")))
     if image.isNull():
         raise ValueError("Недоступна иллюстрация адаптера")
-    image.setDevicePixelRatio(1)
-    return image
+    return image.convertToFormat(G.QImage.Format_ARGB32_Premultiplied)
+
+
+@lru_cache(maxsize=3)
+def scaled_adapter(width):
+    return adapter_image().scaledToWidth(width, C.Qt.SmoothTransformation)
 
 
 class Hero(W.QWidget):
@@ -35,7 +39,7 @@ class Hero(W.QWidget):
             if d
             else "Проверка автомобиля"
             if win.expert
-            else "Проверьте автомобиль"
+            else "Проверим ваш автомобиль"
         )
         self.setAccessibleName(title)
         layout = column(gap=0)
@@ -151,16 +155,18 @@ class Hero(W.QWidget):
             while measure(title, size, True, -1.55) > max_width and size > 21:
                 size -= 1
             self.title.size_px = size
-            self.title.setFixedHeight(round(size * 1.15))
+            self.title.setFixedHeight(
+                round(size * 1.15) if isinstance(self.title, Ink) else title_h
+            )
             layout.addWidget(self.title)
             layout.addSpacing(after)
             px, lh = (14, 23) if m.phone else (16, 26)
             words = lines(
-                "Выберите виртуальный адаптер ELM327. Garage проверит его и запросит согласие на учебное чтение."
+                "Выберите виртуальный адаптер ELM327. Garage Lab проверит его и запросит согласие на учебное чтение."
                 if win.in_demo
-                else "Подключите адаптер ELM327 к машине и ноутбуку. Garage сначала проверит сам адаптер."
+                else "Подключите адаптер ELM327 к машине и ноутбуку. Garage Lab сначала проверит сам адаптер."
                 if win.expert
-                else "Подключите USB-адаптер к машине и ноутбуку. Сначала проверим связь с адаптером.",
+                else "Подключите диагностический адаптер, чтобы прочитать доступные данные автомобиля и сохранить результат проверки.",
                 max_width,
                 px,
             )
@@ -227,23 +233,26 @@ class Hero(W.QWidget):
             box(p, self.rect(), 20, tint("#000000", 0), "#41464e")
 
     def draw_adapter(self, p, rect):
-        w, h = self.width(), self.height()
-        p.save()
-        p.translate(0.81 * w, 0.6 * h)
-        p.scale(0.52 * w, 1.3 * h)
-        glow = G.QRadialGradient(0, 0, 0.76)
-        glow.setColorAt(0, tint("#494237", 0.396))
-        glow.setColorAt(1, tint("#494237", 0))
-        p.fillRect(C.QRectF(-1, -1, 2, 2), glow)
-        p.restore()
-        scale = min(
-            3, max(1, round(rect.width() * self.devicePixelRatioF() / 560 + 0.49))
-        )
-        img = adapter_image(scale)
-        size = C.QSizeF(img.size()).scaled(rect.size(), C.Qt.KeepAspectRatio)
-        dest = C.QRectF(C.QPointF(), size)
-        dest.moveCenter(rect.center())
-        p.drawImage(dest, img)
+        # Верхний край кабеля всегда уходит за границу карточки.
+        height = min(rect.height() * 0.94, rect.width() * 0.80)
+        cx = rect.center().x()
+        dest = C.QRectF(cx - height * 0.75, 0, height * 1.5, height)
+
+        def light(y, rx, ry, color, strength):
+            p.save()
+            p.translate(cx, y)
+            p.scale(rx, ry)
+            glow = G.QRadialGradient(0, 0, 1)
+            glow.setColorAt(0, tint(color, strength))
+            glow.setColorAt(1, tint(color, 0))
+            p.fillRect(C.QRectF(-1, -1, 2, 2), glow)
+            p.restore()
+
+        light(height * 0.57, height * 0.83, height * 0.73, "#edac50", 0.32)
+        light(height * 0.955, height * 0.63, height * 0.09, "#000000", 0.92)
+        image = scaled_adapter(round(dest.width() * self.devicePixelRatioF()))
+        p.drawImage(dest, image)
+        draw_brand(p, cx - height * 0.115, height * 0.413, height * 0.23)
 
 
 class Badge(W.QWidget):

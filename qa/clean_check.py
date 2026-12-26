@@ -20,7 +20,8 @@ def main():
         python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
         app.mkdir()
         shutil.copyfile(ROOT / "garage_usb.py", app / "garage_usb.py")
-        shutil.copyfile(ROOT / "Garage.pyw", app / "Garage.pyw")
+        for name in ("Garage.pyw", "Garage Lab.pyw"):
+            shutil.copyfile(ROOT / name, app / name)
         (app / "qa").mkdir()
         shutil.copyfile(ROOT / "qa/obd-sample.json", app / "qa/obd-sample.json")
         shutil.copyfile(ROOT / "qa/obd-kalina.json", app / "qa/obd-kalina.json")
@@ -36,6 +37,7 @@ def main():
             for source in (ROOT / part).glob(pattern):
                 shutil.copyfile(source, target / source.name)
 
+        shutil.copyfile(ROOT / "garage/brand.png", app / "garage/brand.png")
         shutil.copytree(ROOT / "garage/reference", app / "garage/reference")
 
         def run(*args):

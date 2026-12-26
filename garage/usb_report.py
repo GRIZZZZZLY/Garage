@@ -105,7 +105,7 @@ def render(doc):
     return "\n".join(
         [
             PROFILES.get(doc["profile"], "Без указания машины") + " · " + source,
-            "Garage " + doc["version"] + " · " + state,
+            "Garage Lab " + doc["version"] + " · " + state,
             shot.render(),
         ]
     )
@@ -126,7 +126,7 @@ def read_record(path: Path, *, profile=None, example=False):
                 f"Эта запись относится к {PROFILES[doc['profile']]}. Выберите эту машину."
             )
         return doc, "Из файла · без подключения к автомобилю\n" + text.replace(
-            "\nGarage ", "\nВерсия записи · Garage ", 1
+            "\nGarage Lab ", "\nВерсия записи · Garage Lab ", 1
         )
     except (ValueError, OSError):
         raise UsbError("Не удалось прочитать локальный файл записи OBD-II.") from None
@@ -193,10 +193,12 @@ def _document(row):
 
 
 def _html(text, started):
+    from .branding import banner
+
     return f"""<!doctype html>
 <html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Garage · Базовое чтение OBD-II</title>
+<title>Garage Lab · Базовое чтение OBD-II</title>
 <style>
 body{{font:16px/1.5 system-ui,sans-serif;color:#142d37;max-width:48rem;margin:auto;padding:1.2rem}}
 h1{{font-size:1.45rem;border-bottom:3px solid #197469;padding-bottom:.5rem}}
@@ -204,7 +206,7 @@ section{{white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid;margin:1
 section::first-line{{font-weight:bold;color:#126557}}
 @media print{{body{{padding:0;font-size:11pt}}}}
 </style>
-<h1>Garage · Базовое чтение OBD-II</h1>
+{banner("Базовое чтение OBD-II")}
 Время начала по часам компьютера · {started:%d.%m.%Y %H:%M:%S}
 {"".join("<section>" + escape(part) + "</section>" for part in text.split(chr(10) * 2))}
 <p>Ограничения · Только опрошенные параметры OBD-II и кадр № 0. Другие блоки и системы

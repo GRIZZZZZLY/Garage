@@ -69,7 +69,7 @@ def hint(key):
     if key in ("overlay", "monitor", "gap", "mark"):
         return "Встроенные шкалы PyQtGraph и подписи осей. Проверить перенос строки статистики и поля графика."
     if key == "unplugged":
-        return "У прототипа есть вымышленная запись, при первом запуске Garage история пуста."
+        return "У прототипа есть вымышленная запись, при первом запуске Garage Lab история пуста."
     return "Проверка расположения основных элементов. Эталон сохраняет исходный рисунок, в приложении утверждённый контур. При расхождении сверить перенос текста и отступы."
 
 
@@ -100,7 +100,7 @@ def main():
         )
     failures = sum(bool(row["issues"]) for row in data.values())
     (OUT / "sizes.html").write_text(
-        '<!doctype html><meta charset="utf-8"><title>Масштабы Garage</title><style>body{font:15px/1.5 Segoe UI;background:#12161a;color:#ecf0f3;margin:32px}a{color:#ffc453}td{padding:9px 18px;border-bottom:1px solid #334}td:nth-child(2){white-space:nowrap}</style><a href="index.html">К сравнению</a><h1>Garage · 48 состояний</h1><p>Положение элементов проверяется при 100 %. За пределами допуска в '
+        '<!doctype html><meta charset="utf-8"><title>Масштабы Garage Lab</title><style>body{font:15px/1.5 Segoe UI;background:#12161a;color:#ecf0f3;margin:32px}a{color:#ffc453}td{padding:9px 18px;border-bottom:1px solid #334}td:nth-child(2){white-space:nowrap}</style><a href="index.html">К сравнению</a><h1>Garage Lab · 48 состояний</h1><p>Положение элементов проверяется при 100 %. За пределами допуска в '
         + str(failures)
         + " состояниях. Отклонения указаны в пикселях относительно прототипа.</p><table>"
         + "".join(links)
@@ -113,7 +113,7 @@ def main():
     page = gallery(
         json.dumps(data, ensure_ascii=False),
         stage="13",
-        title="Garage · 48 состояний",
+        title="Garage Lab · 48 состояний",
         scenes=SCENES,
         links={"sizes.html": "Масштабы и расхождения", "tests.txt": "Проверки"},
     )

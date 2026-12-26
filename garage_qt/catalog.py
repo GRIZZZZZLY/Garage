@@ -96,7 +96,7 @@ def owner_info(win, root, item, records):
                 "save",
                 lambda: save_file(
                     win,
-                    "Garage-blocks.json",
+                    "Garage Lab-blocks.json",
                     lambda path: path.write_text(text, encoding="utf-8"),
                 ),
             )
@@ -320,7 +320,7 @@ class CatalogDialog(Dialog):
         rows = pkg.rows if update else self.active.rows
         text = [
             f"Каталог {self.active.version} → {pkg.version} · {pkg.source} · {pkg.license}",
-            f"Совместимость · Garage {m.__version__} · сверено со встроенной копией"
+            f"Совместимость · Garage Lab {m.__version__} · сверено со встроенной копией"
             if update
             else "Описания будут отключены. История сохранится.",
         ]

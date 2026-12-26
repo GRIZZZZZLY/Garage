@@ -10,26 +10,36 @@ from .usb import UsbError
 
 
 def save(item, c):
-    if item.origin != "journal" or item.source != "usb":
-        raise UsbError("Для сохранения нужна запись журнала.")
+    save_many([(item, c)])
+
+
+def save_many(entries):
+    """Проверяем привязку и сохраняем условия пары в одной транзакции."""
     with engine_log.open_log(write=True, modern=True) as db:
-        row = db.execute(
-            "SELECT started,vehicle_id FROM sessions WHERE id=?", (item.session_id,)
-        ).fetchone()
-        if not row or tuple(row) != (item.started, item.vehicle_id):
-            raise UsbError("Запись изменилась. Откройте её заново.")
-        db.execute("""CREATE TABLE IF NOT EXISTS review_context(
+        for item, context in entries:
+            if item.origin != "journal" or item.source != "usb":
+                raise UsbError("Для сохранения нужна запись журнала.")
+            _save(db, item, context)
+
+
+def _save(db, item, c):
+    row = db.execute(
+        "SELECT started,vehicle_id FROM sessions WHERE id=?", (item.session_id,)
+    ).fetchone()
+    if not row or tuple(row) != (item.started, item.vehicle_id):
+        raise UsbError("Запись изменилась. Откройте её заново.")
+    db.execute("""CREATE TABLE IF NOT EXISTS review_context(
             sid INTEGER PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
             car INTEGER, started TEXT NOT NULL, data TEXT NOT NULL)""")
-        db.execute(
-            "INSERT OR REPLACE INTO review_context VALUES(?,?,?,?)",
-            (
-                item.session_id,
-                item.vehicle_id,
-                item.started,
-                json.dumps(asdict(c), ensure_ascii=False),
-            ),
-        )
+    db.execute(
+        "INSERT OR REPLACE INTO review_context VALUES(?,?,?,?)",
+        (
+            item.session_id,
+            item.vehicle_id,
+            item.started,
+            json.dumps(asdict(c), ensure_ascii=False),
+        ),
+    )
 
 
 def load(item):

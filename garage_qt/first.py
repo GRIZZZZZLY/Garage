@@ -2,6 +2,7 @@
 
 from PySide6 import QtWidgets as W
 
+from garage.conclusion import make
 from garage.capabilities import capabilities, metadata
 from garage.pids import PROTOCOLS
 
@@ -22,6 +23,8 @@ KINDS = {
 
 
 def owner_page(win):
+    from garage.history import check_from_row
+
     key, ctx = win.page, win.selection
     caption = "Без подключения к автомобилю"
     if ctx.record is not None:
@@ -37,7 +40,9 @@ def owner_page(win):
     if key == "diag":
         if ctx.record is not None:
             message = (
-                "В выбранной записи нет базового снимка. Группы ошибок не проверены."
+                make(check_from_row(ctx.record)).explanation
+                if ctx.kind == "monitor"
+                else "В выбранной записи нет базового снимка. Группы ошибок не проверены."
             )
         elif ctx.attempted:
             message = (
@@ -99,16 +104,11 @@ def owner_page(win):
                     "trace", "График записи", "chart", lambda: trace(win, ctx.record)
                 )
             )
-            from garage.history import check_from_row
 
             from .log_preview import button
             from .review import toolbar
 
-            body.addWidget(
-                paragraph(
-                    "В записи есть показания датчиков. Коды ошибок не запрашивались."
-                )
-            )
+            body.addWidget(paragraph(make(check_from_row(ctx.record)).explanation))
             body.addWidget(button(win, lambda: check_from_row(ctx.record)))
             body.addLayout(toolbar(win, ctx.sid))
             overview(body, win.theme, ctx.record, metadata(ctx.record))

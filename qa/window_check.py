@@ -32,7 +32,7 @@ def _probe():
     def inspect(root):
         root.update()
         assert root.winfo_viewable()
-        assert "Garage " + __version__ in root.title()
+        assert "Garage Lab " + __version__ in root.title()
         current = root.report_callback_exception.__self__
         assert isinstance(current, app.GarageApp)
         for key in ("logan", "kalina"):
@@ -60,7 +60,7 @@ def _probe():
             assert current.isVisible() and current.page == "home"
             assert not current.in_demo
             current.navigate("history")
-            assert "Garage " + __version__ in current.windowTitle()
+            assert "Garage Lab " + __version__ in current.windowTitle()
             for key in ("logan", "kalina"):
                 current.switch(key)
                 page = current.active
@@ -104,7 +104,7 @@ def run(association):
         raise RuntimeError("Эта проверка предназначена для Windows.")
     root = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(dir=root) as tmp:
-        folder = Path(tmp) / "Программа Garage"
+        folder = Path(tmp) / "Программа Garage Lab"
         folder.mkdir()
         for part in (
             "garage",
@@ -116,7 +116,7 @@ def run(association):
             shutil.copytree(
                 root / part, folder / part, ignore=shutil.ignore_patterns("__pycache__")
             )
-        for file in ("Garage.pyw", "garage_usb.py"):
+        for file in ("Garage.pyw", "Garage Lab.pyw", "garage_usb.py"):
             shutil.copyfile(root / file, folder / file)
         (folder / "qa").mkdir()
         for file in ("obd-sample.json", "obd-kalina.json"):

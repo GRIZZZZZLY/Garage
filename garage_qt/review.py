@@ -634,6 +634,9 @@ class ReviewDialog(Dialog):
             *(b.value() for b in self.bounds),
             self.context.recorded,
             m.event_stamp(self.jobs.get(v(self.work))) if goal == "repair" else "",
+            "owner"
+            if (v(self.phase), v(self.mode)) != (self.context.phase, self.context.mode)
+            else self.context.conditions_source,
         )
 
     def mode_changed(self):
@@ -887,4 +890,4 @@ class ReviewDialog(Dialog):
     def export(self):
         from .reports import to_pdf
 
-        save_file(self.win, "Garage.pdf", lambda path: to_pdf(path, self.html))
+        save_file(self.win, "Garage Lab.pdf", lambda path: to_pdf(path, self.html))

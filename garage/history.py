@@ -334,6 +334,82 @@ def save_card(
         return _save(db, key, values, additions)
 
 
+def save_first(record, *, km=None, memo="", vehicle_id=None, new=None, confirm=False):
+    """Дополнить только исходный сеанс. Карточка и поля сеанса меняются вместе."""
+    number = record.session_id
+    if (
+        record.origin != "journal"
+        or record.binding == "private"
+        or type(number) is not int
+        or vehicle_id is not None
+        and type(vehicle_id) is not int
+        or new is not None
+        and vehicle_id is not None
+    ):
+        raise UsbError("Выберите доступную проверку и одну карточку.")
+    validate_card("Проверка", km)
+    memo = clean(memo, 800, multiline=True)
+    with engine_log.open_log(write=True, modern=True) as db:
+        rows = engine_log.all_sessions(number=number, db=db)
+        if not rows:
+            raise UsbError("Проверка не найдена.")
+        actual = check_from_row(rows[0])
+        if (
+            actual.started,
+            actual.vehicle_id,
+            actual.binding,
+            actual.km,
+            actual.memo,
+        ) != (
+            record.started,
+            record.vehicle_id,
+            record.binding,
+            record.km,
+            record.memo,
+        ):
+            raise UsbError("Проверка изменилась. Откройте её заново.")
+        if not actual.result or (
+            actual.vehicle_id is not None
+            and (new is not None or vehicle_id != actual.vehicle_id)
+        ):
+            raise UsbError(
+                "Сохраните существующую привязку. Изменить её можно в истории."
+            )
+        if new is not None:
+            values = validate_card(
+                new.get("name", ""),
+                km,
+                new.get("year", ""),
+                new.get("engine", ""),
+                engine_limit=80,
+            )
+            vehicle_id = _save(
+                db,
+                None,
+                values,
+                {k: clean(new.get(k, ""), 45) for k in ("make", "model")},
+            )
+        if vehicle_id is not None and km is not None and not confirm:
+            previous = db.execute(
+                """SELECT 1 FROM sessions WHERE vehicle_id=? AND
+                ((id<? AND km>?) OR (id>? AND km<?)) LIMIT 1""",
+                (vehicle_id, number, km, number, km),
+            ).fetchone()
+            lower = db.execute(
+                "SELECT 1 FROM vehicle_cards WHERE vehicle_id=? AND km>?",
+                (vehicle_id, km),
+            ).fetchone()
+            if previous or lower:
+                raise UsbError(MILEAGE_WARNING)
+        if vehicle_id is not None and actual.vehicle_id is None:
+            _bind(db, number, vehicle_id, None)
+        db.execute("UPDATE sessions SET km=?,memo=? WHERE id=?", (km, memo, number))
+    return vehicle_id
+
+
+MILEAGE_WARNING = "Пробег противоречит карточке или другим проверкам. Исправьте значение или подтвердите его для этой записи."
+
+
 def save_memo(number, text):
     text = clean(text, 800, multiline=True)
     engine_log.exact_session(number)

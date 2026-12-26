@@ -5,29 +5,29 @@ Set-StrictMode -Version Latest
 $root = (Get-Item -LiteralPath (Join-Path $PSScriptRoot '..')).FullName
 $stage = Join-Path $root '.win-build'
 $test = Join-Path $stage ("check-" + [Guid]::NewGuid().ToString('N'))
-$program = Join-Path $test 'Проверка Garage'
+$program = Join-Path $test 'Проверка Garage Lab'
 $work = Join-Path $test 'Рабочая папка'
 $temp = Join-Path $test 'temp'
-$exe = Join-Path $program 'Garage.exe'
+$exe = Join-Path $program 'Garage Lab.exe'
 foreach ($folder in @($program, $work, $temp)) {
     New-Item -ItemType Directory -Path $folder | Out-Null
 }
 Copy-Item -LiteralPath $Executable -Destination $exe
 $version = (Get-Item -LiteralPath $exe).VersionInfo
-if ($version.ProductName -ne 'Garage' -or $version.OriginalFilename -ne 'Garage.exe') {
-    throw 'В файле отсутствуют свойства Garage.'
+if ($version.ProductName -ne 'Garage Lab' -or $version.OriginalFilename -ne 'Garage Lab.exe') {
+    throw 'В файле отсутствуют свойства Garage Lab.'
 }
 $source = Get-Content -LiteralPath (Join-Path $root 'garage/__init__.py') -Raw -Encoding utf8
-if ($source -notmatch '(?m)^__version__ = "(\d+\.\d+)"') { throw 'Не удалось прочитать версию Garage.' }
+if ($source -notmatch '(?m)^__version__ = "(\d+\.\d+)"') { throw 'Не удалось прочитать версию Garage Lab.' }
 $release = $Matches[1]
 $expected = "$release.0.0"
 $fileParts = $version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart, $version.FilePrivatePart
 $productParts = $version.ProductMajorPart, $version.ProductMinorPart, $version.ProductBuildPart, $version.ProductPrivatePart
 if ($version.ProductVersion -ne $release -or $version.FileVersion -ne $expected -or
     ($fileParts -join '.') -ne $expected -or ($productParts -join '.') -ne $expected) {
-    throw "Свойства EXE расходятся с версией Garage $release."
+    throw "Свойства EXE расходятся с версией Garage Lab $release."
 }
-Write-Output "Windows x64 / Garage $release / версия файла $expected"
+Write-Output "Windows x64 / Garage Lab $release / версия файла $expected"
 
 function Start-GarageProbe([string]$Arguments) {
     $psi = [System.Diagnostics.ProcessStartInfo]::new()
@@ -58,9 +58,9 @@ function Test-GarageWindow {
     while (-not $proc.HasExited -and $timer.Elapsed.TotalSeconds -lt 60) {
         Start-Sleep -Milliseconds 150
         # У однофайловой сборки интерфейс в дочернем процессе. Проверяем уникальный путь.
-        foreach ($app in @(Get-Process -Name Garage -ErrorAction SilentlyContinue)) {
+        foreach ($app in @(Get-Process -Name 'Garage Lab' -ErrorAction SilentlyContinue)) {
             if ($app.Path -ne $exe -or $app.MainWindowHandle -eq 0) {continue}
-            if ($app.MainWindowTitle -notlike "Garage $release *Диагностика*") {continue}
+            if ($app.MainWindowTitle -notlike "Garage Lab $release *Диагностика*") {continue}
             $loaded=@($app.Modules | Where-Object { $_.ModuleName -match '^(python3\d*|Qt6Core|Qt6Widgets|sqlite3|qwindows)\.dll$' })
             foreach ($item in $loaded) {
                 if (-not $item.FileName.StartsWith($temp + '\',[StringComparison]::OrdinalIgnoreCase)) {
@@ -100,7 +100,7 @@ try {
         Write-Output 'Четыре вкладки диагностики, поиск, сравнение и перенос временного журнала проверены.'
     }
     if ($CheckRelease) {
-        if (-not $check.release -or -not $check.moved -or -not $check.unavailable) {
+        if (-not $check.release -or -not $check.moved -or -not $check.unavailable -or -not $check.owner62_pdf -or $check.conclusions62 -ne 4) {
             throw 'Не подтверждены новые экраны, перенос данных или обработка недоступной папки.'
         }
         Write-Output 'Новые разделы, PDF, перенос и отказ доступа к папке проверены.'
@@ -121,7 +121,7 @@ try {
     # Удаляем только собственную копию после полного завершения обоих запусков.
     if ($test -match '\\check-[0-9a-f]{32}$' -and (Split-Path -Parent $test) -eq $stage -and
         (Test-Path -LiteralPath $test) -and (Get-Item -LiteralPath $test).FullName -eq $test -and
-        -not @(Get-Process -Name Garage -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }).Count) {
+        -not @(Get-Process -Name 'Garage Lab' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }).Count) {
         if (Test-Path -LiteralPath (Join-Path $work 'Garage-check.json')) {
             Write-Output (Get-Content -LiteralPath (Join-Path $work 'Garage-check.json') -Raw -Encoding utf8)
         }

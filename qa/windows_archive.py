@@ -1,4 +1,4 @@
-"""Проверка содержимого Garage.exe без запуска и без обращения к USB."""
+"""Проверка содержимого Garage Lab.exe без запуска и без обращения к USB."""
 
 import hashlib
 from pathlib import Path
@@ -7,6 +7,7 @@ import sys
 
 import pefile
 from PyInstaller.archive.readers import CArchiveReader
+from garage import __version__
 from windows.resources import ICO, assets
 from windows.make_icon import SIZES
 
@@ -87,6 +88,7 @@ def check(path):
     modules = archive.open_embedded_archive("PYZ.pyz").toc
     assert "garage_qt.advice" not in modules
     assert {
+        "garage.branding",
         "garage_qt.owner",
         "garage.diagnostic_log",
         "garage_qt.log_preview",
@@ -100,6 +102,10 @@ def check(path):
     from windows.resources import TERMS, REFERENCE
 
     notice = archive.extract(names["NOTICE.txt"]).decode("utf-8").replace("\r\n", "\n")
+    assert (
+        notice.startswith(f"Garage Lab {__version__} для Windows x64")
+        and "{garage_version}" not in notice
+    )
     for _, name in TERMS:
         assert (REFERENCE / "notices" / name).read_text(encoding="utf-8") in notice
     print("Сверены база кодов, список источников и четыре уведомления.")
@@ -116,6 +122,7 @@ def check(path):
         "garage.adapter_check",
         "garage.adapter_store",
         "garage.adapter_report",
+        "garage.conclusion",
         "garage_qt.adapter_card",
         "garage.capabilities",
         "garage.codes",
@@ -147,7 +154,7 @@ def check(path):
     } <= modules.keys()
     print("Совпали 14 поездок, 4 настройки, 2 примера OBD-II, лицензия и значок.")
     print(
-        "Сверены Inter и OFL, палитры, иконки, три размера адаптера и модуль контуров машин."
+        "Сверены Inter и OFL, палитры, иконки, новый адаптер и логотип и модуль контуров машин."
     )
     print("Встроенные модули Windows и pySerial есть, личных баз и настроек нет.")
     print(path.name, path.stat().st_size, "байт")

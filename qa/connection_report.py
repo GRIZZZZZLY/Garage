@@ -14,13 +14,13 @@ def main():
     for scene in SCENES:
         key = f"1366x768/{scene}"
         row = report[key]
-        hint = "В Garage сохранены утверждённые контурные машины. В эталоне исходные иллюстрации."
+        hint = "В Garage Lab сохранены утверждённые контурные машины. В эталоне исходные иллюстрации."
         if "modal" in refs[key]["elements"]:
             hint = "Окно Qt и его фон сняты раздельно и совмещены по координатам окна. Размытие подложки в Qt и браузере отличается."
             dialog = OUT / "qt" / f"{key}.dialog.png"
             assert dialog.is_file()
         if scene == "settings":
-            hint = "Garage хранит настройки на компьютере. Сеансы демо живут до закрытия окна. Доступны сведения о программе и лицензиях."
+            hint = "Garage Lab хранит настройки на компьютере. Сеансы демо живут до закрытия окна. Доступны сведения о программе и лицензиях."
         for folder in ("ref", "qt"):
             assert (OUT / folder / f"{key}.png").is_file()
         assert measurements[key]["inner"] == refs[key]["inner"]

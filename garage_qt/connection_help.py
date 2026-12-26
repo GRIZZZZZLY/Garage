@@ -86,6 +86,26 @@ def found(d, ports):
     return "Windows видит устройство. Связь пока не проверена. " + msg
 
 
+def discovery(reason):
+    r = history.Check(
+        "attempt",
+        None,
+        "",
+        "",
+        "usb",
+        "usb",
+        "none",
+        "error",
+        None,
+        "",
+        None,
+        None,
+        origin="attempt",
+        kind="attempt",
+    )
+    return diagnostic_log.Entry(r, discovery=reason)
+
+
 def attempt(exc):
     session = getattr(exc, "attempt", None)
     events = tuple(session.events) if session else ()

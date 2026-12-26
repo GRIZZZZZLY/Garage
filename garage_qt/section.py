@@ -1,4 +1,4 @@
-"""Общие элементы рабочих страниц Garage."""
+"""Общие элементы рабочих страниц Garage Lab."""
 
 from pathlib import Path
 from PySide6 import QtCore as C, QtWidgets as W
